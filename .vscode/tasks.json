@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Panel: full check",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Panel: start (prod, 8780)",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File panel-app/tools/start-prod.ps1 -NoBrowser",
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: tests",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe -X utf8 -m unittest discover -s tests",
+      "options": { "cwd": "${workspaceFolder}/panel-app/backend" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: lint + typecheck + test",
+      "type": "shell",
+      "command": "npm run lint && npm run typecheck && npm test",
+      "options": { "cwd": "${workspaceFolder}/panel-app/frontend" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "E2E: playwright",
+      "type": "shell",
+      "command": "npx playwright test",
+      "options": { "cwd": "${workspaceFolder}/panel-app/frontend" },
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

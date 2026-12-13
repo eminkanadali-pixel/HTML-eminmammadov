@@ -1,0 +1,39 @@
+# Commit-dən əvvəl keyfiyyət qapısı.
+# Quraşdırma (bir dəfə):
+#   panel-app\backend\.venv\Scripts\pre-commit install
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^panel-app/data/
+      - id: end-of-file-fixer
+        exclude: ^panel-app/data/
+      - id: check-yaml
+      - id: check-json
+        exclude: ^panel-app/data/
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+        exclude: \.(bat|cmd)$
+
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff (panel-app backend)
+        entry: panel-app/backend/.venv/Scripts/ruff.exe check --fix
+        language: system
+        files: ^panel-app/backend/.*\.py$
+      - id: black
+        name: black (panel-app backend)
+        entry: panel-app/backend/.venv/Scripts/black.exe
+        language: system
+        files: ^panel-app/backend/.*\.py$
+      - id: frontend-check
+        name: frontend lint + format check
+        entry: cmd /c "cd panel-app\frontend && npm run -s lint && npm run -s format:check"
+        language: system
+        pass_filenames: false
+        files: ^panel-app/frontend/.*\.(ts|vue|css|json)$

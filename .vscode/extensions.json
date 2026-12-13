@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "Vue.volar",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "ms-playwright.playwright",
+    "usernamehw.errorlens",
+    "EditorConfig.EditorConfig",
+    "Continue.continue",
+    "redhat.vscode-yaml"
+  ]
+}

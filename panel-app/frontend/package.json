@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{ts,vue,css}\" \"tests/**/*.ts\" \"e2e/**/*.ts\" \"*.ts\" \"*.json\"",
     "format:check": "prettier --check \"src/**/*.{ts,vue,css}\" \"tests/**/*.ts\" \"e2e/**/*.ts\" \"*.ts\" \"*.json\"",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "vue": "^3.5.0"

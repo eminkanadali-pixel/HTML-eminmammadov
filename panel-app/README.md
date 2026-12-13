@@ -27,6 +27,9 @@ npm run dev
 
 Açın: `http://localhost:5173`
 
+> İnkişaf mühiti, lokal AI (Ollama + Continue), pre-commit və yoxlama skriptləri:
+> **`docs/DEV-SETUP.md`** · Tam yoxlama: `scripts\check.ps1` (repo kökündə).
+
 ## Testlər
 
 ```powershell
