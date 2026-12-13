@@ -1,4 +1,6 @@
 import os
+import shutil
+import tempfile
 import unittest
 
 from fastapi.testclient import TestClient
@@ -8,12 +10,15 @@ from app import main as main_module
 from app.main import app
 
 PASSWORD = "s3cret-pass"
+_NO_AUTH = tempfile.mkdtemp(prefix="panel-auth-test-")
 
 
 class AuthTests(unittest.TestCase):
     def setUp(self):
         self._old = os.environ.get("PANEL_APP_PASSWORD")
+        self._old_file = os.environ.get("PANEL_APP_AUTH_FILE")
         os.environ["PANEL_APP_PASSWORD"] = PASSWORD
+        os.environ["PANEL_APP_AUTH_FILE"] = os.path.join(_NO_AUTH, "none.json")
         main_module.LOGIN_ATTEMPTS.clear()
         self.client = TestClient(app)
 
@@ -22,6 +27,10 @@ class AuthTests(unittest.TestCase):
             os.environ.pop("PANEL_APP_PASSWORD", None)
         else:
             os.environ["PANEL_APP_PASSWORD"] = self._old
+        if self._old_file is None:
+            os.environ.pop("PANEL_APP_AUTH_FILE", None)
+        else:
+            os.environ["PANEL_APP_AUTH_FILE"] = self._old_file
         main_module.LOGIN_ATTEMPTS.clear()
 
     def test_status_requires_auth(self):
@@ -74,6 +83,10 @@ class AuthTests(unittest.TestCase):
         self.assertGreaterEqual(cred["iterations"], 100_000)
         self.assertEqual(len(cred["salt"]), 32)
         self.assertEqual(len(cred["hash"]), 64)
+
+
+def tearDownModule():
+    shutil.rmtree(_NO_AUTH, ignore_errors=True)
 
 
 if __name__ == "__main__":

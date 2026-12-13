@@ -152,6 +152,19 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
   yanlış parol 401, düzgün parol 200, girişdən sonra `/api/counts` 200.
 - Təlimat: `docs/TUNNEL.md`.
 
+## Sprint 3C — “həmişə işlək” + PWA + Telefon
+
+- **Bir proses rejimi:** `PANELI-BASLAT.bat` → FastAPI həm API, həm saytı verir (`http://127.0.0.1:8780`);
+  Vite lazım deyil, frontend lazım olsa avtomatik build olunur.
+- **Watchdog:** `tools/watchdog.ps1` — 60 s-dən bir yoxlayır, backend düşərsə yenidən başladır
+  (`data/watchdog.log`). Real test: backend öldürüldü → ~9 saniyədə bərpa olundu.
+- **Avtomatik başlama:** `tools/setup-autostart.ps1` → Task Scheduler `PanelApp-AutoStart`
+  (istifadəçi daxil olanda işləyir; admin tələb etmir). Silmək: `-Remove`.
+- **PWA:** `manifest.webmanifest`, `icon.svg`, theme/apple meta teqləri — telefonda “Ana ekrana əlavə et”.
+- **Tailscale:** `TAILSCALE-QURASDIR.bat` — quraşdırma + təlimat. Sabit HTTPS ünvan üçün:
+  `tailscale serve --bg 8780` → `https://<cihaz>.<tailnet>.ts.net`.
+- **Variantların müqayisəsi:** `docs/REMOTE-ACCESS.md`.
+
 ## API
 
 - `GET /api/health`

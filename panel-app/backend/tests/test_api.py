@@ -5,6 +5,8 @@ import unittest
 
 _TMP = tempfile.mkdtemp(prefix="panel-app-test-")
 os.environ["PANEL_APP_DB"] = os.path.join(_TMP, "app.db")
+os.environ.pop("PANEL_APP_PASSWORD", None)
+os.environ["PANEL_APP_AUTH_FILE"] = os.path.join(_TMP, "no-auth.json")
 
 from fastapi.testclient import TestClient  # noqa: E402
 

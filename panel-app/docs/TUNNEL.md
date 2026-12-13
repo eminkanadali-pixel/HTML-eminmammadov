@@ -1,5 +1,8 @@
 # Cloudflare Tunnel (pulsuz, müvəqqəti ictimai URL)
 
+> **Gündəlik istifadə üçün bunu deyil, Tailscale-i seçin:** `docs/REMOTE-ACCESS.md`.
+> Quick tunnel URL-i hər dəfə dəyişir və pəncərə bağlananda ölür — “fasiləsiz” üçün uyğun deyil.
+
 > **Xəbərdarlıq:** Tunel paneli **internetə açır**. Ona görə skript **parol olmadan tunel açmır**.
 > URL-i bilən istənilən şəxs giriş ekranını görəcək; parolu bilmirsə heç nəyə çıxışı olmayacaq.
 
