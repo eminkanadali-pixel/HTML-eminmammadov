@@ -31,7 +31,7 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 28 test (izolə state DB)
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 32 test (izolə state DB)
 
 cd ..\frontend
 npm test                                                   # 14 test
@@ -122,6 +122,14 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - **`/`** klaviatura qısayolu axtarışa fokus edir; `Ctrl/Cmd+K` palette qalır.
 - `role="tablist"`/`aria-selected`, `focus-visible`, `prefers-reduced-motion`.
 - 360 px viewport üçün E2E testi.
+
+## Sprint 2J — mənbə məlumatının tamamlanması
+
+- 15 kart üçün rəsmi səhifə yoxlanıldı → `deadline_checked` + `deadline_note` (`docs/SPRINT-2J.md`).
+- **Düzəliş:** `edu-study-europe` əvvəl kommersiya kataloquna (`studyineurope.eu`) bağlı idi →
+  indi **European Commission** rəsmi portalı (`education.ec.europa.eu/study-in-europe`).
+- **Stale: 20 → 5** (`edu-educationusa`, `edu-canada`, `edu-cci`, `job-germany`, `job-uk`).
+- Yoxlanıla bilməyənlər: JS-render (836 B / 5.5 KB), HTTP 403, Radware, HTTP 503 — tarix **uydurulmadı**.
 
 ## API
 

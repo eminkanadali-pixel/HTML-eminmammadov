@@ -26,7 +26,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Varies",
-    "level_summary": "college, bachelor, master, phd"
+    "level_summary": "college, bachelor, master, phd",
+    "deadline_url": "https://www.studyinjapan.go.jp/en/",
+    "deadline_note": "Rəsmi portal; təqaüd və qəbul tarixləri proqrama/məktəbə görə dəyişir",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-jasso",
@@ -54,7 +57,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://www.jasso.go.jp/en/",
+    "deadline_note": "Rəsmi JASSO portalı; təqaüd proqramlarının tarixləri proqrama görə dəyişir",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-mext",
@@ -231,7 +237,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Varies",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://studyinfinland.fi/",
+    "deadline_note": "Rəsmi portal — konkret proqramın müraciət tarixi universitetin öz səhifəsində göstərilir.",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-norway",
@@ -259,7 +268,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Varies",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://www.studyinnorway.no/",
+    "deadline_note": "Rəsmi portal; Norveç hökumətinin bütün beynəlxalq tələbələr üçün ümumi təqaüdü yoxdur",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-erasmus-plus",
@@ -287,7 +299,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://erasmus-plus.ec.europa.eu/opportunities",
+    "deadline_note": "Rəsmi Erasmus+ imkanlar portalı; konkret tarixlər üçün “How to apply” bölməsinə bax",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-cci",

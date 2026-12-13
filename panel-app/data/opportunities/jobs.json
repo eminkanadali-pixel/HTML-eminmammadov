@@ -24,7 +24,10 @@
     "employment_type": "Full-time",
     "visa_sponsorship": "Varies",
     "salary": "",
-    "level_summary": "all"
+    "level_summary": "all",
+    "deadline_url": "https://eures.europa.eu/index_en",
+    "deadline_note": "Rəsmi portal — hər vakansiyanın öz müraciət müddəti var.",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "job-usajobs",
@@ -51,7 +54,10 @@
     "employment_type": "Full-time",
     "visa_sponsorship": "Varies",
     "salary": "",
-    "level_summary": "all"
+    "level_summary": "all",
+    "deadline_url": "https://www.usajobs.gov/",
+    "deadline_note": "Rəsmi ABŞ federal portalı; hər elanın öz açılış/bağlanış tarixi var",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "job-canada",
@@ -78,7 +84,10 @@
     "employment_type": "Full-time",
     "visa_sponsorship": "Varies",
     "salary": "",
-    "level_summary": "all"
+    "level_summary": "all",
+    "deadline_url": "https://www.jobbank.gc.ca/home",
+    "deadline_note": "Rəsmi Kanada Job Bank portalı; elanların öz müddəti var",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "job-germany",
@@ -132,7 +141,10 @@
     "employment_type": "Contract",
     "visa_sponsorship": "Yes (varies)",
     "salary": "",
-    "level_summary": "all"
+    "level_summary": "all",
+    "deadline_url": "https://jetprogramme.org/en/",
+    "deadline_note": "Rəsmi sayt hazırda texniki xidmətdədir; müraciət tarixləri üçün ölkə səfirliyinin JET səhifəsinə bax",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "job-uk",
@@ -186,7 +198,10 @@
     "employment_type": "Full-time",
     "visa_sponsorship": "Varies",
     "salary": "",
-    "level_summary": "all"
+    "level_summary": "all",
+    "deadline_url": "https://arbetsformedlingen.se/",
+    "deadline_note": "Rəsmi İsveç portalı (Platsbanken); tarixlər elan üzrə",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "job-finland",
@@ -213,6 +228,9 @@
     "employment_type": "Full-time",
     "visa_sponsorship": "Varies",
     "salary": "",
-    "level_summary": "all"
+    "level_summary": "all",
+    "deadline_url": "https://tyomarkkinatori.fi/en",
+    "deadline_note": "Rəsmi Finlandiya portalı; tarixlər elan üzrə",
+    "deadline_checked": "2026-12-13"
   }
 ]

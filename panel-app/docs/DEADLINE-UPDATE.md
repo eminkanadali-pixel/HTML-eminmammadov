@@ -53,7 +53,7 @@ istifadəçi mənbəni yoxlaya bilsin.
 - `deadline` ISO tarixdir və keçmişdədir.
 - Kart 30 gündən çoxdur yoxlanmayıbsa **gizlədilmir**, sadəcə “Yenilənmə lazımdır” nişanı alır.
 
-## 5. Mövcud vəziyyət (2026-12-13)
+## Mövcud vəziyyət (2026-12-13, Sprint 2J)
 
 | Kart | deadline | Qeyd |
 |---|---|---|
@@ -64,3 +64,10 @@ istifadəçi mənbəni yoxlaya bilsin.
 | `edu-cgsd` | Varies | Hər il 17 oktyabr |
 | `edu-turkiye-burslari` | Varies | Rəsmi “Application Calendar” |
 | `edu-erasmus-mundus`, `edu-mext`, `edu-fulbright`, `edu-daad`, `edu-pearson` | Varies | Qeyd + rəsmi link |
+| `edu-campus-france`, `edu-nl`, `edu-se`, `edu-japan`, `edu-jasso`, `edu-finland`, `edu-norway`, `edu-erasmus-plus`, `edu-study-europe` | Varies | Rəsmi portal qeydi (2026-12-13 yoxlanılıb) |
+| `job-eures`, `job-usajobs`, `job-canada`, `job-jet`, `job-sweden`, `job-finland` | — | Rəsmi portal qeydi (2026-12-13 yoxlanılıb) |
+| **Yoxlanmamış** (`edu-educationusa`, `edu-canada`, `edu-cci`, `job-germany`, `job-uk`) | Varies | JS-render / 403 / Radware / 503 — `deadline_checked` yoxdur |
+
+`deadline_checked` olmayan kartlar admin hesabatında “yenilənmə lazımdır” kimi görünür; kartlarda isə
+yalnız “Rəsmi səhifədə yoxla” linki göstərilir.
+

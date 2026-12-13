@@ -114,6 +114,32 @@ class RealCatalogDeadlineTests(unittest.TestCase):
         self.assertEqual(row["deadline"], "Varies")
         self.assertTrue(row["deadline_url"].startswith("https://turkiyeburslari.gov.tr/"))
 
+    def test_study_in_europe_uses_official_ec_portal(self):
+        row = self.ids(kind="education")["edu-study-europe"]
+        self.assertEqual(row["organization"], "European Commission")
+        self.assertIn("education.ec.europa.eu/study-in-europe", row["official_url"])
+        self.assertNotIn("studyineurope.eu", row["official_url"])
+
+    def test_portal_cards_have_check_dates_and_notes(self):
+        rows = self.ids()
+        for rid in ("edu-nl", "edu-se", "edu-japan", "edu-finland", "edu-norway", "edu-jasso"):
+            self.assertEqual(rows[rid]["deadline_checked"], "2026-12-13", rid)
+            self.assertTrue(rows[rid]["deadline_note"], rid)
+        for rid in ("job-eures", "job-usajobs", "job-canada", "job-sweden", "job-finland"):
+            self.assertEqual(rows[rid]["deadline_checked"], "2026-12-13", rid)
+            self.assertTrue(rows[rid]["deadline_note"], rid)
+
+    def test_jet_notes_maintenance_with_embassy_fallback(self):
+        row = self.ids()["job-jet"]
+        self.assertIn("səfirliy", row["deadline_note"])
+
+    def test_stale_cards_reduced_to_known_unverified(self):
+        rep = repo.deadline_report(30)
+        stale = {x["id"] for x in rep["stale"]}
+        self.assertLessEqual(len(stale), 6)
+        self.assertIn("edu-educationusa", stale)
+        self.assertNotIn("edu-nl", stale)
+
 
 class DeadlineReportTests(unittest.TestCase):
     def test_real_catalog_report_shape(self):

@@ -102,17 +102,20 @@
     "funding_type": "mixed",
     "language": "en",
     "deadline": "Varies",
-    "description": "Avropada təhsil imkanları, universitetlər və təqaüdlər üzrə rəsmi məlumat portalı.",
-    "official_url": "https://www.studyineurope.eu/",
-    "source_name": "Study in Europe",
-    "source_url": "https://www.studyineurope.eu/",
+    "description": "Avropa Komissiyasının rəsmi “Study in Europe” portalı: 33 Erasmus+ ölkəsi üzrə təhsil imkanları və praktik məlumat.",
+    "official_url": "https://education.ec.europa.eu/study-in-europe",
+    "source_name": "European Commission",
+    "source_url": "https://education.ec.europa.eu/study-in-europe",
     "last_checked": "2026-12-13",
     "verified": true,
     "featured": false,
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Varies",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://education.ec.europa.eu/study-in-europe",
+    "deadline_note": "Rəsmi AB portalı (33 Erasmus+ ölkəsi); proqram tarixləri universitetlərə görə dəyişir",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-daad",
@@ -171,7 +174,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Varies",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://www.campusfrance.org/en",
+    "deadline_note": "Rəsmi portal; müraciət proseduru proqrama və ali məktəbə görə dəyişir",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-nl",
@@ -199,7 +205,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Varies",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://www.studyinnl.org/",
+    "deadline_note": "Rəsmi portal — konkret proqramın müraciət tarixi universitetin öz səhifəsində göstərilir.",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-se",
@@ -227,6 +236,9 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Varies",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_url": "https://studyinsweden.se/",
+    "deadline_note": "Rəsmi portal (Swedish Institute); müraciət tarixləri proqrama görə dəyişir",
+    "deadline_checked": "2026-12-13"
   }
 ]
