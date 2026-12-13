@@ -4,12 +4,15 @@ import subprocess
 import sys
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import auth
 from . import repository as repo
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,6 +34,67 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+LOGIN_WINDOW = 60
+LOGIN_LIMIT = 5
+LOGIN_ATTEMPTS: dict[str, deque] = {}
+
+
+def _login_allowed(ip: str) -> bool:
+    now = time.time()
+    bucket = LOGIN_ATTEMPTS.setdefault(ip, deque())
+    while bucket and now - bucket[0] > LOGIN_WINDOW:
+        bucket.popleft()
+    if len(bucket) >= LOGIN_LIMIT:
+        return False
+    bucket.append(now)
+    return True
+
+
+@app.middleware("http")
+async def auth_guard(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/") and not path.startswith("/api/auth/"):
+        if auth.auth_required() and not auth.valid_session(request.cookies.get(auth.COOKIE_NAME)):
+            return JSONResponse({"detail": "Giriş tələb olunur"}, status_code=401)
+    return await call_next(request)
+
+
+@app.get("/api/auth/status")
+def auth_status(request: Request):
+    required = auth.auth_required()
+    authed = (not required) or auth.valid_session(request.cookies.get(auth.COOKIE_NAME))
+    return {"ok": True, "required": required, "authenticated": authed}
+
+
+@app.post("/api/auth/login")
+def auth_login(request: Request, payload: dict):
+    if not auth.auth_required():
+        return {"ok": True, "required": False}
+    ip = request.client.host if request.client else "unknown"
+    if not _login_allowed(ip):
+        raise HTTPException(status_code=429, detail="Çox cəhd; bir az sonra yoxlayın")
+    password = str(payload.get("password") or "")
+    if not auth.verify_password(password):
+        raise HTTPException(status_code=401, detail="Parol yanlışdır")
+    token = auth.issue_session()
+    response = JSONResponse({"ok": True, "required": True})
+    response.set_cookie(
+        auth.COOKIE_NAME,
+        token,
+        max_age=auth.SESSION_TTL,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return response
+
+
+@app.post("/api/auth/logout")
+def auth_logout():
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(auth.COOKIE_NAME, path="/")
+    return response
 
 
 @app.get("/api/health")

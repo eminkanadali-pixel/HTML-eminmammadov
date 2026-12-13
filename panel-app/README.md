@@ -31,7 +31,7 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 32 test (izolə state DB)
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 40 test (izolə state DB)
 
 cd ..\frontend
 npm test                                                   # 14 test
@@ -130,6 +130,16 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
   indi **European Commission** rəsmi portalı (`education.ec.europa.eu/study-in-europe`).
 - **Stale: 20 → 5** (`edu-educationusa`, `edu-canada`, `edu-cci`, `job-germany`, `job-uk`).
 - Yoxlanıla bilməyənlər: JS-render (836 B / 5.5 KB), HTTP 403, Radware, HTTP 503 — tarix **uydurulmadı**.
+
+## Sprint 3A — lokal autentifikasiya
+
+- `PANEL_APP_PASSWORD` env və ya `data/auth.json` (PBKDF2-SHA256, 200k iterasiya) → `/api/*` qorunur.
+- `POST /api/auth/login|logout`, `GET /api/auth/status`; HMAC imzalı `panel_session` cookie (HttpOnly, 12 saat).
+- Login rate limit: 60 saniyədə 5 cəhd → `429`.
+- Frontend: giriş ekranı (`LoginView`), çıxış düyməsi, 401 → avtomatik giriş ekranına qayıdış.
+- Parol təyin etmək: `PAROL-TEYIN.bat` və ya `tools/set_password.py` (silmək: `--clear`).
+- Default: parol yoxdursa auth **söndürülüb** (mövcud iş axını pozulmur).
+- Təlimat: `docs/AUTH.md`.
 
 ## API
 

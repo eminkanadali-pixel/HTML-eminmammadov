@@ -3,8 +3,18 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import DashboardView from "@/views/DashboardView.vue";
 import ItemsView from "@/views/ItemsView.vue";
 import OpportunitiesView from "@/views/OpportunitiesView.vue";
+import LoginView from "@/views/LoginView.vue";
 import StarredView from "@/views/StarredView.vue";
-import { getCounts, getHealth, getState, postState, runUpdate, type StarEntry } from "@/api/client";
+import {
+  getAuthStatus,
+  getCounts,
+  getHealth,
+  getState,
+  logout,
+  postState,
+  runUpdate,
+  type StarEntry,
+} from "@/api/client";
 import type { Counts, Health, Item } from "@/types";
 
 const STORAGE_KEY = "panel2_stars_v1";
@@ -54,6 +64,9 @@ const paletteOpen = ref(false);
 const paletteQ = ref("");
 const paletteIndex = ref(0);
 const paletteInput = ref<HTMLInputElement | null>(null);
+const authRequired = ref(false);
+const authed = ref(true);
+const authChecking = ref(true);
 
 const starredIds = computed(() => new Set(Object.keys(stars.value)));
 const readIds = computed(() => new Set(Object.keys(reads.value)));
@@ -278,8 +291,47 @@ async function loadMeta() {
     health.value = h;
     apiError.value = "";
   } catch (cause) {
-    apiError.value = cause instanceof Error ? cause.message : "API əlçatmaz";
+    const message = cause instanceof Error ? cause.message : "API əlçatmaz";
+    apiError.value = message;
+    if (message.includes("401") && authRequired.value) {
+      authed.value = false;
+    }
   }
+}
+
+async function bootstrap() {
+  loadStars();
+  await loadMeta();
+  await syncState();
+}
+
+async function init() {
+  try {
+    const status = await getAuthStatus();
+    authRequired.value = status.required;
+    authed.value = status.authenticated;
+  } catch {
+    authRequired.value = false;
+    authed.value = true;
+  } finally {
+    authChecking.value = false;
+  }
+  if (authed.value) await bootstrap();
+}
+
+function onLoggedIn() {
+  authed.value = true;
+  apiError.value = "";
+  bootstrap();
+}
+
+async function doLogout() {
+  try {
+    await logout();
+  } catch {
+    // cookie artıq etibarsızdır
+  }
+  authed.value = false;
 }
 
 onMounted(() => {
@@ -289,9 +341,7 @@ onMounted(() => {
   applyTheme();
   applyDensity();
   document.addEventListener("keydown", onKeydown);
-  loadStars();
-  loadMeta();
-  syncState();
+  init();
 });
 
 onUnmounted(() => {
@@ -300,7 +350,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="app-shell">
+  <p v-if="authChecking" class="state boot">Yüklənir…</p>
+  <LoginView v-else-if="authRequired && !authed" @done="onLoggedIn" />
+  <div v-else class="app-shell">
     <div class="print-head">
       <b>Şəxsi Köməkçi 2.0 — {{ titleFor(active) }}</b>
       <small>{{ printedAt }} · {{ search ? "axtarış: " + search : "filtrsiz" }}</small>
@@ -333,6 +385,15 @@ onUnmounted(() => {
           :aria-pressed="density === 'compact'"
         >
           {{ density === "compact" ? "▤" : "▥" }}
+        </button>
+        <button
+          v-if="authRequired"
+          class="refresh"
+          @click="doLogout"
+          title="Çıxış"
+          aria-label="Çıxış"
+        >
+          ⎋
         </button>
         <input
           ref="searchEl"

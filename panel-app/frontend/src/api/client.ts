@@ -13,6 +13,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+export type AuthStatus = { required: boolean; authenticated: boolean };
+
+export async function getAuthStatus(): Promise<AuthStatus> {
+  return request<AuthStatus>("/api/auth/status");
+}
+
+export async function login(password: string): Promise<AuthStatus> {
+  const res = await request<{ ok: boolean; required: boolean }>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+  return { required: res.required, authenticated: true };
+}
+
+export async function logout(): Promise<void> {
+  await request<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+}
+
 export async function getHealth(): Promise<Health> {
   return request<Health>("/api/health");
 }
