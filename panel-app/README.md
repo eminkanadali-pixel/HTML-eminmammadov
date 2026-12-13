@@ -28,7 +28,7 @@ npm run dev
 Açın: `http://localhost:5173`
 
 > İnkişaf mühiti, lokal AI (Ollama + Continue), pre-commit və yoxlama skriptləri:
-> **`docs/DEV-SETUP.md`** · Tam yoxlama: `scripts\check.ps1` (repo kökündə).
+> Bütün sənəd: **`../LAYIHE.md`** (repo kökü) · Tam yoxlama: `scripts\check.ps1` (repo kökündə).
 
 ## Testlər
 
@@ -104,7 +104,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 
 ## Sprint 2G — təsdiqlənmiş deadline məlumatı
 
-- Yalnız **rəsmi səhifədən** təsdiqlənən tarixlər əlavə olunub (bax `docs/SPRINT-2G.md`).
+- Yalnız **rəsmi səhifədən** təsdiqlənən tarixlər əlavə olunub (bax `../LAYIHE.md`).
 - **Eiffel**: `2027-01-06` (Campus France rəsmi səhifəsi).
 - **Chevening** (yeni) və **CGS-D** (yeni) kartları; **Vanier** arxivləşdirilib (rəsmi olaraq bağlanıb).
 - Erasmus Mundus, MEXT, Fulbright, DAAD, Pearson → `deadline_note` + `deadline_url`.
@@ -128,7 +128,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 
 ## Sprint 2J — mənbə məlumatının tamamlanması
 
-- 15 kart üçün rəsmi səhifə yoxlanıldı → `deadline_checked` + `deadline_note` (`docs/SPRINT-2J.md`).
+- 15 kart üçün rəsmi səhifə yoxlanıldı → `deadline_checked` + `deadline_note` (`../LAYIHE.md`).
 - **Düzəliş:** `edu-study-europe` əvvəl kommersiya kataloquna (`studyineurope.eu`) bağlı idi →
   indi **European Commission** rəsmi portalı (`education.ec.europa.eu/study-in-europe`).
 - **Stale: 20 → 5** (`edu-educationusa`, `edu-canada`, `edu-cci`, `job-germany`, `job-uk`).
@@ -142,7 +142,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - Frontend: giriş ekranı (`LoginView`), çıxış düyməsi, 401 → avtomatik giriş ekranına qayıdış.
 - Parol təyin etmək: `PAROL-TEYIN.bat` və ya `tools/set_password.py` (silmək: `--clear`).
 - Default: parol yoxdursa auth **söndürülüb** (mövcud iş axını pozulmur).
-- Təlimat: `docs/AUTH.md`.
+- Təlimat: `../LAYIHE.md`.
 
 ## Sprint 3B — Cloudflare Tunnel (pulsuz ictimai URL)
 
@@ -153,7 +153,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - İlk yoxlama `000`/`502` göstərə bilər — edge 1–2 dəqiqə içində hazır olur.
 - Real test (müvəqqəti backend + parol): public root 200, girişsiz `/api/counts` 401,
   yanlış parol 401, düzgün parol 200, girişdən sonra `/api/counts` 200.
-- Təlimat: `docs/TUNNEL.md`.
+- Təlimat: `../LAYIHE.md`.
 
 ## Sprint 3C — “həmişə işlək” + PWA + Telefon
 
@@ -166,7 +166,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - **PWA:** `manifest.webmanifest`, `icon.svg`, theme/apple meta teqləri — telefonda “Ana ekrana əlavə et”.
 - **Tailscale:** `TAILSCALE-QURASDIR.bat` — quraşdırma + təlimat. Sabit HTTPS ünvan üçün:
   `tailscale serve --bg 8780` → `https://<cihaz>.<tailnet>.ts.net`.
-- **Variantların müqayisəsi:** `docs/REMOTE-ACCESS.md`.
+- **Variantların müqayisəsi:** `../LAYIHE.md`.
 
 ## Sprint 4A — yeni dizayn sistemi (v2)
 
@@ -177,7 +177,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - **Dashboard**: hero + CTA, 4×2 stat kartı, mənbə sağlamlığı, gradient chart, runs cədvəli.
 - **CSS modullara bölündü**: `main.css`, `layout.css`, `components.css`, `views.css`.
 - **Mobil**: tab scroll-snap + fade, ikon-only refresh (≤560px), 360px overflow testi.
-- Sənəd: `docs/DESIGN.md`.
+- Sənəd: `../LAYIHE.md`.
 
 ## Sprint 4B — mühəndislik səviyyəsi (backend + frontend)
 
@@ -189,7 +189,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - **Frontend**: `api/http.ts` (ApiError, timeout, request-id), `composables/` (theme, density, hash route),
   `AppSidebar` / `AppTopbar` / `CommandPalette` komponentləri, **hash routing** (`#/all`).
 - **Testlər**: backend **49**, frontend **24** (komponent + hash + lib), E2E **28**.
-- Sənəd: `docs/ARCHITECTURE.md`.
+- Sənəd: `../LAYIHE.md`.
 
 ## API
 

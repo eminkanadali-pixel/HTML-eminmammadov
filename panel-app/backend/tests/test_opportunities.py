@@ -76,7 +76,7 @@ class OpportunityFilterTests(unittest.TestCase):
 
 
 class RealCatalogDeadlineTests(unittest.TestCase):
-    """Verified deadline metadata from official pages (see docs/SPRINT-2G.md)."""
+    """Verified deadline metadata from official pages (see LAYIHE.md)."""
 
     def ids(self, **kwargs):
         return {r["id"]: r for r in repo.filter_opportunities(**kwargs)}

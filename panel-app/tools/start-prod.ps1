@@ -1,6 +1,6 @@
 # Panel-i "bir proses" rejimində işə salır (Vite lazım deyil).
 # Frontend əvvəlcədən build olunubsa, FastAPI həm API, həm saytı verir: http://127.0.0.1:8780
-# Telefon/noutbuk üçün uzaq giriş: docs\REMOTE-ACCESS.md (Tailscale tövsiyə olunur).
+# Telefon/noutbuk üçün uzaq giriş: LAYIHE.md (Tailscale tövsiyə olunur).
 
 param(
   [switch]$NoBrowser,

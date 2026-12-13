@@ -1,5 +1,5 @@
 # Tailscale quraşdırır və növbəti addımları göstərir (admin/UAC tələb edə bilər).
-# Sənəd: docs\REMOTE-ACCESS.md
+# Sənəd: LAYIHE.md (repo kökü)
 
 $ErrorActionPreference = "Stop"
 

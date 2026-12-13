@@ -23,8 +23,7 @@
   Token `data\server_token.txt`-də (git-ə düşmür) və ya `PANEL_TOKEN` env-də.
 - **`fetch_live.py` köhnəldi:** köhnə pipeline arxivdən çıxarılıb; `fetch_live.py` artıq
   birbaşa `fetch_all.py`-yə yönləndirən şimdir.
-- **Sənədlər:** `SOURCE-COMPLIANCE.md`, `docs\STAGE-0-1-REPORT.md`,
-  `docs\PUBLIC-PLATFORM-ARCHITECTURE.md`.
+- **Sənədlər:** `SOURCE-COMPLIANCE.md`, `LAYIHE.md` (bütün layihə sənədi).
 
 ---
 

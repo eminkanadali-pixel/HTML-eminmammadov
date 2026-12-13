@@ -17,7 +17,7 @@ python tools\notify_telegram.py --dry-run  # göndərmədən yoxla
 - Google News default **deaktiv** (`enable_google_news=false`).
 - Remotive 6 saat interval; `jobsearch.az` robots yoxlaması.
 - LAN server tokeni: `PANEL_TOKEN` env və ya `data\server_token.txt`.
-- Ətraflı: `../SOURCE-COMPLIANCE.md`, `../docs/STAGE-0-1-REPORT.md`.
+- Ətraflı: `../SOURCE-COMPLIANCE.md`, `../LAYIHE.md`.
 
 ---
 
@@ -270,4 +270,3 @@ tools/verify_docx.py        # Word fayllarinin butovluyu
 | Elanın yeni olduğunu bilmirdiniz | `YENİ` nişanı + **uyğunluq balı** |
 | Yazdıqlarınız hər gün silinirdi | Ayrıca **şəxsi fayl** heç vaxt dəyişmir |
 | Gündə 1 dəfə yenilənirdi | **Gündə 2 dəfə** (09:00, 19:00) |
-
