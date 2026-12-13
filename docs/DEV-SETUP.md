@@ -15,13 +15,16 @@
 | **GitHub CLI (`gh`)** | `C:\Program Files\GitHub CLI` | PR/issue (gələcək remote) |
 | **uv** | WinGet paketi | Sürətli Python paket meneceri |
 | **pre-commit** | `panel-app\backend\.venv` | Commit-dən əvvəl yoxlama |
-| **Ollama + Qwen2.5-Coder** | `%LOCALAPPDATA%\Programs\Ollama` | **Lokal AI köməkçisi** (API açarı yox) |
+| **Ollama + Qwen2.5-Coder** | **0.40.22** (`%LOCALAPPDATA%\Programs\Ollama`) | **Lokal AI köməkçisi** (API açarı yox) |
 
 PATH dəyişiklikləri **yeni terminal** açıldıqdan sonra qüvvəyə minir.
 
 ## 2. Hər gün istifadə
 
 ```powershell
+# İlk dəfə (kompüter dəyişsə və ya repo yeni klonlanarsa)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
+
 # Paneli başlat (bir proses, 8780)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1
 
