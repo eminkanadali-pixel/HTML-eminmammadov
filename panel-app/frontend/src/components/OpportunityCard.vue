@@ -39,6 +39,15 @@ const deadline = computed(() => deadlineInfo(props.item.deadline));
       <span v-if="deadline.kind !== 'none'" class="chip deadline" :class="'d-' + deadline.kind">
         {{ deadline.label }}
       </span>
+      <a
+        v-if="deadline.days === null"
+        class="chip deadline-check"
+        :href="safeUrl(item.deadline_url || item.official_url)"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Rəsmi səhifədə yoxla ↗
+      </a>
     </div>
     <div class="actions">
       <a

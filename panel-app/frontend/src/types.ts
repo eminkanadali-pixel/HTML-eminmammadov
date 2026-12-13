@@ -31,6 +31,9 @@ export type Opportunity = {
   funding_type: string;
   language?: string;
   deadline?: string;
+  deadline_note?: string;
+  deadline_url?: string;
+  deadline_checked?: string;
   description: string;
   official_url: string;
   source_name: string;

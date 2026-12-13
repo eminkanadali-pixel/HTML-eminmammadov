@@ -81,7 +81,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "master"
+    "level_summary": "master",
+    "deadline_note": "Əksəriyyət oktyabr–yanvar aralığında müraciət qəbul edir; hər konsorsium öz tarixini müəyyən edir",
+    "deadline_url": "https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-study-europe",
@@ -137,7 +140,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_note": "Proqrama görə dəyişir (DAAD təqaüd verilənlər bazası)",
+    "deadline_url": "https://www.daad.de/en/",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-campus-france",

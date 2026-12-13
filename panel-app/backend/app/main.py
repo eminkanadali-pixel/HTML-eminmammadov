@@ -19,7 +19,6 @@ UPDATE_LOCK = threading.Lock()
 UPDATE_STATE = {"running": False, "last_started": 0.0, "last_finished": ""}
 
 app = FastAPI(title="Şəxsi Köməkçi 2.0 API", version="0.2.0")
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -48,12 +47,10 @@ def health():
 @app.get("/api/counts")
 def counts():
     c = repo.counts()
-    opps = repo.load_opportunities()
-    c["abroad_jobs"] = {"total": sum(1 for x in opps if x.get("kind") == "job"), "new": 0}
-    c["abroad_education"] = {
-        "total": sum(1 for x in opps if x.get("kind") == "education"),
-        "new": 0,
-    }
+    jobs = repo.filter_opportunities("job")
+    education = repo.filter_opportunities("education")
+    c["abroad_jobs"] = {"total": len(jobs), "new": 0}
+    c["abroad_education"] = {"total": len(education), "new": 0}
     c["all"] = {"total": sum(v.get("total", 0) for v in c.values()), "new": 0}
     state = repo.load_state()
     c["applied"] = {"total": sum(1 for v in state.values() if v.get("status")), "new": 0}

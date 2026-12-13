@@ -31,13 +31,13 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 20 test (izolə state DB)
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 24 test (izolə state DB)
 
 cd ..\frontend
 npm test                                                   # 11 test
 npm run typecheck
 npm run build
-npx playwright test                                        # 20 E2E (öz izolə serverləri)
+npx playwright test                                        # 22 E2E (öz izolə serverləri)
 ```
 
 Keyfiyyət:
@@ -98,6 +98,15 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - `GET /api/opportunities` yeni parametrlər: `verified=true`, `deadline_days=7`.
 - Gündəlik yedək: `tools\setup-backup-task.ps1` → Task Scheduler tapşırığı **PanelApp-Yedek** (gündə 21:00, `-StartWhenAvailable`).
 - Yedəyi silmək: `Unregister-ScheduledTask -TaskName "PanelApp-Yedek" -Confirm:$false`.
+
+## Sprint 2G — təsdiqlənmiş deadline məlumatı
+
+- Yalnız **rəsmi səhifədən** təsdiqlənən tarixlər əlavə olunub (bax `docs/SPRINT-2G.md`).
+- **Eiffel**: `2027-01-06` (Campus France rəsmi səhifəsi).
+- **Chevening** (yeni) və **CGS-D** (yeni) kartları; **Vanier** arxivləşdirilib (rəsmi olaraq bağlanıb).
+- Erasmus Mundus, MEXT, Fulbright, DAAD, Pearson → `deadline_note` + `deadline_url`.
+- Tarix yoxdursa kartda **“Rəsmi səhifədə yoxla ↗”**; modalda **Tarix qeydi / Tarix yoxlanıb / Rəsmi tarixlər**.
+- `deadline_days=30` filtri artıq real nəticə verir (Eiffel).
 
 ## API
 

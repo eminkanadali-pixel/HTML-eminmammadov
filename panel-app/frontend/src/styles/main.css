@@ -476,6 +476,15 @@ h2 {
   color: var(--mut);
   font-weight: 600;
 }
+.chip.deadline-check {
+  text-decoration: none;
+  border-style: dashed;
+  color: var(--green);
+}
+.chip.deadline-check:hover {
+  border-color: var(--green);
+  background: rgba(80, 200, 140, 0.12);
+}
 .secondary {
   border: 1px solid var(--line);
   background: var(--card);

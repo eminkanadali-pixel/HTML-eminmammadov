@@ -218,6 +218,14 @@ function deadlineText(item: Opportunity): string {
           <dd>{{ selected.language || "—" }}</dd>
           <dt>Son tarix</dt>
           <dd>{{ deadlineText(selected) }}</dd>
+          <template v-if="selected.deadline_note">
+            <dt>Tarix qeydi</dt>
+            <dd>{{ selected.deadline_note }}</dd>
+          </template>
+          <template v-if="selected.deadline_checked">
+            <dt>Tarix yoxlanıb</dt>
+            <dd>{{ selected.deadline_checked }}</dd>
+          </template>
           <dt>Kateqoriya</dt>
           <dd>{{ selected.category || "—" }}</dd>
           <dt>Yoxlanılıb</dt>
@@ -241,6 +249,15 @@ function deadlineText(item: Opportunity): string {
             rel="noopener noreferrer"
           >
             Mənbə
+          </a>
+          <a
+            v-if="selected.deadline_url"
+            class="secondary"
+            :href="safeUrl(selected.deadline_url)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Rəsmi tarixlər ↗
           </a>
           <button class="secondary" @click="emit('toggle-star', selected)">
             {{ starredIds.has(selected.id) ? "★ Ulduzda" : "☆ Saxla" }}

@@ -17,9 +17,9 @@
 
 ## 3. Testlər
 
-- Backend: `python -m unittest discover -s tests -v` (hazırda 20 test).
+- Backend: `python -m unittest discover -s tests -v` (hazırda 24 test).
 - Frontend: `npm test` (Vitest, hazırda 11 test).
-- E2E: `npx playwright test` (desktop + mobile, hazırda 20 test).
+- E2E: `npx playwright test` (desktop + mobile, hazırda 22 test).
 - Gələcəkdə:
   - API contract testləri
   - Playwright E2E

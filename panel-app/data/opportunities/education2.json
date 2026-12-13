@@ -82,7 +82,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "bachelor, master, phd"
+    "level_summary": "bachelor, master, phd",
+    "deadline_note": "Səfirlik və ya universitet tövsiyəsi ilə; tarixlər ölkəyə görə dəyişir",
+    "deadline_url": "https://www.mext.go.jp/en/policy/education/highered/title02/detail02/sdetail02/1373897.htm",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-fulbright",
@@ -109,7 +112,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "master, phd"
+    "level_summary": "master, phd",
+    "deadline_note": "Tarixlər ölkə proqramına görə dəyişir",
+    "deadline_url": "https://foreign.fulbrightonline.org/",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-vanier",
@@ -132,10 +138,13 @@
     "last_checked": "2026-12-13",
     "verified": true,
     "featured": false,
-    "status": "active",
+    "status": "archived",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "phd"
+    "level_summary": "phd",
+    "deadline_note": "Proqram bağlanıb; Kanada CGS-D proqramı ilə əvəzlənib",
+    "deadline_url": "https://vanier.gc.ca/en/home-accueil.html",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-pearson",
@@ -161,7 +170,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "bachelor"
+    "level_summary": "bachelor",
+    "deadline_note": "Məktəb nominasiyası tələb olunur; tarixlər üçün rəsmi səhifəyə bax",
+    "deadline_url": "https://future.utoronto.ca/pearson/",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-eiffel",
@@ -177,7 +189,7 @@
     ],
     "funding_type": "scholarship",
     "language": "en",
-    "deadline": "Varies",
+    "deadline": "2027-01-06",
     "description": "Fransa hökumətinin beynəlxalq magistr və doktorantlar üçün Eiffel təqaüd proqramı.",
     "official_url": "https://www.campusfrance.org/en/eiffel-scholarship-program-of-excellence",
     "source_name": "Campus France",
@@ -188,7 +200,10 @@
     "status": "active",
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
-    "level_summary": "master, phd"
+    "level_summary": "master, phd",
+    "deadline_note": "2027 kampaniyası: Campus France-a müraciət son tarixi 6 yanvar 2027; yalnız fransız ali məktəbləri müraciət edir",
+    "deadline_url": "https://www.campusfrance.org/en/eiffel-scholarship-program-of-excellence",
+    "deadline_checked": "2026-12-13"
   },
   {
     "id": "edu-finland",
@@ -299,5 +314,63 @@
     "tuition": "Varies",
     "scholarship_type": "Scholarship",
     "level_summary": "college"
+  },
+  {
+    "id": "edu-cgsd",
+    "kind": "education",
+    "title": "Canada Graduate Scholarship — Doctoral (CGS-D)",
+    "organization": "Government of Canada (CIHR/NSERC/SSHRC)",
+    "country": "CA",
+    "city": "",
+    "category": "Scholarship",
+    "levels": [
+      "phd"
+    ],
+    "funding_type": "scholarship",
+    "language": "en",
+    "deadline": "Varies",
+    "deadline_note": "Hər il 17 oktyabr (agentliyə birbaşa); universitet vasitəsilə daha erkən",
+    "deadline_url": "https://www.nserc-crsng.gc.ca/students-etudiants/pg-cs/cgsd-bescd_eng.asp",
+    "deadline_checked": "2026-12-13",
+    "description": "Kanadanın üç agentliyinin doktorantura təqaüdü: ildə 40 000 CAD, 36 ay. Vanier proqramını əvəz edir.",
+    "official_url": "https://www.nserc-crsng.gc.ca/students-etudiants/pg-cs/cgsd-bescd_eng.asp",
+    "source_name": "Government of Canada",
+    "source_url": "https://www.nserc-crsng.gc.ca/students-etudiants/pg-cs/cgsd-bescd_eng.asp",
+    "last_checked": "2026-12-13",
+    "verified": true,
+    "featured": false,
+    "status": "active",
+    "tuition": "Varies",
+    "scholarship_type": "40 000 CAD/il (36 ay)",
+    "level_summary": "phd"
+  },
+  {
+    "id": "edu-chevening",
+    "kind": "education",
+    "title": "Chevening Scholarships — Böyük Britaniya",
+    "organization": "UK Foreign, Commonwealth and Development Office",
+    "country": "UK",
+    "city": "",
+    "category": "Scholarship",
+    "levels": [
+      "master"
+    ],
+    "funding_type": "scholarship",
+    "language": "en",
+    "deadline": "Varies",
+    "deadline_note": "2027–28 müraciətlər bağlanıb; növbəti pəncərə avqust 2027 (dəqiq tarix ölkə səhifəsində)",
+    "deadline_url": "https://www.chevening.org/scholarships/application-timeline/",
+    "deadline_checked": "2026-12-13",
+    "description": "Böyük Britaniyada bir illik magistratura üçün tam maliyyələşdirilən təqaüd; Azərbaycan vətəndaşları üçün açıqdır.",
+    "official_url": "https://www.chevening.org/scholarship/azerbaijan/",
+    "source_name": "Chevening",
+    "source_url": "https://www.chevening.org/scholarships/application-timeline/",
+    "last_checked": "2026-12-13",
+    "verified": true,
+    "featured": false,
+    "status": "active",
+    "tuition": "Tam maliyyələşdirilir",
+    "scholarship_type": "Tam təqaüd (1 il magistratura)",
+    "level_summary": "master"
   }
 ]

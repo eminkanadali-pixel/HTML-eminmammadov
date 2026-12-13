@@ -95,6 +95,22 @@ test("opportunity search and filters work", async ({ page }) => {
   await expect(page.locator(".card.opportunity-card").first()).toBeVisible();
 });
 
+test("education cards expose verified deadline info", async ({ page }) => {
+  await page.locator(".tab", { hasText: "Xaricdə təhsil" }).click();
+  await page.locator(".opp-search").fill("Eiffel");
+  const card = page.locator(".card.opportunity-card").first();
+  await expect(card).toBeVisible();
+  await card.locator(".secondary", { hasText: "Ətraflı" }).click();
+  const modal = page.locator(".modal");
+  await expect(modal).toContainText("2027-01-06");
+  await expect(modal).toContainText("Tarix qeydi");
+  await expect(modal.locator("a", { hasText: "Rəsmi tarixlər" })).toBeVisible();
+  await page.locator(".modal-close").click();
+
+  await page.locator(".opp-search").fill("DAAD");
+  await expect(page.locator(".card.opportunity-card .deadline-check").first()).toBeVisible();
+});
+
 test("theme toggle persists class", async ({ page }) => {
   const button = page.locator('button[title*="rejim"]');
   await button.click();

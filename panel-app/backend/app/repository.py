@@ -151,7 +151,7 @@ def health():
         "database": "ok" if db_ok else "error",
         "generated_at": generated,
         "items": counts(),
-        "opportunities": len(load_opportunities()),
+        "opportunities": len(filter_opportunities()),
     }
 
 

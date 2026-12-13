@@ -75,5 +75,33 @@ class OpportunityFilterTests(unittest.TestCase):
         self.assertIn("English", meta["languages"])
 
 
+class RealCatalogDeadlineTests(unittest.TestCase):
+    """Verified deadline metadata from official pages (see docs/SPRINT-2G.md)."""
+
+    def ids(self, **kwargs):
+        return {r["id"]: r for r in repo.filter_opportunities(**kwargs)}
+
+    def test_eiffel_has_verified_iso_deadline(self):
+        row = self.ids(kind="education")["edu-eiffel"]
+        self.assertEqual(row["deadline"], "2027-01-06")
+        self.assertIn("campusfrance", row["deadline_url"])
+        self.assertEqual(row["deadline_checked"], "2026-12-13")
+
+    def test_chevening_and_cgsd_present_with_notes(self):
+        rows = self.ids(kind="education")
+        self.assertIn("chevening.org", rows["edu-chevening"]["deadline_url"])
+        self.assertIn("17 oktyabr", rows["edu-cgsd"]["deadline_note"])
+
+    def test_vanier_archived_hidden(self):
+        rows = self.ids(kind="education")
+        self.assertNotIn("edu-vanier", rows)
+
+    def test_deadline_note_present_for_variable_programs(self):
+        rows = self.ids(kind="education")
+        for rid in ("edu-erasmus-mundus", "edu-mext", "edu-fulbright", "edu-daad", "edu-pearson"):
+            self.assertTrue(rows[rid].get("deadline_note"), rid)
+            self.assertTrue(rows[rid].get("deadline_url"), rid)
+
+
 if __name__ == "__main__":
     unittest.main()
