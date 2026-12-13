@@ -16,6 +16,7 @@ export type Item = {
   image?: string;
   star?: string;
   is_read?: string;
+  status?: string;
 };
 
 export type Opportunity = {

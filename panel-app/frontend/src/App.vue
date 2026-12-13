@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import DashboardView from "@/views/DashboardView.vue";
 import ItemsView from "@/views/ItemsView.vue";
 import OpportunitiesView from "@/views/OpportunitiesView.vue";
@@ -12,12 +12,14 @@ import {
   runUpdate,
   type StarEntry,
 } from "@/api/client";
-import type { Counts, Health } from "@/types";
+import type { Counts, Health, Item } from "@/types";
 
 const STORAGE_KEY = "panel2_stars_v1";
+const THEME_KEY = "panel2_theme";
 
 const tabs = [
   { id: "home", label: "Ana", icon: "⌂" },
+  { id: "all", label: "Bütün elanlar", icon: "🗂" },
   { id: "jobs_az", label: "İş · AZ", icon: "💼" },
   { id: "jobs_remote", label: "Remote", icon: "🌍" },
   { id: "news_az", label: "Xəbər · AZ", icon: "📰" },
@@ -26,19 +28,24 @@ const tabs = [
   { id: "places", label: "Məkanlar", icon: "📍" },
   { id: "abroad_jobs", label: "Xaricdə iş", icon: "✈️" },
   { id: "abroad_education", label: "Xaricdə təhsil", icon: "🏫" },
+  { id: "applied", label: "Müraciət", icon: "📋" },
   { id: "starred", label: "Ulduzlar", icon: "⭐" },
 ];
 
-const itemsKinds = new Set(["jobs_az", "jobs_remote", "news_az", "news_tech", "learning", "places"]);
+const itemsKinds = new Set(["all", "jobs_az", "jobs_remote", "news_az",
+  "news_tech", "learning", "places"]);
 const active = ref("home");
 const search = ref("");
 const counts = ref<Counts>({});
 const health = ref<Health | null>(null);
 const apiError = ref("");
 const stars = ref<Record<string, StarEntry>>({});
+const statuses = ref<Record<string, string>>({});
 const dataVersion = ref(0);
 const updating = ref(false);
 const updateMsg = ref("");
+const isLight = ref(false);
+const searchEl = ref<HTMLInputElement | null>(null);
 
 const starredIds = computed(() => new Set(Object.keys(stars.value)));
 const starList = computed(() => Object.values(stars.value));
@@ -82,6 +89,11 @@ async function syncState() {
         postState(key, "star", "1", item).catch(() => {});
       }
     }
+    const st: Record<string, string> = {};
+    for (const [uid, fields] of Object.entries(server.state || {})) {
+      if (fields.status) st[uid] = fields.status;
+    }
+    statuses.value = st;
     stars.value = map;
     saveStars();
   } catch {
@@ -100,6 +112,23 @@ function toggleStar(item: StarEntry) {
   stars.value = { ...stars.value };
   saveStars();
   postState(key, "star", on ? "1" : "0", on ? item : undefined).catch(() => {});
+}
+
+const STATUS_ORDER = ["", "cv", "reply", "interview", "no"];
+
+function cycleStatus(item: Item) {
+  const current = statuses.value[item.uid] || item.status || "";
+  const next = STATUS_ORDER[(STATUS_ORDER.indexOf(current) + 1) % STATUS_ORDER.length];
+  if (next) {
+    statuses.value = { ...statuses.value, [item.uid]: next };
+  } else {
+    const copy = { ...statuses.value };
+    delete copy[item.uid];
+    statuses.value = copy;
+  }
+  postState(item.uid, "status", next).catch(() => {});
+  dataVersion.value += 1;
+  loadMeta();
 }
 
 async function refresh() {
@@ -126,6 +155,26 @@ function go(tab: string) {
   search.value = "";
 }
 
+function applyTheme() {
+  document.body.classList.toggle("light", isLight.value);
+  localStorage.setItem(THEME_KEY, isLight.value ? "light" : "dark");
+}
+
+function toggleTheme() {
+  isLight.value = !isLight.value;
+  applyTheme();
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    searchEl.value?.focus();
+  }
+  if (event.key === "Escape" && document.activeElement === searchEl.value) {
+    searchEl.value?.blur();
+  }
+}
+
 async function loadMeta() {
   try {
     const [c, h] = await Promise.all([getCounts(), getHealth()]);
@@ -138,9 +187,16 @@ async function loadMeta() {
 }
 
 onMounted(() => {
+  isLight.value = localStorage.getItem(THEME_KEY) === "light";
+  applyTheme();
+  document.addEventListener("keydown", onKeydown);
   loadStars();
   loadMeta();
   syncState();
+});
+
+onUnmounted(() => {
+  document.removeEventListener("keydown", onKeydown);
 });
 </script>
 
@@ -159,7 +215,10 @@ onMounted(() => {
         <button class="refresh" :disabled="updating" @click="refresh">
           {{ updating ? "⏳" : "🔄" }} {{ updating ? "Yenilənir" : "Yenilə" }}
         </button>
-        <input v-model="search" class="search" placeholder="Axtar… (başlıq, şirkət, ölkə)" />
+        <button class="refresh" @click="toggleTheme" :title="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'">
+          {{ isLight ? "🌙" : "☀" }}
+        </button>
+        <input ref="searchEl" v-model="search" class="search" placeholder="Axtar… (Ctrl+K)" />
       </div>
     </header>
 
@@ -187,6 +246,7 @@ onMounted(() => {
         v-if="active === 'home'"
         :counts="counts"
         :health="health"
+        :data-version="dataVersion"
         @go="go"
       />
       <ItemsView
@@ -196,7 +256,21 @@ onMounted(() => {
         :title="titleFor(active)"
         :q="search"
         :starred-ids="starredIds"
+        :statuses="statuses"
         @toggle-star="toggleStar"
+        @cycle-status="cycleStatus"
+      />
+      <ItemsView
+        v-else-if="active === 'applied'"
+        :key="'applied-' + dataVersion"
+        kind="all"
+        title="Müraciət"
+        :q="search"
+        :starred-ids="starredIds"
+        :statuses="statuses"
+        status-only
+        @toggle-star="toggleStar"
+        @cycle-status="cycleStatus"
       />
       <OpportunitiesView
         v-else-if="active === 'abroad_jobs'"
@@ -220,7 +294,9 @@ onMounted(() => {
         v-else-if="active === 'starred'"
         :items="starList"
         :starred-ids="starredIds"
+        :statuses="statuses"
         @toggle-star="toggleStar"
+        @cycle-status="cycleStatus"
       />
     </main>
 

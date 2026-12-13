@@ -21,10 +21,32 @@ export async function getCounts(): Promise<{ counts: Counts; generated_at: strin
   return request("/api/counts");
 }
 
-export async function getItems(kind: string, q = ""): Promise<Item[]> {
-  const params = new URLSearchParams({ kind, q, limit: "200" });
+export type StatRow = { d: string; kind: string; c: number };
+export type RunRow = { id: number; started?: string; finished?: string; added?: number; total?: number };
+
+export async function getItems(
+  kind: string,
+  q = "",
+  opts: { hours?: number; onlyNew?: boolean; statusOnly?: boolean; limit?: number } = {},
+): Promise<Item[]> {
+  const params = new URLSearchParams({
+    kind,
+    q,
+    limit: String(opts.limit ?? 200),
+  });
+  if (opts.hours) params.set("hours", String(opts.hours));
+  if (opts.onlyNew) params.set("new", "true");
+  if (opts.statusOnly) params.set("status", "true");
   const data = await request<{ items: Item[] }>(`/api/items?${params}`);
   return data.items;
+}
+
+export async function getStats(): Promise<{
+  stats: StatRow[];
+  counts: Counts;
+  runs: RunRow[];
+}> {
+  return request("/api/stats");
 }
 
 export async function getOpportunities(kind: "job" | "education"): Promise<Opportunity[]> {

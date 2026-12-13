@@ -2,8 +2,19 @@
 import type { Item } from "@/types";
 import { safeUrl } from "@/lib/url";
 
-defineProps<{ item: Item; starred: boolean }>();
-const emit = defineEmits<{ (e: "toggle-star", item: Item): void }>();
+defineProps<{ item: Item; starred: boolean; status?: string }>();
+const emit = defineEmits<{
+  (e: "toggle-star", item: Item): void;
+  (e: "cycle-status", item: Item): void;
+}>();
+
+const labels: Record<string, string> = {
+  "": "📋 Müraciət",
+  cv: "CV göndərdim",
+  reply: "Cavab gəldi",
+  interview: "Müsahibə",
+  no: "İmtina",
+};
 </script>
 
 <template>
@@ -26,9 +37,14 @@ const emit = defineEmits<{ (e: "toggle-star", item: Item): void }>();
       <a :href="safeUrl(item.source_url || item.url)" target="_blank" rel="noopener noreferrer">
         Mənbə ↗
       </a>
-      <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
-        {{ starred ? "★" : "☆" }}
-      </button>
+      <div class="action-buttons">
+        <button class="status-btn" :class="{ on: status }" @click="emit('cycle-status', item)">
+          {{ labels[status || ""] || labels[""] }}
+        </button>
+        <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
+          {{ starred ? "★" : "☆" }}
+        </button>
+      </div>
     </div>
   </article>
 </template>

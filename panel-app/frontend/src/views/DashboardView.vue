@@ -1,8 +1,14 @@
 <script setup lang="ts">
+import { computed, onMounted, ref, watch } from "vue";
+import { getStats, type StatRow, type RunRow } from "@/api/client";
 import type { Counts, Health } from "@/types";
 
-defineProps<{ counts: Counts; health: Health | null }>();
+const props = defineProps<{ counts: Counts; health: Health | null; dataVersion: number }>();
 const emit = defineEmits<{ (e: "go", tab: string): void }>();
+
+const stats = ref<StatRow[]>([]);
+const runs = ref<RunRow[]>([]);
+const loading = ref(false);
 
 const cards = [
   ["jobs_az", "İş · AZ", "💼"],
@@ -14,6 +20,32 @@ const cards = [
   ["abroad_jobs", "Xaricdə iş", "✈️"],
   ["abroad_education", "Xaricdə təhsil", "🏫"],
 ] as const;
+
+const byDate = computed(() => {
+  const map = new Map<string, number>();
+  for (const row of stats.value) {
+    map.set(row.d, (map.get(row.d) || 0) + row.c);
+  }
+  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-14);
+});
+const maxDay = computed(() => Math.max(1, ...byDate.value.map(([, n]) => n)));
+
+async function load() {
+  loading.value = true;
+  try {
+    const data = await getStats();
+    stats.value = data.stats;
+    runs.value = data.runs;
+  } catch {
+    stats.value = [];
+    runs.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(load);
+watch(() => props.dataVersion, load);
 </script>
 
 <template>
@@ -23,7 +55,7 @@ const cards = [
         <span class="eyebrow">ŞƏXSİ KÖMƏKÇİ 2.0</span>
         <h2>Bütün fürsətlər bir yerdə</h2>
         <p>
-          Mövcud panel datası + yeni xaricdə iş və təhsil imkanları.
+          Mövcud panel datası + xaricdə iş və təhsil imkanları.
           Bütün məlumatlar rəsmi mənbələrə keçidlə göstərilir.
         </p>
       </div>
@@ -42,6 +74,34 @@ const cards = [
       </button>
     </div>
 
+    <div class="dashboard-grid">
+      <div class="panel">
+        <h3>Son 14 gün</h3>
+        <p v-if="loading" class="state">Yüklənir…</p>
+        <div v-else class="chart">
+          <div v-for="[d, n] in byDate" :key="d" class="bar-wrap">
+            <div class="bar" :style="{ height: Math.max(4, Math.round(n / maxDay * 120)) + 'px' }"></div>
+            <b>{{ n }}</b>
+            <small>{{ d.slice(5) }}</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Son yenilənmələr</h3>
+        <table class="runs">
+          <thead><tr><th>Tarix</th><th>Yeni</th><th>Cəmi</th></tr></thead>
+          <tbody>
+            <tr v-for="run in runs" :key="run.id">
+              <td>{{ run.finished || run.started || "—" }}</td>
+              <td>{{ run.added ?? 0 }}</td>
+              <td>{{ run.total ?? 0 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="panel">
       <h3>Yeni bölmələr</h3>
       <div class="quick-links">
@@ -50,9 +110,10 @@ const cards = [
         <button class="btn-secondary" @click="emit('go', 'starred')">⭐ Ulduzlar</button>
       </div>
       <p class="note">
-        Xaricdə iş və təhsil bölmələri hazırda rəsmi portal/proqram kataloqudur.
+        Xaricdə iş və təhsil bölmələri rəsmi portal/proqram kataloqudur.
         Fərdi vakansiyalar yalnız hüquqi icazəli mənbələrdən əlavə olunacaq.
       </p>
     </div>
   </section>
 </template>
+

@@ -6,9 +6,11 @@ import type { Item, Opportunity } from "@/types";
 const props = defineProps<{
   items: Array<Item | Opportunity>;
   starredIds: Set<string>;
+  statuses: Record<string, string>;
 }>();
 const emit = defineEmits<{
   (e: "toggle-star", item: Item | Opportunity): void;
+  (e: "cycle-status", item: Item): void;
 }>();
 
 function isOpportunity(item: Item | Opportunity): item is Opportunity {
@@ -47,7 +49,9 @@ function keyOf(item: Item | Opportunity): string {
           v-else
           :item="asItem(item)"
           :starred="starredIds.has(keyOf(item))"
+          :status="statuses[asItem(item).uid] || asItem(item).status || ''"
           @toggle-star="emit('toggle-star', $event)"
+          @cycle-status="emit('cycle-status', $event)"
         />
       </template>
     </div>

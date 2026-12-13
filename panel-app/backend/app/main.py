@@ -44,21 +44,26 @@ def counts():
     opps = repo.load_opportunities()
     c["abroad_jobs"] = {"total": sum(1 for x in opps if x.get("kind") == "job"), "new": 0}
     c["abroad_education"] = {"total": sum(1 for x in opps if x.get("kind") == "education"), "new": 0}
+    c["all"] = {"total": sum(v.get("total", 0) for v in c.values()), "new": 0}
+    state = repo.load_state()
+    c["applied"] = {"total": sum(1 for v in state.values() if v.get("status")), "new": 0}
     return {"ok": True, "counts": c, "generated_at": repo.health().get("generated_at", "")}
 
 
 @app.get("/api/items")
 def items(kind: str = "all", q: str = "", hours: int = 0,
-          new: bool = False, star: bool = False,
+          new: bool = False, star: bool = False, status: bool = False,
           limit: int = Query(default=100, ge=1, le=500), offset: int = 0):
     rows = repo.query_items(kind=kind, q=q, hours=hours, only_new=new,
-                            only_star=star, limit=limit, offset=offset)
+                            only_star=star, only_status=status,
+                            limit=limit, offset=offset)
     return {"ok": True, "items": rows, "counts": repo.counts()}
 
 
 @app.get("/api/stats")
 def stats(days: int = Query(default=14, ge=1, le=90)):
-    return {"ok": True, "stats": repo.stats(days), "counts": repo.counts()}
+    return {"ok": True, "stats": repo.stats(days), "counts": repo.counts(),
+            "runs": repo.run_history(6)}
 
 
 @app.get("/api/opportunities")

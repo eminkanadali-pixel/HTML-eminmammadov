@@ -24,7 +24,7 @@ def _connect():
 
 
 def query_items(kind="all", q="", hours=0, only_new=False, only_star=False,
-                limit=100, offset=0):
+                only_status=False, limit=100, offset=0):
     conn = _connect()
     if conn is None:
         return []
@@ -43,8 +43,6 @@ def query_items(kind="all", q="", hours=0, only_new=False, only_star=False,
         args.extend([like] * 4)
     if only_new:
         where.append("i.is_new = 1")
-    if only_star:
-        where.append("COALESCE(s1.value,'0') = '1'")
     sql = ("SELECT i.*, COALESCE(s1.value,'0') AS star, "
            "COALESCE(s2.value,'0') AS is_read FROM items i "
            "LEFT JOIN state s1 ON s1.uid=i.uid AND s1.field='star' "
@@ -52,11 +50,25 @@ def query_items(kind="all", q="", hours=0, only_new=False, only_star=False,
     if where:
         sql += "WHERE " + " AND ".join(where) + " "
     sql += "ORDER BY i.published_ts DESC, i.first_seen DESC LIMIT ? OFFSET ?"
-    args.extend([int(limit), int(offset)])
+    fetch_limit = max(int(limit), 3000) if (only_star or only_status) else int(limit)
+    args.extend([fetch_limit, int(offset)])
     try:
-        return [dict(r) for r in conn.execute(sql, args).fetchall()]
+        rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
     finally:
         conn.close()
+    state = load_state()
+    out = []
+    for row in rows:
+        st = state.get(str(row.get("uid")), {})
+        row["star"] = st.get("star", row.get("star", "0"))
+        row["is_read"] = st.get("read", row.get("is_read", "0"))
+        row["status"] = st.get("status", "")
+        if only_star and row["star"] != "1":
+            continue
+        if only_status and not row["status"]:
+            continue
+        out.append(row)
+    return out[:int(limit)]
 
 
 def counts():
@@ -82,6 +94,18 @@ def stats(days=14):
             "SELECT date(first_seen) d, kind, COUNT(*) c FROM items "
             "WHERE date(first_seen) >= date('now', ?) GROUP BY d, kind ORDER BY d",
             ("-%d day" % int(days),)).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def run_history(limit=6):
+    conn = _connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute(
+            "SELECT * FROM runs ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
         return [dict(r) for r in rows]
     finally:
         conn.close()
