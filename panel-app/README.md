@@ -31,13 +31,13 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 14 test (izolə state DB)
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 20 test (izolə state DB)
 
 cd ..\frontend
-npm test                                                   # 5 test
+npm test                                                   # 11 test
 npm run typecheck
 npm run build
-npx playwright test                                        # 18 E2E (öz izolə serverləri)
+npx playwright test                                        # 20 E2E (öz izolə serverləri)
 ```
 
 Keyfiyyət:
@@ -89,12 +89,22 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - `panel-app\YEDEK-AL.bat` — yedəyi `Desktop\YEDEKLER`-ə yazır.
 - Backend testləri izolə edilmiş state DB ilə işləyir (`PANEL_APP_DB`), real `app.db`-yə toxunmur.
 
+## Sprint 2F — axtarış, deadline və avtomatik yedək
+
+- Opportunity bölmələrində **yerli axtarış** (`.opp-search`): proqram, ölkə, sahə, dil.
+- **“Yalnız təsdiqli”** və **“7 gündə bitən”** keçidləri + **Sıfırla** düyməsi.
+- **Deadline badge**: `Son gün`, `Sabah bitir`, `N gün qaldı`; `deadline` ISO deyilsə və ya `Varies`-dirsə nişan göstərilmir (uydurma tarix yoxdur).
+- Modalda son tarix + izah (`2026-06-15 (5 gün qaldı)`).
+- `GET /api/opportunities` yeni parametrlər: `verified=true`, `deadline_days=7`.
+- Gündəlik yedək: `tools\setup-backup-task.ps1` → Task Scheduler tapşırığı **PanelApp-Yedek** (gündə 21:00, `-StartWhenAvailable`).
+- Yedəyi silmək: `Unregister-ScheduledTask -TaskName "PanelApp-Yedek" -Confirm:$false`.
+
 ## API
 
 - `GET /api/health`
 - `GET /api/counts`
 - `GET /api/items?kind=jobs_az&q=&limit=200&hours=&new=&status=&offset=`
-- `GET /api/opportunities?kind=job|education&country=&level=&funding=&language=&employment=&visa=&category=&q=`
+- `GET /api/opportunities?kind=job|education&country=&level=&funding=&language=&employment=&visa=&category=&q=&verified=&deadline_days=`
 - `GET /api/state` / `POST /api/state` (ulduz/oxunmuş/status; item JSON ilə)
 - `GET /api/status-history`
 - `GET /api/opportunity-health`

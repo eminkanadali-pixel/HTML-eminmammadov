@@ -70,6 +70,31 @@ test("opportunity detail modal opens", async ({ page }) => {
   await expect(page.locator(".modal")).toHaveCount(0);
 });
 
+test("opportunity search and filters work", async ({ page }) => {
+  await page.locator(".tab", { hasText: "Xaricdə iş" }).click();
+  const title = await page.locator(".card.opportunity-card h3 a").first().innerText();
+  const token = title
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((x) => x.length > 3)
+    .sort((a, b) => b.length - a.length)[0]
+    .slice(0, 5);
+  await page.locator(".opp-search").fill(token);
+  await expect(page.locator(".card.opportunity-card").first()).toBeVisible();
+
+  await page.locator(".filters .toggle", { hasText: "Yalnız təsdiqli" }).locator("input").check();
+  await expect(page.locator(".card.opportunity-card").first()).toBeVisible();
+
+  await page.locator(".filters .toggle", { hasText: "7 gündə bitən" }).locator("input").check();
+  const kinds = await page
+    .locator(".card.opportunity-card")
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-deadline")));
+  for (const kind of kinds) expect(["today", "soon"]).toContain(kind);
+
+  await page.locator(".filters .reset").click();
+  await expect(page.locator(".opp-search")).toHaveValue("");
+  await expect(page.locator(".card.opportunity-card").first()).toBeVisible();
+});
+
 test("theme toggle persists class", async ({ page }) => {
   const button = page.locator('button[title*="rejim"]');
   await button.click();

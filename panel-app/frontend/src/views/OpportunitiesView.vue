@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import OpportunityCard from "@/components/OpportunityCard.vue";
 import { getOpportunities } from "@/api/client";
 import { matchesOpportunity, fundingLabel } from "@/lib/filter";
+import { deadlineInfo } from "@/lib/dates";
 import { safeUrl } from "@/lib/url";
 import type { Opportunity } from "@/types";
 
@@ -24,6 +25,9 @@ const language = ref("");
 const employment = ref("");
 const visa = ref("");
 const category = ref("");
+const verified = ref(false);
+const soon = ref(false);
+const localQ = ref("");
 const selected = ref<Opportunity | null>(null);
 
 async function load() {
@@ -50,6 +54,9 @@ watch(
     employment.value = "";
     visa.value = "";
     category.value = "";
+    verified.value = false;
+    soon.value = false;
+    localQ.value = "";
     load();
   },
 );
@@ -69,11 +76,12 @@ const visas = computed(() =>
 const categories = computed(() =>
   [...new Set(all.value.map((x) => x.category).filter(Boolean))].sort(),
 );
+const effectiveQ = computed(() => localQ.value.trim() || props.q);
 const filtered = computed(() =>
   all.value.filter((row) =>
     matchesOpportunity(
       row,
-      props.q,
+      effectiveQ.value,
       country.value,
       level.value,
       funding.value,
@@ -81,9 +89,31 @@ const filtered = computed(() =>
       employment.value,
       visa.value,
       category.value,
+      verified.value,
+      soon.value ? 7 : 0,
     ),
   ),
 );
+
+function resetFilters() {
+  country.value = "";
+  level.value = "";
+  funding.value = "";
+  language.value = "";
+  employment.value = "";
+  visa.value = "";
+  category.value = "";
+  verified.value = false;
+  soon.value = false;
+  localQ.value = "";
+}
+
+function deadlineText(item: Opportunity): string {
+  const info = deadlineInfo(item.deadline);
+  if (info.kind === "none") return "—";
+  if (info.kind === "invalid") return info.label;
+  return `${item.deadline} (${info.label})`;
+}
 </script>
 
 <template>
@@ -93,10 +123,17 @@ const filtered = computed(() =>
         <span class="eyebrow">RƏSMİ MƏNBƏLƏR</span>
         <h2>{{ title }}</h2>
       </div>
-      <span class="count-pill">{{ filtered.length }} nəticə</span>
+      <span class="count-pill">{{ filtered.length }} / {{ all.length }} nəticə</span>
     </div>
 
     <div class="filters">
+      <input
+        v-model="localQ"
+        class="opp-search"
+        type="search"
+        placeholder="Axtar: proqram, ölkə, sahə…"
+        aria-label="Opportunity axtarışı"
+      />
       <select v-model="country">
         <option value="">Bütün ölkələr</option>
         <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
@@ -125,6 +162,15 @@ const filtered = computed(() =>
         <option value="">Bütün kateqoriyalar</option>
         <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
       </select>
+      <label class="toggle">
+        <input v-model="verified" type="checkbox" />
+        Yalnız təsdiqli
+      </label>
+      <label class="toggle">
+        <input v-model="soon" type="checkbox" />
+        7 gündə bitən
+      </label>
+      <button class="secondary reset" @click="resetFilters">Sıfırla</button>
     </div>
 
     <p v-if="loading" class="state">Yüklənir…</p>
@@ -171,7 +217,7 @@ const filtered = computed(() =>
           <dt>Dil</dt>
           <dd>{{ selected.language || "—" }}</dd>
           <dt>Son tarix</dt>
-          <dd>{{ selected.deadline || "—" }}</dd>
+          <dd>{{ deadlineText(selected) }}</dd>
           <dt>Kateqoriya</dt>
           <dd>{{ selected.category || "—" }}</dd>
           <dt>Yoxlanılıb</dt>

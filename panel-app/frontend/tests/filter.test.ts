@@ -43,6 +43,22 @@ describe("matchesOpportunity", () => {
   it("returns all when filters empty", () => {
     expect(matchesOpportunity(row)).toBe(true);
   });
+
+  it("filters unverified rows when verified is requested", () => {
+    expect(matchesOpportunity(row, "", "", "", "", "", "", "", "", true)).toBe(true);
+    const unverified: Opportunity = { ...row, verified: false };
+    expect(matchesOpportunity(unverified, "", "", "", "", "", "", "", "", true)).toBe(false);
+  });
+
+  it("filters by deadline window", () => {
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 3);
+    const iso = soon.toISOString().slice(0, 10);
+    const dated: Opportunity = { ...row, deadline: iso };
+    expect(matchesOpportunity(dated, "", "", "", "", "", "", "", "", false, 7)).toBe(true);
+    expect(matchesOpportunity(dated, "", "", "", "", "", "", "", "", false, 1)).toBe(false);
+    expect(matchesOpportunity(row, "", "", "", "", "", "", "", "", false, 7)).toBe(false);
+  });
 });
 
 describe("fundingLabel", () => {

@@ -197,28 +197,50 @@ def filter_opportunities(
     employment="",
     visa="",
     category="",
+    verified=False,
+    deadline_days=0,
 ):
     rows = load_opportunities()
-    rows = [r for r in rows if r.get("status", "active") != "archived" and not _is_expired(r)]
-    if kind:
-        rows = [r for r in rows if r.get("kind") == kind]
-    if q:
-        needle = q.lower()
-        rows = [r for r in rows if needle in json.dumps(r, ensure_ascii=False).lower()]
-    if country:
-        rows = [r for r in rows if r.get("country") == country]
-    if level:
-        rows = [r for r in rows if level in (r.get("levels") or [])]
-    if funding:
-        rows = [r for r in rows if r.get("funding_type") == funding]
-    if language:
-        rows = [r for r in rows if r.get("language") == language]
-    if employment:
-        rows = [r for r in rows if r.get("employment_type") == employment]
-    if visa:
-        rows = [r for r in rows if r.get("visa_sponsorship") == visa]
-    if category:
-        rows = [r for r in rows if r.get("category") == category]
+    today = date.today()
+    limit_day = today + timedelta(days=int(deadline_days)) if deadline_days else None
+    needle = q.lower()
+    out = []
+    for r in rows:
+        if r.get("status", "active") == "archived" or _is_expired(r):
+            continue
+        if kind and r.get("kind") != kind:
+            continue
+        if verified and not r.get("verified"):
+            continue
+        if limit_day:
+            deadline = _deadline(r.get("deadline"))
+            if not (deadline and today <= deadline <= limit_day):
+                continue
+        if country and r.get("country") != country:
+            continue
+        if level and level not in (r.get("levels") or []):
+            continue
+        if funding and r.get("funding_type") != funding:
+            continue
+        if language and r.get("language") != language:
+            continue
+        if employment and r.get("employment_type") != employment:
+            continue
+        if visa and r.get("visa_sponsorship") != visa:
+            continue
+        if category and r.get("category") != category:
+            continue
+        if needle and needle not in json.dumps(r, ensure_ascii=False).lower():
+            continue
+        out.append(r)
+    return sorted(
+        out,
+        key=lambda r: (
+            not r.get("featured", False),
+            r.get("country", ""),
+            r.get("title", ""),
+        ),
+    )
     return sorted(
         rows,
         key=lambda r: (

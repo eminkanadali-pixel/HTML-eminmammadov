@@ -105,11 +105,23 @@ def opportunities(
     employment: str = "",
     visa: str = "",
     category: str = "",
+    verified: bool = False,
+    deadline_days: int = Query(default=0, ge=0, le=365),
 ):
     if kind and kind not in ("job", "education"):
         raise HTTPException(status_code=400, detail="kind job|education olmalıdır")
     rows = repo.filter_opportunities(
-        kind or None, q, country, level, funding, language, employment, visa, category
+        kind or None,
+        q,
+        country,
+        level,
+        funding,
+        language,
+        employment,
+        visa,
+        category,
+        verified,
+        deadline_days,
     )
     return {"ok": True, "items": rows, "total": len(rows), "meta": repo.opportunity_meta()}
 

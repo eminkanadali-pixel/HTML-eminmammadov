@@ -1,4 +1,5 @@
 import type { Opportunity } from "@/types";
+import { deadlineInfo } from "@/lib/dates";
 
 export function matchesOpportunity(
   row: Opportunity,
@@ -10,6 +11,8 @@ export function matchesOpportunity(
   employment = "",
   visa = "",
   category = "",
+  verified = false,
+  deadlineDays = 0,
 ): boolean {
   if (country && row.country !== country) return false;
   if (level && !row.levels.includes(level)) return false;
@@ -18,6 +21,11 @@ export function matchesOpportunity(
   if (employment && row.employment_type !== employment) return false;
   if (visa && row.visa_sponsorship !== visa) return false;
   if (category && row.category !== category) return false;
+  if (verified && !row.verified) return false;
+  if (deadlineDays > 0) {
+    const info = deadlineInfo(row.deadline);
+    if (info.days === null || info.days < 0 || info.days > deadlineDays) return false;
+  }
   if (q) {
     const blob = [
       row.title,

@@ -1,17 +1,21 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { Opportunity } from "@/types";
 import { fundingLabel } from "@/lib/filter";
+import { deadlineInfo } from "@/lib/dates";
 import { safeUrl } from "@/lib/url";
 
-defineProps<{ item: Opportunity; starred: boolean }>();
+const props = defineProps<{ item: Opportunity; starred: boolean }>();
 const emit = defineEmits<{
   (e: "toggle-star", item: Opportunity): void;
   (e: "open", item: Opportunity): void;
 }>();
+
+const deadline = computed(() => deadlineInfo(props.item.deadline));
 </script>
 
 <template>
-  <article class="card opportunity-card">
+  <article class="card opportunity-card" :data-deadline="deadline.kind">
     <div class="card-top">
       <span class="kind" :class="item.kind">
         {{ item.kind === "job" ? "Xaricdə iş" : "Xaricdə təhsil" }}
@@ -32,7 +36,9 @@ const emit = defineEmits<{
       <span class="chip" v-for="level in item.levels" :key="level">{{ level }}</span>
       <span class="chip" v-if="item.employment_type">{{ item.employment_type }}</span>
       <span class="chip" v-if="item.visa_sponsorship">Viza: {{ item.visa_sponsorship }}</span>
-      <span class="chip" v-if="item.deadline">{{ item.deadline }}</span>
+      <span v-if="deadline.kind !== 'none'" class="chip deadline" :class="'d-' + deadline.kind">
+        {{ deadline.label }}
+      </span>
     </div>
     <div class="actions">
       <a
