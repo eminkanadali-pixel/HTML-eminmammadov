@@ -1,0 +1,7 @@
+/* Cloudflare Pages ucun kes ayarlari */
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer

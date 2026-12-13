@@ -1,0 +1,40 @@
+{
+  "city": "",
+  "job_keywords": [
+    "python",
+    "data",
+    "frontend",
+    "backend",
+    "qa",
+    "analyst",
+    "junior",
+    "support",
+    "devops",
+    "design",
+    "proqram"
+  ],
+  "news_queries_az": [
+    "texnologiya",
+    "süni intellekt",
+    "rəqəmsal",
+    "kibertəhlükəsizlik",
+    "startup Azərbaycan",
+    "mobil tətbiq"
+  ],
+  "az_domains_only": true,
+  "job_pages": 2,
+  "max_news_az": 10,
+  "max_news_global": 8,
+  "max_jobs_az": 12,
+  "max_jobs": 10,
+  "timeout": 25,
+  "enable_google_news": false,
+  "remotive_min_hours": 6,
+  "public_excluded_sources": [
+    "Google News",
+    "Arbeitnow",
+    "Remotive",
+    "WeWorkRemotely",
+    "jobsearch.az"
+  ]
+}

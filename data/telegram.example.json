@@ -1,0 +1,5 @@
+{
+  "token": "",
+  "chat_id": "",
+  "_qeyd": "Tokeni bu fayla yazmayın. data/telegram.json və ya TELEGRAM_TOKEN env dəyişənindən istifadə edin."
+}

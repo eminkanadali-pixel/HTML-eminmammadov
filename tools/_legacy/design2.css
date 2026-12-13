@@ -1,0 +1,82 @@
+/* --- kartlar --- */
+.card{position:relative;border-left:3px solid var(--c,var(--acc));border-radius:12px;
+  padding:13px 15px 13px 13px;transition:transform .14s,box-shadow .16s,border-color .16s;
+  overflow:hidden}
+.card:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.card.read{opacity:.58}
+.card.read:hover{opacity:.85}
+.card a.t{font-size:14.5px;font-weight:600;line-height:1.4}
+.card .ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:var(--soft);color:var(--c,var(--acc));font-size:14px;flex:0 0 auto;margin-top:1px}
+.card .body{flex:1;min-width:0}
+.meta{font-size:12px;gap:8px;margin-top:6px}
+.meta b{color:var(--txt);font-weight:600;opacity:.9}
+.badge{font-size:10.5px;padding:2.5px 9px;border-radius:999px;font-weight:700;
+  letter-spacing:.15px;border:1px solid transparent}
+.b-new{background:var(--newbg);color:var(--new);border-color:color-mix(in srgb,var(--new) 25%,transparent)}
+.b-score{background:var(--accsoft);color:var(--acc)}
+.b-price{background:var(--soft);color:var(--mut)}
+.b-cat{background:var(--soft);color:var(--c,var(--acc))}
+.star{font-size:19px;color:var(--bd2);transition:transform .12s,color .12s}
+.star:hover{color:var(--star);transform:scale(1.18)}
+.star.on{color:var(--star)}
+/* --- statistika --- */
+.grid{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:11px}
+.stat{position:relative;border-radius:13px;padding:15px 15px 13px;overflow:hidden}
+.stat::after{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:var(--c,var(--acc))}
+.stat .n{font-size:27px;font-weight:800;letter-spacing:-.6px;color:var(--c,var(--acc));
+  font-variant-numeric:tabular-nums}
+.stat .l{font-size:11.5px;margin-top:3px;letter-spacing:.15px}
+.stat .ico{font-size:15px;opacity:.75}
+/* --- qrafik --- */
+.chart{display:flex;align-items:flex-end;gap:6px;height:132px;padding:26px 14px 22px;
+  position:relative;background:
+    repeating-linear-gradient(to top,transparent 0 25px,var(--bd) 25px 26px), var(--card);
+  border:1px solid var(--bd);border-radius:13px;box-shadow:var(--sh)}
+.chart .barwrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+  align-items:center;height:100%;gap:5px;min-width:0}
+.chart .bar{width:100%;max-width:46px;border-radius:7px 7px 3px 3px;min-height:4px;
+  background:linear-gradient(180deg,var(--acc2),var(--acc));position:relative;
+  transition: filter .15s, transform .15s}
+.chart .bar:hover{filter:brightness(1.12);transform:scaleY(1.02)}
+.chart .bar .v{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:10px;
+  font-weight:700;color:var(--mut)}
+.chart .bar .d{position:absolute;bottom:-18px;left:0;right:0;text-align:center;
+  font-size:10px;color:var(--mut)}
+/* --- pay barlari --- */
+.share{display:flex;flex-direction:column;gap:9px;background:var(--card);border:1px solid var(--bd);
+  border-radius:13px;padding:15px;box-shadow:var(--sh);margin:12px 0}
+.share .row{display:flex;align-items:center;gap:10px;font-size:12.5px}
+.share .nm{width:112px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.share .track{flex:1;height:8px;border-radius:999px;background:var(--soft);overflow:hidden}
+.share .fill{height:100%;border-radius:999px;background:var(--c,var(--acc));transition:width .5s}
+.share .val{width:44px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+/* --- toast --- */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+  background:var(--card);color:var(--txt);border:1px solid var(--bd);border-left:4px solid var(--acc);
+  border-radius:12px;padding:12px 16px;font-size:13.5px;box-shadow:var(--sh2);z-index:99;
+  transition:opacity .2s,transform .2s;max-width:88vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-left-color:#e11d48}
+/* --- iskelet --- */
+.skel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;
+  margin-bottom:9px;overflow:hidden;position:relative}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,var(--soft),transparent);
+  animation:shim 1.3s infinite}
+@keyframes shim{100%{transform:translateX(100%)}}
+.skel .l1{height:13px;width:72%;border-radius:6px;background:var(--soft)}
+.skel .l2{height:10px;width:44%;border-radius:6px;background:var(--soft);margin-top:9px}
+/* --- bos veziyyet --- */
+.empty{padding:56px 16px;font-size:14px}
+.empty .big{font-size:34px;opacity:.25;display:block;margin-bottom:10px}
+/* --- mobil --- */
+@media(max-width:560px){
+  .card{border-radius:11px;padding:11px 12px}
+  .card a.t{font-size:14px}
+  .chart{height:112px;padding:22px 10px 20px;gap:3px}
+  .share .nm{width:88px;font-size:11.5px}
+  .stat .n{font-size:23px}
+}
+@media print{.toolbar,.tabs,header .btn,.toast{display:none}
+  .card{break-inside:avoid;box-shadow:none}}

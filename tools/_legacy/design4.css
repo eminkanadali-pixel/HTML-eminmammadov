@@ -1,0 +1,12 @@
+/* ===== v5: status + pagination ===== */
+.stbtn{background:var(--soft);border:1px solid var(--bd);color:var(--mut);
+  border-radius:999px;padding:4px 10px;font-size:11px;font-family:inherit;cursor:pointer;
+  white-space:nowrap;align-self:flex-start;margin-top:2px;transition:all .15s;flex:0 0 auto}
+.stbtn:hover{border-color:var(--acc);color:var(--acc)}
+.stbtn.on{background:var(--accsoft);border-color:var(--acc);color:var(--acc);font-weight:700}
+.more{background:var(--card);border:1px solid var(--bd);color:var(--txt);border-radius:11px;
+  padding:11px 22px;font-size:13.5px;font-family:inherit;cursor:pointer;box-shadow:var(--sh);
+  transition:all .15s}
+.more:hover{border-color:var(--acc);color:var(--acc);transform:translateY(-1px)}
+.more[disabled]{opacity:.6;cursor:progress}
+.card{flex-wrap:nowrap}

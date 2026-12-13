@@ -1,0 +1,45 @@
+# ============================================================
+# Şəxsi Köməkçi Paneli — Git ignore
+# Məqsəd: şəxsi məlumat, token, snapshot və generasiya olunan
+# fayllar heç vaxt repoya düşməsin.
+# ============================================================
+
+# --- şəxsi data və snapshot-lar ---
+data/*
+!data/config.example.json
+!data/telegram.example.json
+!data/.gitkeep
+
+# --- generasiya olunan panellər ---
+/Panel.html
+/deploy/index.html
+/_check.js
+/check.js
+
+# --- şəxsi sənədlər ---
+/Sexsi-Komekci-Paneli.docx
+/Sexsi-Komekci-Paneli-Sahsi.docx
+*.docx
+
+# --- yedəklər ---
+/YEDEKLER/
+*.zip
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# --- lokal alətlər / jurnallar ---
+.tools/
+*.log
+
+# --- OS ---
+Thumbs.db
+desktop.ini
+.DS_Store

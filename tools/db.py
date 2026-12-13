@@ -1,0 +1,194 @@
+# -*- coding: utf-8 -*-
+"""
+SQLite verilenler bazasi qati.
+Butun elanlar/xeberler burada saxlanilir: arxiv, oxunmus/ulduz veziyyeti, statistika.
+
+    from db import DB
+    db = DB(); db.init(); db.upsert_many(items)
+"""
+import hashlib
+import os
+import sqlite3
+from datetime import datetime, timedelta
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(ROOT, "data", "panel.db")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS items (
+    uid          TEXT PRIMARY KEY,
+    kind         TEXT NOT NULL,
+    title        TEXT NOT NULL,
+    url          TEXT,
+    source       TEXT,
+    company      TEXT,
+    location     TEXT,
+    salary       TEXT,
+    tags         TEXT,
+    published    TEXT,
+    published_ts INTEGER DEFAULT 0,
+    first_seen   TEXT,
+    last_seen    TEXT,
+    image        TEXT DEFAULT '',
+    score        INTEGER DEFAULT 0,
+    is_new       INTEGER DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_kind_pub ON items(kind, published_ts DESC);
+CREATE INDEX IF NOT EXISTS idx_pub ON items(published_ts DESC);
+
+CREATE TABLE IF NOT EXISTS state (
+    uid   TEXT NOT NULL,
+    field TEXT NOT NULL,
+    value TEXT,
+    ts    TEXT,
+    PRIMARY KEY (uid, field)
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    started  TEXT,
+    finished TEXT,
+    added    INTEGER DEFAULT 0,
+    total    INTEGER DEFAULT 0,
+    errors   TEXT
+);
+"""
+
+
+def make_uid(kind, url):
+    raw = "%s|%s" % (kind, (url or "").strip().lower())
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def now_iso():
+    return datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+class DB:
+    def __init__(self, path=DB_PATH):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self.conn = sqlite3.connect(path, timeout=20)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA journal_mode=WAL")
+
+    def init(self):
+        self.conn.executescript(SCHEMA)
+        cols = [r[1] for r in self.conn.execute("PRAGMA table_info(items)").fetchall()]
+        if "image" not in cols:
+            self.conn.execute("ALTER TABLE items ADD COLUMN image TEXT DEFAULT ''")
+        self.conn.commit()
+        return self
+
+    # ---------- yazma ----------
+    def upsert_many(self, items):
+        """Yeni elanlari elave edir. Qaytarir: (elave_edildi, yenilendi)."""
+        added = updated = 0
+        now = now_iso()
+        # yeni partiya baslayir - kohne "YENI" nisanlari sifirlanir
+        self.conn.execute("UPDATE items SET is_new=0")
+        for it in items:
+            uid = it.get("uid") or make_uid(it.get("kind", ""), it.get("url"))
+            row = self.conn.execute("SELECT uid FROM items WHERE uid=?", (uid,)).fetchone()
+            if row:
+                self.conn.execute(
+                    "UPDATE items SET last_seen=?, score=?, salary=COALESCE(NULLIF(?,''),salary),"
+                    " location=COALESCE(NULLIF(?,''),location), tags=COALESCE(NULLIF(?,''),tags),"
+                    " image=COALESCE(NULLIF(?,''),image) WHERE uid=?",
+                    (now, it.get("score", 0), it.get("salary", ""), it.get("location", ""),
+                     it.get("tags", ""), (it.get("image") or ""), uid))
+                updated += 1
+            else:
+                self.conn.execute(
+                    "INSERT INTO items (uid,kind,title,url,source,company,location,salary,tags,"
+                    "published,published_ts,first_seen,last_seen,score,image)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (uid, it.get("kind", ""), it.get("title", ""), it.get("url", ""),
+                     it.get("source", ""), it.get("company", ""), it.get("location", ""),
+                     it.get("salary", ""), it.get("tags", ""), it.get("published", ""),
+                     int(it.get("published_ts") or 0), now, now, int(it.get("score") or 0),
+                     (it.get("image") or "")))
+                added += 1
+        self.conn.commit()
+        return added, updated
+
+    def set_state(self, uid, field, value):
+        self.conn.execute(
+            "INSERT INTO state (uid, field, value, ts) VALUES (?,?,?,?)"
+            " ON CONFLICT(uid, field) DO UPDATE SET value=excluded.value, ts=excluded.ts",
+            (uid, field, str(value), now_iso()))
+        self.conn.commit()
+
+    def log_run(self, started, finished, added, total, errors):
+        self.conn.execute(
+            "INSERT INTO runs (started, finished, added, total, errors) VALUES (?,?,?,?,?)",
+            (started, finished, added, total, "; ".join(errors or [])[:500]))
+        self.conn.commit()
+
+    def prune(self, days=60):
+        """Kohne elanlari sil (ulduzlananlar qalir)."""
+        limit_ts = int((datetime.now() - timedelta(days=days)).timestamp())
+        cur = self.conn.execute(
+            "DELETE FROM items WHERE published_ts > 0 AND published_ts < ?"
+            " AND uid NOT IN (SELECT uid FROM state WHERE field='star' AND value='1')",
+            (limit_ts,))
+        self.conn.commit()
+        return cur.rowcount
+
+
+    # ---------- oxuma ----------
+    def query(self, kind=None, q=None, hours=None, only_new=False, only_star=False,
+              limit=300, offset=0, only_status=False):
+        where, args = [], []
+        if kind and kind != "all":
+            where.append("i.kind = ?")
+            args.append(kind)
+        if hours:
+            ts = int((datetime.now() - timedelta(hours=hours)).timestamp())
+            where.append("(i.published_ts = 0 OR i.published_ts >= ?)")
+            args.append(ts)
+        if q:
+            like = "%" + q.lower() + "%"
+            where.append("(lower(i.title) LIKE ? OR lower(i.company) LIKE ?"
+                         " OR lower(i.tags) LIKE ? OR lower(i.source) LIKE ?)")
+            args.extend([like] * 4)
+        if only_new:
+            where.append("i.is_new = 1")
+        if only_star:
+            where.append("COALESCE(s1.value,'0') = '1'")
+        if only_status:
+            where.append("EXISTS (SELECT 1 FROM state st WHERE st.uid=i.uid AND st.field='status' AND st.value<>'')")
+
+        sql = ("SELECT i.*, COALESCE(s1.value,'0') AS star,"
+               " COALESCE(s2.value,'0') AS is_read "
+               "FROM items i "
+               "LEFT JOIN state s1 ON s1.uid=i.uid AND s1.field='star' "
+               "LEFT JOIN state s2 ON s2.uid=i.uid AND s2.field='read' ")
+        if where:
+            sql += "WHERE " + " AND ".join(where) + " "
+        sql += "ORDER BY i.published_ts DESC, i.first_seen DESC LIMIT ? OFFSET ?"
+        args.extend([int(limit), int(offset)])
+        return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
+
+    def counts(self):
+        out = {}
+        for r in self.conn.execute(
+                "SELECT kind, COUNT(*) c, SUM(is_new) nw FROM items GROUP BY kind"):
+            out[r["kind"]] = {"total": r["c"], "new": r["nw"] or 0}
+        return out
+
+    def stats(self, days=14):
+        rows = self.conn.execute(
+            "SELECT date(first_seen) d, kind, COUNT(*) c FROM items "
+            "WHERE date(first_seen) >= date('now', ?) GROUP BY d, kind ORDER BY d",
+            ("-%d day" % int(days),)).fetchall()
+        return [dict(r) for r in rows]
+
+    def run_history(self, limit=10):
+        return [dict(r) for r in self.conn.execute(
+            "SELECT * FROM runs ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()]
+
+    def close(self):
+        try:
+            self.conn.close()
+        except Exception:
+            pass
