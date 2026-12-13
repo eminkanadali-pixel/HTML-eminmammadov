@@ -16,6 +16,7 @@
 | **uv** | WinGet paketi | Sürətli Python paket meneceri |
 | **pre-commit** | `panel-app\backend\.venv` | Commit-dən əvvəl yoxlama |
 | **Ollama + Qwen2.5-Coder** | **0.40.22** (`%LOCALAPPDATA%\Programs\Ollama`) | **Lokal AI köməkçisi** (API açarı yox) |
+| `scripts\ai.ps1` | repo | Ollama serverini yoxla/başlat, modelləri göstər |
 
 PATH dəyişiklikləri **yeni terminal** açıldıqdan sonra qüvvəyə minir.
 
@@ -78,6 +79,9 @@ böyük fayl yoxlaması (2 MB). Səhv varsa commit dayanır.
 ollama list                 # yüklü modellər
 ollama pull qwen2.5-coder:3b
 ollama run qwen2.5-coder:3b "Bu Vue komponentini izah et"
+
+# Serveri yoxla/başlat + modelləri gör
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ai.ps1
 ```
 
 **Tövsiyə olunan istifadə:** kiçik refactor, test yazma, xəta izahı, commit mesajı.
@@ -95,6 +99,19 @@ Böyük arxitektura qərarları üçün bulud modeli (əgər varsa) daha dəqiqd
 
 ## 7. Resurslar və limitlər
 
-- RAM 15.6 GB, GPU RTX 3050 4 GB → 3B model rahat, 7B model yavaş olar.
-- Ollama modeli yalnız yükləndikdə RAM/VRAM istifadə edir; `ollama ps` ilə yoxla.
-- `uv` gələcəkdə `pip` əvəzinə istifadə oluna bilər: `uv pip install -r requirements.txt`.
+- RAM 15.6 GB, GPU RTX 3050 **4 GB VRAM**.
+- **Vacib:** 4 GB VRAM üçün `OLLAMA_CONTEXT_LENGTH=2048` təyin edildi (user env).
+  4096 kontekst VRAM-i aşır və model cavab vermir (donur). 2048 ilə 1.5B model **100% GPU**,
+  ~4–5 saniyə cavab verir (8 token), VRAM istifadəsi ~2.4 GB.
+- 3B model də 2048 kontekstdə rahat yerləşir; 7B model yavaş olar (CPU-ya düşə bilər).
+- Modellər yalnız yükləndikdə RAM/VRAM istifadə edir; `ollama ps` ilə yoxla.
+- `uv` gələcəkdə `pip` əvəzinə: `uv pip install -r requirements.txt`.
+
+### Troubleshooting
+
+| Problem | Səbəb | Həll |
+|---|---|---|
+| Cavab gəlmir / donur | Kontekst 4096, VRAM azdır | `OLLAMA_CONTEXT_LENGTH=2048`, serveri yenidən başlat |
+| `api down` | Server işləmir | `scripts\ai.ps1` və ya `ollama serve` |
+| Model yoxdur | Pull yarımçıq | `ollama pull qwen2.5-coder:1.5b` |
+| Continue cavab vermir | Ollama əlçatmır | `http://127.0.0.1:11434/api/version` yoxla |
