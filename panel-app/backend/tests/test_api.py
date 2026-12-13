@@ -58,6 +58,18 @@ class PanelApiTests(unittest.TestCase):
         r = client.get("/api/state")
         self.assertFalse(any(x.get("uid") == "test-state-1" for x in r.json()["items"]))
 
+    def test_status_history(self):
+        item = {"uid": "test-history-1", "kind": "jobs_az", "title": "History Test",
+                "url": "https://example.com", "company": "Test Co"}
+        r = client.post("/api/state", json={"uid": "test-history-1", "field": "status",
+                                            "value": "cv", "item": item})
+        self.assertEqual(r.status_code, 200)
+        r = client.get("/api/status-history")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(any(x.get("uid") == "test-history-1" for x in r.json()["items"]))
+        client.post("/api/state", json={"uid": "test-history-1", "field": "status",
+                                        "value": ""})
+
     def test_update_requires_header(self):
         r = client.post("/api/update")
         self.assertEqual(r.status_code, 403)

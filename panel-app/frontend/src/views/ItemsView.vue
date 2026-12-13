@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import ItemCard from "@/components/ItemCard.vue";
-import { getItems } from "@/api/client";
+import { getItems, getStatusHistory, type StatusHistory } from "@/api/client";
+import { safeUrl } from "@/lib/url";
 import type { Item } from "@/types";
 
 const props = defineProps<{
@@ -10,36 +11,70 @@ const props = defineProps<{
   q: string;
   starredIds: Set<string>;
   statuses: Record<string, string>;
+  readIds: Set<string>;
   statusOnly?: boolean;
 }>();
 const emit = defineEmits<{
   (e: "toggle-star", item: Item): void;
   (e: "cycle-status", item: Item): void;
+  (e: "mark-read", item: Item): void;
+  (e: "mark-all-read", items: Item[]): void;
 }>();
 
 const items = ref<Item[]>([]);
 const loading = ref(false);
+const loadingMore = ref(false);
 const error = ref("");
 const hours = ref(0);
 const onlyNew = ref(false);
+const onlyUnread = ref(false);
 const sort = ref("new");
+const offset = ref(0);
+const hasMore = ref(false);
+const history = ref<StatusHistory[]>([]);
+const pageSize = 100;
 
-async function load() {
+async function load(reset = true) {
   loading.value = true;
   error.value = "";
+  if (reset) {
+    offset.value = 0;
+    items.value = [];
+  }
   try {
-    items.value = await getItems(props.kind, props.q, {
+    const rows = await getItems(props.kind, props.q, {
       hours: hours.value,
       onlyNew: onlyNew.value,
       statusOnly: props.statusOnly,
-      limit: props.statusOnly ? 500 : 200,
+      limit: pageSize,
+      offset: offset.value,
     });
+    items.value = reset ? rows : items.value.concat(rows);
+    hasMore.value = rows.length === pageSize;
+    offset.value += rows.length;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "API xətası";
     items.value = [];
+    hasMore.value = false;
   } finally {
     loading.value = false;
+    loadingMore.value = false;
   }
+}
+
+async function loadHistory() {
+  if (!props.statusOnly) return;
+  try {
+    history.value = await getStatusHistory();
+  } catch {
+    history.value = [];
+  }
+}
+
+function loadMore() {
+  if (!hasMore.value || loadingMore.value) return;
+  loadingMore.value = true;
+  load(false);
 }
 
 const sorted = computed(() => {
@@ -51,6 +86,9 @@ const sorted = computed(() => {
   }
   return arr;
 });
+const visible = computed(() =>
+  onlyUnread.value ? sorted.value.filter((it) => !props.readIds.has(it.uid)) : sorted.value,
+);
 
 function statusOf(item: Item): string {
   return props.statuses[item.uid] || item.status || "";
@@ -60,9 +98,13 @@ function printPage() {
   window.print();
 }
 
+function markAllVisible() {
+  emit("mark-all-read", visible.value);
+}
+
 function exportCsv() {
   const head = ["başlıq", "kateqoriya", "şirkət", "mənbə", "tarix", "bal", "status", "link"];
-  const rows = sorted.value.map((it) => [
+  const rows = visible.value.map((it) => [
     it.title, it.kind, it.company || "", it.source || "",
     it.published || "", it.score || 0, statusOf(it), it.url || "",
   ]);
@@ -77,8 +119,11 @@ function exportCsv() {
   URL.revokeObjectURL(a.href);
 }
 
-onMounted(load);
-watch(() => [props.kind, props.q, hours.value, onlyNew.value], load);
+onMounted(() => {
+  load(true);
+  loadHistory();
+});
+watch(() => [props.kind, props.q, hours.value, onlyNew.value], () => load(true));
 </script>
 
 <template>
@@ -88,7 +133,7 @@ watch(() => [props.kind, props.q, hours.value, onlyNew.value], load);
         <span class="eyebrow">{{ statusOnly ? "MÜRACİƏTLƏR" : "BÖLMƏ" }}</span>
         <h2>{{ title }}</h2>
       </div>
-      <span class="count-pill">{{ sorted.length }} nəticə</span>
+      <span class="count-pill">{{ visible.length }} nəticə</span>
     </div>
 
     <div class="filters">
@@ -106,25 +151,46 @@ watch(() => [props.kind, props.q, hours.value, onlyNew.value], load);
       <label class="check">
         <input v-model="onlyNew" type="checkbox" /> yalnız YENİ
       </label>
+      <label class="check">
+        <input v-model="onlyUnread" type="checkbox" /> oxunmamış
+      </label>
+      <button class="secondary" @click="markAllVisible">✓ Hamısını oxu</button>
       <button class="secondary" @click="exportCsv">⬇ CSV</button>
       <button class="secondary" @click="printPage">🖨 Çap</button>
     </div>
 
     <p v-if="loading" class="state">Yüklənir…</p>
     <p v-else-if="error" class="state error">{{ error }}</p>
-    <p v-else-if="!sorted.length" class="state">
+    <p v-else-if="!visible.length" class="state">
       {{ statusOnly ? "Müraciət statusu olan elan yoxdur." : "Bu bölmədə hələ məlumat yoxdur." }}
     </p>
     <div v-else class="cards">
       <ItemCard
-        v-for="item in sorted"
+        v-for="item in visible"
         :key="item.uid"
         :item="item"
         :starred="starredIds.has(item.uid)"
         :status="statusOf(item)"
+        :read="readIds.has(item.uid)"
         @toggle-star="emit('toggle-star', $event)"
         @cycle-status="emit('cycle-status', $event)"
+        @mark-read="emit('mark-read', $event)"
       />
+    </div>
+
+    <div v-if="hasMore" class="more-wrap">
+      <button class="more" :disabled="loadingMore" @click="loadMore">
+        {{ loadingMore ? "Yüklənir…" : "Daha çox yüklə ↓" }}
+      </button>
+    </div>
+
+    <div v-if="statusOnly && history.length" class="panel history">
+      <h3>Status tarixçəsi</h3>
+      <div v-for="h in history" :key="h.id" class="history-row">
+        <span class="chip">{{ h.value || "status silindi" }}</span>
+        <a :href="safeUrl(h.url)" target="_blank" rel="noopener noreferrer">{{ h.title || h.uid }}</a>
+        <small>{{ h.ts }}</small>
+      </div>
     </div>
   </section>
 </template>

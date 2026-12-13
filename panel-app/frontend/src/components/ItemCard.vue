@@ -2,10 +2,11 @@
 import type { Item } from "@/types";
 import { safeUrl } from "@/lib/url";
 
-defineProps<{ item: Item; starred: boolean; status?: string }>();
+defineProps<{ item: Item; starred: boolean; status?: string; read?: boolean }>();
 const emit = defineEmits<{
   (e: "toggle-star", item: Item): void;
   (e: "cycle-status", item: Item): void;
+  (e: "mark-read", item: Item): void;
 }>();
 
 const labels: Record<string, string> = {
@@ -18,13 +19,13 @@ const labels: Record<string, string> = {
 </script>
 
 <template>
-  <article class="card item-card">
+  <article class="card item-card" :class="{ read: read }">
     <div class="card-top">
       <span class="kind">{{ item.kind.replace("_", " ") }}</span>
       <span class="date">{{ item.published || "—" }}</span>
     </div>
     <h3>
-      <a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">
+      <a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer" @click="emit('mark-read', item)">
         {{ item.title }}
       </a>
     </h3>

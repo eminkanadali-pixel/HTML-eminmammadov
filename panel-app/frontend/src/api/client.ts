@@ -24,10 +24,20 @@ export async function getCounts(): Promise<{ counts: Counts; generated_at: strin
 export type StatRow = { d: string; kind: string; c: number };
 export type RunRow = { id: number; started?: string; finished?: string; added?: number; total?: number };
 
+export type StatusHistory = {
+  id: number;
+  uid: string;
+  value: string;
+  ts: string;
+  title: string;
+  company?: string;
+  url?: string;
+};
+
 export async function getItems(
   kind: string,
   q = "",
-  opts: { hours?: number; onlyNew?: boolean; statusOnly?: boolean; limit?: number } = {},
+  opts: { hours?: number; onlyNew?: boolean; statusOnly?: boolean; limit?: number; offset?: number } = {},
 ): Promise<Item[]> {
   const params = new URLSearchParams({
     kind,
@@ -37,7 +47,13 @@ export async function getItems(
   if (opts.hours) params.set("hours", String(opts.hours));
   if (opts.onlyNew) params.set("new", "true");
   if (opts.statusOnly) params.set("status", "true");
+  if (opts.offset) params.set("offset", String(opts.offset));
   const data = await request<{ items: Item[] }>(`/api/items?${params}`);
+  return data.items;
+}
+
+export async function getStatusHistory(): Promise<StatusHistory[]> {
+  const data = await request<{ items: StatusHistory[] }>("/api/status-history");
   return data.items;
 }
 

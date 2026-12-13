@@ -7,10 +7,12 @@ const props = defineProps<{
   items: Array<Item | Opportunity>;
   starredIds: Set<string>;
   statuses: Record<string, string>;
+  readIds: Set<string>;
 }>();
 const emit = defineEmits<{
   (e: "toggle-star", item: Item | Opportunity): void;
   (e: "cycle-status", item: Item): void;
+  (e: "mark-read", item: Item): void;
 }>();
 
 function isOpportunity(item: Item | Opportunity): item is Opportunity {
@@ -50,8 +52,10 @@ function keyOf(item: Item | Opportunity): string {
           :item="asItem(item)"
           :starred="starredIds.has(keyOf(item))"
           :status="statuses[asItem(item).uid] || asItem(item).status || ''"
+          :read="readIds.has(asItem(item).uid)"
           @toggle-star="emit('toggle-star', $event)"
           @cycle-status="emit('cycle-status', $event)"
+          @mark-read="emit('mark-read', $event)"
         />
       </template>
     </div>

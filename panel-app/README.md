@@ -39,26 +39,30 @@ npm run typecheck
 npm run build
 ```
 
-## Sprint 2A — UI pariteti (hazırda)
+## Sprint 2A+2B — UI pariteti (hazırda)
 
 - **Bütün elanlar** tabı (all).
 - **Dashboard**: 14 günlük qrafik + son yenilənmələr.
 - **Müraciət** tabı: status (CV / cavab / müsahibə / imtina).
+- **Oxunmuş/oxunmamış** vəziyyəti + “Hamısını oxu”.
 - Vaxt filtri: 1 saat / 6 saat / 24 saat / 7 gün.
 - Sıralama: ən yeni / uyğunluq balı.
-- “Yalnız YENİ” filtri.
-- CSV ixracı və çap.
+- “Yalnız YENİ” və “oxunmamış” filtrləri.
+- **Pagination**: “Daha çox yüklə”.
+- **Status tarixçəsi** (tarix + item).
+- CSV ixracı və çap (print CSS).
 - Dark/light mode (yadda saxlanılır).
-- `Ctrl/Cmd+K` — axtarışa fokus.
+- **Command palette**: `Ctrl/Cmd+K` (tablar, yenilə, tema, axtarış).
 - Mobil responsive.
 
 ## API
 
 - `GET /api/health`
 - `GET /api/counts`
-- `GET /api/items?kind=jobs_az&q=&limit=200&hours=&new=&status=`
+- `GET /api/items?kind=jobs_az&q=&limit=200&hours=&new=&status=&offset=`
 - `GET /api/opportunities?kind=job|education&country=&level=&funding=&q=`
 - `GET /api/state` / `POST /api/state` (ulduz/oxunmuş/status; item JSON ilə)
+- `GET /api/status-history`
 - `POST /api/update` (`X-Panel-Action: update`; fetch_all + make_dashboard + make_site)
 - `GET /api/stats` (stats + runs)
 - `GET /docs` — FastAPI Swagger

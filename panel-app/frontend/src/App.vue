@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import DashboardView from "@/views/DashboardView.vue";
 import ItemsView from "@/views/ItemsView.vue";
 import OpportunitiesView from "@/views/OpportunitiesView.vue";
@@ -41,13 +41,19 @@ const health = ref<Health | null>(null);
 const apiError = ref("");
 const stars = ref<Record<string, StarEntry>>({});
 const statuses = ref<Record<string, string>>({});
+const reads = ref<Record<string, string>>({});
 const dataVersion = ref(0);
 const updating = ref(false);
 const updateMsg = ref("");
 const isLight = ref(false);
 const searchEl = ref<HTMLInputElement | null>(null);
+const paletteOpen = ref(false);
+const paletteQ = ref("");
+const paletteIndex = ref(0);
+const paletteInput = ref<HTMLInputElement | null>(null);
 
 const starredIds = computed(() => new Set(Object.keys(stars.value)));
+const readIds = computed(() => new Set(Object.keys(reads.value)));
 const starList = computed(() => Object.values(stars.value));
 
 function titleFor(id: string): string {
@@ -90,10 +96,13 @@ async function syncState() {
       }
     }
     const st: Record<string, string> = {};
+    const rd: Record<string, string> = {};
     for (const [uid, fields] of Object.entries(server.state || {})) {
       if (fields.status) st[uid] = fields.status;
+      if (fields.read === "1") rd[uid] = "1";
     }
     statuses.value = st;
+    reads.value = rd;
     stars.value = map;
     saveStars();
   } catch {
@@ -126,9 +135,24 @@ function cycleStatus(item: Item) {
     delete copy[item.uid];
     statuses.value = copy;
   }
-  postState(item.uid, "status", next).catch(() => {});
+  postState(item.uid, "status", next, item).catch(() => {});
   dataVersion.value += 1;
   loadMeta();
+}
+
+function markRead(item: Item) {
+  if (reads.value[item.uid]) return;
+  reads.value = { ...reads.value, [item.uid]: "1" };
+  postState(item.uid, "read", "1").catch(() => {});
+}
+
+function markAllRead(items: Item[]) {
+  const next = { ...reads.value };
+  for (const item of items) {
+    next[item.uid] = "1";
+    postState(item.uid, "read", "1").catch(() => {});
+  }
+  reads.value = next;
 }
 
 async function refresh() {
@@ -168,11 +192,45 @@ function toggleTheme() {
 function onKeydown(event: KeyboardEvent) {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
-    searchEl.value?.focus();
+    openPalette();
+    return;
+  }
+  if (paletteOpen.value) {
+    if (event.key === "Escape") { paletteOpen.value = false; return; }
+    if (event.key === "ArrowDown") { event.preventDefault(); paletteIndex.value = Math.min(paletteIndex.value + 1, paletteResults.value.length - 1); return; }
+    if (event.key === "ArrowUp") { event.preventDefault(); paletteIndex.value = Math.max(paletteIndex.value - 1, 0); return; }
+    if (event.key === "Enter") { event.preventDefault(); const cmd = paletteResults.value[paletteIndex.value]; if (cmd) runPalette(cmd); return; }
   }
   if (event.key === "Escape" && document.activeElement === searchEl.value) {
     searchEl.value?.blur();
   }
+}
+
+type Command = { label: string; action: () => void };
+const paletteResults = computed<Command[]>(() => {
+  const base: Command[] = tabs.map((t) => ({
+    label: `${t.icon} ${t.label}`,
+    action: () => go(t.id),
+  }));
+  base.push(
+    { label: "🔄 Yenilə", action: refresh },
+    { label: "☀/🌙 Tema dəyiş", action: toggleTheme },
+    { label: "🔎 Axtarışa fokus", action: () => nextTick(() => searchEl.value?.focus()) },
+  );
+  const q = paletteQ.value.trim().toLowerCase();
+  return q ? base.filter((c) => c.label.toLowerCase().includes(q)) : base;
+});
+
+function openPalette() {
+  paletteOpen.value = true;
+  paletteQ.value = "";
+  paletteIndex.value = 0;
+  nextTick(() => paletteInput.value?.focus());
+}
+
+function runPalette(cmd: Command) {
+  paletteOpen.value = false;
+  cmd.action();
 }
 
 async function loadMeta() {
@@ -257,8 +315,11 @@ onUnmounted(() => {
         :q="search"
         :starred-ids="starredIds"
         :statuses="statuses"
+        :read-ids="readIds"
         @toggle-star="toggleStar"
         @cycle-status="cycleStatus"
+        @mark-read="markRead"
+        @mark-all-read="markAllRead"
       />
       <ItemsView
         v-else-if="active === 'applied'"
@@ -268,9 +329,12 @@ onUnmounted(() => {
         :q="search"
         :starred-ids="starredIds"
         :statuses="statuses"
+        :read-ids="readIds"
         status-only
         @toggle-star="toggleStar"
         @cycle-status="cycleStatus"
+        @mark-read="markRead"
+        @mark-all-read="markAllRead"
       />
       <OpportunitiesView
         v-else-if="active === 'abroad_jobs'"
@@ -295,13 +359,38 @@ onUnmounted(() => {
         :items="starList"
         :starred-ids="starredIds"
         :statuses="statuses"
+        :read-ids="readIds"
         @toggle-star="toggleStar"
         @cycle-status="cycleStatus"
+        @mark-read="markRead"
       />
     </main>
 
     <footer>
       Rəsmi mənbələrə keçidlər · Şəxsi istifadə · Domen/hostinq yoxdur
     </footer>
+
+    <div v-if="paletteOpen" class="palette-backdrop" @click.self="paletteOpen = false">
+      <div class="palette-box">
+        <input
+          ref="paletteInput"
+          v-model="paletteQ"
+          class="palette-input"
+          placeholder="Əmr və ya bölmə axtar…"
+          @input="paletteIndex = 0"
+        />
+        <button
+          v-for="(cmd, i) in paletteResults"
+          :key="cmd.label"
+          class="palette-item"
+          :class="{ on: i === paletteIndex }"
+          @mouseenter="paletteIndex = i"
+          @click="runPalette(cmd)"
+        >
+          {{ cmd.label }}
+        </button>
+        <div class="palette-hint"><span>↑↓ seç</span><span>Enter aç</span><span>Esc bağla</span></div>
+      </div>
+    </div>
   </div>
 </template>

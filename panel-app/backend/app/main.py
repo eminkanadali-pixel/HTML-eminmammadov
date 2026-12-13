@@ -85,6 +85,11 @@ def get_state():
     return {"ok": True, **repo.state_payload()}
 
 
+@app.get("/api/status-history")
+def get_status_history(limit: int = Query(default=50, ge=1, le=500)):
+    return {"ok": True, "items": repo.status_history(limit)}
+
+
 @app.post("/api/state")
 def post_state(payload: dict):
     try:

@@ -187,6 +187,11 @@ def _state_conn():
         "uid TEXT NOT NULL, field TEXT NOT NULL, value TEXT, "
         "item_json TEXT, ts TEXT, PRIMARY KEY(uid, field))"
     )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS state_history ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, "
+        "field TEXT NOT NULL, value TEXT, item_json TEXT, ts TEXT)"
+    )
     conn.commit()
     return conn
 
@@ -228,10 +233,13 @@ def set_state(uid, field, value, item=None):
     if not uid or field not in ("star", "read", "status"):
         raise ValueError("uid/field")
     item_json = None
-    if field == "star" and str(value) == "1" and isinstance(item, dict):
+    if field in ("star", "status") and isinstance(item, dict):
         item_json = json.dumps(item, ensure_ascii=False)
     conn = _state_conn()
     try:
+        previous = conn.execute(
+            "SELECT value FROM state WHERE uid=? AND field=?", (str(uid), field)
+        ).fetchone()
         conn.execute(
             "INSERT INTO state (uid, field, value, item_json, ts) VALUES (?,?,?,?,?) "
             "ON CONFLICT(uid, field) DO UPDATE SET value=excluded.value, "
@@ -239,7 +247,38 @@ def set_state(uid, field, value, item=None):
             (str(uid), field, str(value)[:100], item_json,
              datetime.now().strftime("%Y-%m-%d %H:%M")),
         )
+        if field == "status" and (not previous or previous["value"] != str(value)):
+            conn.execute(
+                "INSERT INTO state_history (uid, field, value, item_json, ts) "
+                "VALUES (?,?,?,?,?)",
+                (str(uid), field, str(value)[:100], item_json,
+                 datetime.now().strftime("%Y-%m-%d %H:%M")),
+            )
         conn.commit()
         return True
+    finally:
+        conn.close()
+
+
+def status_history(limit=50):
+    conn = _state_conn()
+    try:
+        rows = conn.execute(
+            "SELECT id, uid, value, item_json, ts FROM state_history "
+            "WHERE field='status' ORDER BY id DESC LIMIT ?", (int(limit),)
+        ).fetchall()
+        out = []
+        for r in rows:
+            item = {}
+            try:
+                item = json.loads(r["item_json"]) if r["item_json"] else {}
+            except Exception:
+                item = {}
+            out.append({
+                "id": r["id"], "uid": r["uid"], "value": r["value"],
+                "ts": r["ts"], "title": item.get("title", ""),
+                "company": item.get("company", ""), "url": item.get("url", ""),
+            })
+        return out
     finally:
         conn.close()
