@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import type { Item } from "@/types";
+import { safeUrl } from "@/lib/url";
+
+defineProps<{ item: Item; starred: boolean }>();
+const emit = defineEmits<{ (e: "toggle-star", item: Item): void }>();
+</script>
+
+<template>
+  <article class="card item-card">
+    <div class="card-top">
+      <span class="kind">{{ item.kind.replace("_", " ") }}</span>
+      <span class="date">{{ item.published || "—" }}</span>
+    </div>
+    <h3>
+      <a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">
+        {{ item.title }}
+      </a>
+    </h3>
+    <p class="meta">
+      <span>{{ item.company || item.source }}</span>
+      <span v-if="item.location">· {{ item.location }}</span>
+      <span v-if="item.salary">· {{ item.salary }}</span>
+    </p>
+    <div class="actions">
+      <a :href="safeUrl(item.source_url || item.url)" target="_blank" rel="noopener noreferrer">
+        Mənbə ↗
+      </a>
+      <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
+        {{ starred ? "★" : "☆" }}
+      </button>
+    </div>
+  </article>
+</template>

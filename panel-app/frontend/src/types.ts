@@ -1,0 +1,51 @@
+export type Item = {
+  uid: string;
+  kind: string;
+  title: string;
+  url: string;
+  source: string;
+  source_url?: string;
+  company?: string;
+  location?: string;
+  salary?: string;
+  tags?: string;
+  published?: string;
+  published_ts?: number;
+  score?: number;
+  is_new?: number;
+  image?: string;
+  star?: string;
+  is_read?: string;
+};
+
+export type Opportunity = {
+  id: string;
+  kind: "job" | "education";
+  title: string;
+  organization: string;
+  country: string;
+  city?: string;
+  category?: string;
+  levels: string[];
+  funding_type: string;
+  language?: string;
+  deadline?: string;
+  description: string;
+  official_url: string;
+  source_name: string;
+  source_url: string;
+  last_checked: string;
+  verified: boolean;
+  featured?: boolean;
+};
+
+export type Count = { total: number; new: number };
+export type Counts = Record<string, Count>;
+export type Health = {
+  status: string;
+  service: string;
+  version: string;
+  database: string;
+  generated_at: string;
+  opportunities: number;
+};

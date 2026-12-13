@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.env
+.env.*
+data/state.json
+.pytest_cache/
+*.log

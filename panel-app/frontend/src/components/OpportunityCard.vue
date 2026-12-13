@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import type { Opportunity } from "@/types";
+import { fundingLabel } from "@/lib/filter";
+import { safeUrl } from "@/lib/url";
+
+defineProps<{ item: Opportunity; starred: boolean }>();
+const emit = defineEmits<{ (e: "toggle-star", item: Opportunity): void }>();
+</script>
+
+<template>
+  <article class="card opportunity-card">
+    <div class="card-top">
+      <span class="kind" :class="item.kind">
+        {{ item.kind === "job" ? "Xaricdə iş" : "Xaricdə təhsil" }}
+      </span>
+      <span class="country">{{ item.country }}</span>
+    </div>
+    <h3>
+      <a :href="safeUrl(item.official_url)" target="_blank" rel="noopener noreferrer">
+        {{ item.title }}
+      </a>
+    </h3>
+    <p class="org">{{ item.organization }}<span v-if="item.city"> · {{ item.city }}</span></p>
+    <p class="desc">{{ item.description }}</p>
+    <div class="chips">
+      <span class="chip">{{ fundingLabel(item.funding_type) }}</span>
+      <span class="chip" v-for="level in item.levels" :key="level">{{ level }}</span>
+      <span class="chip" v-if="item.deadline">{{ item.deadline }}</span>
+    </div>
+    <div class="actions">
+      <a :href="safeUrl(item.source_url || item.official_url)" target="_blank" rel="noopener noreferrer">
+        Rəsmi mənbə ↗
+      </a>
+      <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
+        {{ starred ? "★" : "☆" }}
+      </button>
+    </div>
+    <small>Yoxlanılıb: {{ item.last_checked }}</small>
+  </article>
+</template>
