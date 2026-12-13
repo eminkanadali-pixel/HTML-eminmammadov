@@ -1,0 +1,86 @@
+"""Admin əməliyyatları: məlumat yenilənməsi (fetch_all + dashboard + site)."""
+
+import asyncio
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request
+
+from ..config import settings
+
+router = APIRouter(prefix="/api", tags=["admin"])
+
+ROOT = Path(__file__).resolve().parents[4]
+TOOLS = ROOT / "tools"
+UPDATE_LOCK = threading.Lock()
+UPDATE_STATE = {"running": False, "last_started": 0.0, "last_finished": ""}
+
+
+def run_update() -> dict:
+    if not UPDATE_LOCK.acquire(blocking=False):
+        return {"ok": False, "error": "Yeniləmə artıq gedir"}
+    UPDATE_STATE["running"] = True
+    UPDATE_STATE["last_started"] = time.time()
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    outputs: list[str] = []
+    try:
+        for script in ("fetch_all.py", "make_dashboard.py", "make_site.py"):
+            path = TOOLS / script
+            if not path.exists():
+                return {
+                    "ok": False,
+                    "error": f"{script} tapılmadı",
+                    "output": "\n".join(outputs)[-2000:],
+                }
+            proc = subprocess.run(
+                [sys.executable, str(path)],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=300,
+                env=env,
+            )
+            outputs.append(proc.stdout.strip())
+            if proc.returncode != 0:
+                return {
+                    "ok": False,
+                    "error": (proc.stderr or proc.stdout)[-800:],
+                    "output": "\n".join(outputs)[-2000:],
+                }
+        UPDATE_STATE["last_finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        return {
+            "ok": True,
+            "output": "\n".join(outputs)[-2000:],
+            "finished": UPDATE_STATE["last_finished"],
+        }
+    except Exception as exc:  # noqa: BLE001 - səbəb istifadəçiyə göstərilir
+        return {
+            "ok": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "output": "\n".join(outputs)[-2000:],
+        }
+    finally:
+        UPDATE_STATE["running"] = False
+        UPDATE_LOCK.release()
+
+
+@router.post("/update")
+async def update(request: Request):
+    if request.headers.get("x-panel-action") != "update":
+        raise HTTPException(status_code=403, detail="X-Panel-Action: update lazımdır")
+    origin = request.headers.get("origin")
+    if origin and origin not in settings.update_origins:
+        raise HTTPException(status_code=403, detail="origin icazə vermir")
+    if UPDATE_STATE["running"]:
+        raise HTTPException(status_code=409, detail="Yeniləmə artıq gedir")
+    if time.time() - UPDATE_STATE["last_started"] < settings.update_min_interval:
+        raise HTTPException(status_code=429, detail="Yeniləmə çox tez-tez")
+    return await asyncio.to_thread(run_update)

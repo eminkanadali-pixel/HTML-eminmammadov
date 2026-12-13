@@ -52,6 +52,9 @@ export type Opportunity = {
 
 export type Count = { total: number; new: number };
 export type Counts = Record<string, Count>;
+
+export type PaletteCommand = { label: string; action: () => void };
+
 export type Health = {
   status: string;
   service: string;

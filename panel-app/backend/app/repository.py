@@ -155,20 +155,39 @@ def health():
     }
 
 
-def load_opportunities():
-    rows = []
-    files = []
-    if OPPORTUNITIES_DIR.exists():
-        files = sorted(OPPORTUNITIES_DIR.glob("*.json"))
+_CATALOG_CACHE: dict[str, tuple[float, list[dict]]] = {}
+
+
+def clear_catalog_cache() -> None:
+    """Testlər və ya əl ilə yeniləmə üçün kataloq keşini təmizləyir."""
+    _CATALOG_CACHE.clear()
+
+
+def _read_catalog_file(path: Path) -> list[dict]:
+    """JSON faylını mtime əsaslı keşlə oxuyur (hər sorğuda disk oxunmur)."""
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return []
+    cached = _CATALOG_CACHE.get(str(path))
+    if cached and cached[0] == mtime:
+        return cached[1]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
+    _CATALOG_CACHE[str(path)] = (mtime, rows)
+    return rows
+
+
+def load_opportunities() -> list[dict]:
+    files = sorted(OPPORTUNITIES_DIR.glob("*.json")) if OPPORTUNITIES_DIR.exists() else []
     if not files and OPPORTUNITIES.exists():
         files = [OPPORTUNITIES]
+    rows: list[dict] = []
     for path in files:
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, list):
-                rows.extend(data)
-        except Exception:
-            continue
+        rows.extend(_read_catalog_file(path))
     return rows
 
 

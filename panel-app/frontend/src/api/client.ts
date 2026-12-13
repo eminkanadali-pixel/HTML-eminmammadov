@@ -1,17 +1,9 @@
 import type { Counts, Health, Item, Opportunity } from "@/types";
+import { ApiError, request } from "@/api/http";
 
 export type StarEntry = Item | Opportunity;
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
-  });
-  if (!response.ok) {
-    throw new Error(`API HTTP ${response.status}`);
-  }
-  return (await response.json()) as T;
-}
+export { ApiError };
 
 export type AuthStatus = { required: boolean; authenticated: boolean };
 

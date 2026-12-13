@@ -34,10 +34,10 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 40 test (izolə state DB)
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 49 test (izolə state DB)
 
 cd ..\frontend
-npm test                                                   # 14 test
+npm test                                                   # 24 test
 npm run typecheck
 npm run build
 npx playwright test                                        # 28 E2E (öz izolə serverləri)
@@ -178,6 +178,18 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - **CSS modullara bölündü**: `main.css`, `layout.css`, `components.css`, `views.css`.
 - **Mobil**: tab scroll-snap + fade, ikon-only refresh (≤560px), 360px overflow testi.
 - Sənəd: `docs/DESIGN.md`.
+
+## Sprint 4B — mühəndislik səviyyəsi (backend + frontend)
+
+- **Backend qatlı arxitektura**: `config.py`, `schemas.py` (Pydantic), `security.py`, `errors.py`,
+  `middleware.py` (request-id, təhlükəsizlik başlıqları, body limiti), `routers/*` (6 router).
+- **Vahid xəta formatı** (`detail` + `error{code,message,request_id}`), `X-Request-ID` hər cavabda.
+- **Structured log**: `GET /api/health -> 200 12.3ms rid=...`.
+- **Kataloq keşi** (mtime əsaslı) — hər sorğuda JSON disk oxunması aradan qalxdı.
+- **Frontend**: `api/http.ts` (ApiError, timeout, request-id), `composables/` (theme, density, hash route),
+  `AppSidebar` / `AppTopbar` / `CommandPalette` komponentləri, **hash routing** (`#/all`).
+- **Testlər**: backend **49**, frontend **24** (komponent + hash + lib), E2E **28**.
+- Sənəd: `docs/ARCHITECTURE.md`.
 
 ## API
 

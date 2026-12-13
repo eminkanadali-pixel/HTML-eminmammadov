@@ -1,0 +1,54 @@
+<script setup lang="ts">
+import type { Counts } from "@/types";
+
+const props = defineProps<{
+  tabs: { id: string; label: string; icon: string }[];
+  active: string;
+  counts: Counts;
+  starredCount: number;
+  status?: string;
+  generatedAt?: string;
+}>();
+
+const emit = defineEmits<{ (e: "go", id: string): void }>();
+
+function countFor(id: string): number {
+  if (id === "starred") return props.starredCount;
+  return props.counts[id]?.total ?? 0;
+}
+</script>
+
+<template>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo">ŞK</span>
+      <div>
+        <b>Şəxsi Köməkçi 2.0</b>
+        <small>Karyera & monitorinq</small>
+      </div>
+    </div>
+
+    <span class="sidebar-label">Bölmələr</span>
+    <nav class="tabs" role="tablist" aria-label="Bölmələr">
+      <button
+        v-for="tab in tabs"
+        :key="tab.id"
+        class="tab"
+        role="tab"
+        :aria-selected="active === tab.id"
+        :class="{ on: active === tab.id }"
+        @click="emit('go', tab.id)"
+      >
+        <span aria-hidden="true">{{ tab.icon }}</span>
+        {{ tab.label }}
+        <small v-if="countFor(tab.id)">{{ countFor(tab.id) }}</small>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span><b>Status:</b> {{ status || "yüklənir" }}</span>
+      <span><b>Data:</b> {{ generatedAt || "—" }}</span>
+      <span>Lokal · parol qorunur</span>
+    </div>
+  </aside>
+</template>

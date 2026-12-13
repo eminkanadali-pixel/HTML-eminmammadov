@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { login } from "@/api/client";
+import { ApiError, login } from "@/api/client";
 
 const emit = defineEmits<{ (e: "done"): void }>();
 const password = ref("");
@@ -16,10 +16,13 @@ async function submit() {
     password.value = "";
     emit("done");
   } catch (cause) {
-    const message = cause instanceof Error ? cause.message : "";
-    error.value = message.includes("429")
-      ? "Çox cəhd edildi. Bir neçə saniyə sonra yenidən yoxlayın."
-      : "Parol yanlışdır.";
+    if (cause instanceof ApiError && cause.isRateLimited) {
+      error.value = "Çox cəhd edildi. Bir neçə saniyə sonra yenidən yoxlayın.";
+    } else if (cause instanceof ApiError && cause.isAuth) {
+      error.value = "Parol yanlışdır.";
+    } else {
+      error.value = "Bağlantı xətası. Yenidən cəhd edin.";
+    }
   } finally {
     busy.value = false;
   }
