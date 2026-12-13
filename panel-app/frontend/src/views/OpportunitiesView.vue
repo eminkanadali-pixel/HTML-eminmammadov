@@ -34,12 +34,15 @@ async function load() {
 }
 
 onMounted(load);
-watch(() => props.kind, () => {
-  country.value = "";
-  level.value = "";
-  funding.value = "";
-  load();
-});
+watch(
+  () => props.kind,
+  () => {
+    country.value = "";
+    level.value = "";
+    funding.value = "";
+    load();
+  },
+);
 
 const countries = computed(() => [...new Set(all.value.map((x) => x.country))].sort());
 const levels = computed(() => [...new Set(all.value.flatMap((x) => x.levels))].sort());

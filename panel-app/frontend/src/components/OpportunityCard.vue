@@ -20,7 +20,9 @@ const emit = defineEmits<{ (e: "toggle-star", item: Opportunity): void }>();
         {{ item.title }}
       </a>
     </h3>
-    <p class="org">{{ item.organization }}<span v-if="item.city"> · {{ item.city }}</span></p>
+    <p class="org">
+      {{ item.organization }}<span v-if="item.city"> · {{ item.city }}</span>
+    </p>
     <p class="desc">{{ item.description }}</p>
     <div class="chips">
       <span class="chip">{{ fundingLabel(item.funding_type) }}</span>
@@ -28,7 +30,11 @@ const emit = defineEmits<{ (e: "toggle-star", item: Opportunity): void }>();
       <span class="chip" v-if="item.deadline">{{ item.deadline }}</span>
     </div>
     <div class="actions">
-      <a :href="safeUrl(item.source_url || item.official_url)" target="_blank" rel="noopener noreferrer">
+      <a
+        :href="safeUrl(item.source_url || item.official_url)"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         Rəsmi mənbə ↗
       </a>
       <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">

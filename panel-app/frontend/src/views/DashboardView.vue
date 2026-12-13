@@ -55,8 +55,8 @@ watch(() => props.dataVersion, load);
         <span class="eyebrow">ŞƏXSİ KÖMƏKÇİ 2.0</span>
         <h2>Bütün fürsətlər bir yerdə</h2>
         <p>
-          Mövcud panel datası + xaricdə iş və təhsil imkanları.
-          Bütün məlumatlar rəsmi mənbələrə keçidlə göstərilir.
+          Mövcud panel datası + xaricdə iş və təhsil imkanları. Bütün məlumatlar rəsmi mənbələrə
+          keçidlə göstərilir.
         </p>
       </div>
       <div class="health" :class="health?.status">
@@ -80,7 +80,10 @@ watch(() => props.dataVersion, load);
         <p v-if="loading" class="state">Yüklənir…</p>
         <div v-else class="chart">
           <div v-for="[d, n] in byDate" :key="d" class="bar-wrap">
-            <div class="bar" :style="{ height: Math.max(4, Math.round(n / maxDay * 120)) + 'px' }"></div>
+            <div
+              class="bar"
+              :style="{ height: Math.max(4, Math.round((n / maxDay) * 120)) + 'px' }"
+            ></div>
             <b>{{ n }}</b>
             <small>{{ d.slice(5) }}</small>
           </div>
@@ -90,7 +93,13 @@ watch(() => props.dataVersion, load);
       <div class="panel">
         <h3>Son yenilənmələr</h3>
         <table class="runs">
-          <thead><tr><th>Tarix</th><th>Yeni</th><th>Cəmi</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Tarix</th>
+              <th>Yeni</th>
+              <th>Cəmi</th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="run in runs" :key="run.id">
               <td>{{ run.finished || run.started || "—" }}</td>
@@ -106,14 +115,15 @@ watch(() => props.dataVersion, load);
       <h3>Yeni bölmələr</h3>
       <div class="quick-links">
         <button class="btn-primary" @click="emit('go', 'abroad_jobs')">✈️ Xaricdə işlər</button>
-        <button class="btn-secondary" @click="emit('go', 'abroad_education')">🏫 Xaricdə təhsil</button>
+        <button class="btn-secondary" @click="emit('go', 'abroad_education')">
+          🏫 Xaricdə təhsil
+        </button>
         <button class="btn-secondary" @click="emit('go', 'starred')">⭐ Ulduzlar</button>
       </div>
       <p class="note">
-        Xaricdə iş və təhsil bölmələri rəsmi portal/proqram kataloqudur.
-        Fərdi vakansiyalar yalnız hüquqi icazəli mənbələrdən əlavə olunacaq.
+        Xaricdə iş və təhsil bölmələri rəsmi portal/proqram kataloqudur. Fərdi vakansiyalar yalnız
+        hüquqi icazəli mənbələrdən əlavə olunacaq.
       </p>
     </div>
   </section>
 </template>
-

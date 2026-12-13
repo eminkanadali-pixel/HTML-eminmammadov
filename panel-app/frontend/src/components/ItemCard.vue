@@ -19,13 +19,18 @@ const labels: Record<string, string> = {
 </script>
 
 <template>
-  <article class="card item-card" :class="{ read: read }">
+  <article class="card item-card" :data-uid="item.uid" :class="{ read: read }">
     <div class="card-top">
       <span class="kind">{{ item.kind.replace("_", " ") }}</span>
       <span class="date">{{ item.published || "—" }}</span>
     </div>
     <h3>
-      <a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer" @click="emit('mark-read', item)">
+      <a
+        :href="safeUrl(item.url)"
+        target="_blank"
+        rel="noopener noreferrer"
+        @click="emit('mark-read', item)"
+      >
         {{ item.title }}
       </a>
     </h3>

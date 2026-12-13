@@ -105,8 +105,14 @@ function markAllVisible() {
 function exportCsv() {
   const head = ["başlıq", "kateqoriya", "şirkət", "mənbə", "tarix", "bal", "status", "link"];
   const rows = visible.value.map((it) => [
-    it.title, it.kind, it.company || "", it.source || "",
-    it.published || "", it.score || 0, statusOf(it), it.url || "",
+    it.title,
+    it.kind,
+    it.company || "",
+    it.source || "",
+    it.published || "",
+    it.score || 0,
+    statusOf(it),
+    it.url || "",
   ]);
   const csv = [head, ...rows]
     .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
@@ -123,7 +129,10 @@ onMounted(() => {
   load(true);
   loadHistory();
 });
-watch(() => [props.kind, props.q, hours.value, onlyNew.value], () => load(true));
+watch(
+  () => [props.kind, props.q, hours.value, onlyNew.value],
+  () => load(true),
+);
 </script>
 
 <template>
@@ -148,12 +157,8 @@ watch(() => [props.kind, props.q, hours.value, onlyNew.value], () => load(true))
         <option value="new">Ən yeni</option>
         <option value="score">Uyğunluq balı</option>
       </select>
-      <label class="check">
-        <input v-model="onlyNew" type="checkbox" /> yalnız YENİ
-      </label>
-      <label class="check">
-        <input v-model="onlyUnread" type="checkbox" /> oxunmamış
-      </label>
+      <label class="check"> <input v-model="onlyNew" type="checkbox" /> yalnız YENİ </label>
+      <label class="check"> <input v-model="onlyUnread" type="checkbox" /> oxunmamış </label>
       <button class="secondary" @click="markAllVisible">✓ Hamısını oxu</button>
       <button class="secondary" @click="exportCsv">⬇ CSV</button>
       <button class="secondary" @click="printPage">🖨 Çap</button>
@@ -188,7 +193,9 @@ watch(() => [props.kind, props.q, hours.value, onlyNew.value], () => load(true))
       <h3>Status tarixçəsi</h3>
       <div v-for="h in history" :key="h.id" class="history-row">
         <span class="chip">{{ h.value || "status silindi" }}</span>
-        <a :href="safeUrl(h.url)" target="_blank" rel="noopener noreferrer">{{ h.title || h.uid }}</a>
+        <a :href="safeUrl(h.url)" target="_blank" rel="noopener noreferrer">{{
+          h.title || h.uid
+        }}</a>
         <small>{{ h.ts }}</small>
       </div>
     </div>

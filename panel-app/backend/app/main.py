@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import asyncio
 import os
 import subprocess
@@ -23,8 +22,12 @@ app = FastAPI(title="Şəxsi Köməkçi 2.0 API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173",
-                   "http://localhost:4173", "http://127.0.0.1:4173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,8 +37,12 @@ app.add_middleware(
 @app.get("/api/health")
 def health():
     h = repo.health()
-    return {"status": "ok" if h["database"] == "ok" else "degraded",
-            "service": "panel-app", "version": "0.2.0", **h}
+    return {
+        "status": "ok" if h["database"] == "ok" else "degraded",
+        "service": "panel-app",
+        "version": "0.2.0",
+        **h,
+    }
 
 
 @app.get("/api/counts")
@@ -43,7 +50,10 @@ def counts():
     c = repo.counts()
     opps = repo.load_opportunities()
     c["abroad_jobs"] = {"total": sum(1 for x in opps if x.get("kind") == "job"), "new": 0}
-    c["abroad_education"] = {"total": sum(1 for x in opps if x.get("kind") == "education"), "new": 0}
+    c["abroad_education"] = {
+        "total": sum(1 for x in opps if x.get("kind") == "education"),
+        "new": 0,
+    }
     c["all"] = {"total": sum(v.get("total", 0) for v in c.values()), "new": 0}
     state = repo.load_state()
     c["applied"] = {"total": sum(1 for v in state.values() if v.get("status")), "new": 0}
@@ -51,24 +61,43 @@ def counts():
 
 
 @app.get("/api/items")
-def items(kind: str = "all", q: str = "", hours: int = 0,
-          new: bool = False, star: bool = False, status: bool = False,
-          limit: int = Query(default=100, ge=1, le=500), offset: int = 0):
-    rows = repo.query_items(kind=kind, q=q, hours=hours, only_new=new,
-                            only_star=star, only_status=status,
-                            limit=limit, offset=offset)
+def items(
+    kind: str = "all",
+    q: str = "",
+    hours: int = 0,
+    new: bool = False,
+    star: bool = False,
+    status: bool = False,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = 0,
+):
+    rows = repo.query_items(
+        kind=kind,
+        q=q,
+        hours=hours,
+        only_new=new,
+        only_star=star,
+        only_status=status,
+        limit=limit,
+        offset=offset,
+    )
     return {"ok": True, "items": rows, "counts": repo.counts()}
 
 
 @app.get("/api/stats")
 def stats(days: int = Query(default=14, ge=1, le=90)):
-    return {"ok": True, "stats": repo.stats(days), "counts": repo.counts(),
-            "runs": repo.run_history(6)}
+    return {
+        "ok": True,
+        "stats": repo.stats(days),
+        "counts": repo.counts(),
+        "runs": repo.run_history(6),
+    }
 
 
 @app.get("/api/opportunities")
-def opportunities(kind: str = "", q: str = "", country: str = "",
-                  level: str = "", funding: str = ""):
+def opportunities(
+    kind: str = "", q: str = "", country: str = "", level: str = "", funding: str = ""
+):
     if kind and kind not in ("job", "education"):
         raise HTTPException(status_code=400, detail="kind job|education olmalıdır")
     rows = repo.filter_opportunities(kind or None, q, country, level, funding)
@@ -93,10 +122,11 @@ def get_status_history(limit: int = Query(default=50, ge=1, le=500)):
 @app.post("/api/state")
 def post_state(payload: dict):
     try:
-        repo.set_state(payload.get("uid"), payload.get("field"),
-                       payload.get("value", "1"), payload.get("item"))
+        repo.set_state(
+            payload.get("uid"), payload.get("field"), payload.get("value", "1"), payload.get("item")
+        )
     except ValueError:
-        raise HTTPException(status_code=400, detail="uid/field düzgün deyil")
+        raise HTTPException(status_code=400, detail="uid/field düzgün deyil") from None
     return {"ok": True, **repo.state_payload()}
 
 
@@ -113,24 +143,40 @@ def run_update():
         for script in ("fetch_all.py", "make_dashboard.py", "make_site.py"):
             path = TOOLS / script
             if not path.exists():
-                return {"ok": False, "error": "%s tapılmadı" % script,
-                        "output": "\n".join(outputs)[-2000:]}
+                return {
+                    "ok": False,
+                    "error": f"{script} tapılmadı",
+                    "output": "\n".join(outputs)[-2000:],
+                }
             p = subprocess.run(
                 [sys.executable, str(path)],
-                cwd=str(ROOT), capture_output=True, text=True,
-                encoding="utf-8", errors="replace", timeout=300, env=env,
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=300,
+                env=env,
             )
             outputs.append(p.stdout.strip())
             if p.returncode != 0:
-                return {"ok": False,
-                        "error": (p.stderr or p.stdout)[-800:],
-                        "output": "\n".join(outputs)[-2000:]}
+                return {
+                    "ok": False,
+                    "error": (p.stderr or p.stdout)[-800:],
+                    "output": "\n".join(outputs)[-2000:],
+                }
         UPDATE_STATE["last_finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        return {"ok": True, "output": "\n".join(outputs)[-2000:],
-                "finished": UPDATE_STATE["last_finished"]}
+        return {
+            "ok": True,
+            "output": "\n".join(outputs)[-2000:],
+            "finished": UPDATE_STATE["last_finished"],
+        }
     except Exception as exc:
-        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc),
-                "output": "\n".join(outputs)[-2000:]}
+        return {
+            "ok": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "output": "\n".join(outputs)[-2000:],
+        }
     finally:
         UPDATE_STATE["running"] = False
         UPDATE_LOCK.release()
@@ -141,9 +187,14 @@ async def update(request: Request):
     if request.headers.get("x-panel-action") != "update":
         raise HTTPException(status_code=403, detail="X-Panel-Action: update lazımdır")
     origin = request.headers.get("origin")
-    allowed = ("http://localhost:5173", "http://127.0.0.1:5173",
-               "http://localhost:4173", "http://127.0.0.1:4173",
-               "http://localhost:8780", "http://127.0.0.1:8780")
+    allowed = (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+        "http://localhost:8780",
+        "http://127.0.0.1:8780",
+    )
     if origin and origin not in allowed:
         raise HTTPException(status_code=403, detail="origin icazə vermir")
     now = time.time()
@@ -157,7 +208,12 @@ async def update(request: Request):
 if DIST.exists():
     app.mount("/", StaticFiles(directory=str(DIST), html=True), name="frontend")
 else:
+
     @app.get("/")
     def root():
-        return {"ok": True, "message": "Panel API işləyir. Frontend üçün Vite işlədin.",
-                "docs": "/docs", "health": "/api/health"}
+        return {
+            "ok": True,
+            "message": "Panel API işləyir. Frontend üçün Vite işlədin.",
+            "docs": "/docs",
+            "health": "/api/health",
+        }

@@ -1,5 +1,5 @@
-# -*- coding: utf-8 -*-
 """Read-only repository for the existing panel DB + new opportunity catalog."""
+
 import json
 import sqlite3
 from datetime import datetime, timedelta
@@ -17,14 +17,22 @@ STATE_DB = APP_DATA / "app.db"
 def _connect():
     if not OLD_DB.exists():
         return None
-    uri = "file:%s?mode=ro" % OLD_DB.as_posix()
+    uri = f"file:{OLD_DB.as_posix()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True, timeout=10)
     conn.row_factory = sqlite3.Row
     return conn
 
 
-def query_items(kind="all", q="", hours=0, only_new=False, only_star=False,
-                only_status=False, limit=100, offset=0):
+def query_items(
+    kind="all",
+    q="",
+    hours=0,
+    only_new=False,
+    only_star=False,
+    only_status=False,
+    limit=100,
+    offset=0,
+):
     conn = _connect()
     if conn is None:
         return []
@@ -38,15 +46,19 @@ def query_items(kind="all", q="", hours=0, only_new=False, only_star=False,
         args.append(ts)
     if q:
         like = "%" + q.lower() + "%"
-        where.append("(lower(i.title) LIKE ? OR lower(i.company) LIKE ? "
-                     "OR lower(i.tags) LIKE ? OR lower(i.source) LIKE ?)")
+        where.append(
+            "(lower(i.title) LIKE ? OR lower(i.company) LIKE ? "
+            "OR lower(i.tags) LIKE ? OR lower(i.source) LIKE ?)"
+        )
         args.extend([like] * 4)
     if only_new:
         where.append("i.is_new = 1")
-    sql = ("SELECT i.*, COALESCE(s1.value,'0') AS star, "
-           "COALESCE(s2.value,'0') AS is_read FROM items i "
-           "LEFT JOIN state s1 ON s1.uid=i.uid AND s1.field='star' "
-           "LEFT JOIN state s2 ON s2.uid=i.uid AND s2.field='read' ")
+    sql = (
+        "SELECT i.*, COALESCE(s1.value,'0') AS star, "
+        "COALESCE(s2.value,'0') AS is_read FROM items i "
+        "LEFT JOIN state s1 ON s1.uid=i.uid AND s1.field='star' "
+        "LEFT JOIN state s2 ON s2.uid=i.uid AND s2.field='read' "
+    )
     if where:
         sql += "WHERE " + " AND ".join(where) + " "
     sql += "ORDER BY i.published_ts DESC, i.first_seen DESC LIMIT ? OFFSET ?"
@@ -68,7 +80,7 @@ def query_items(kind="all", q="", hours=0, only_new=False, only_star=False,
         if only_status and not row["status"]:
             continue
         out.append(row)
-    return out[:int(limit)]
+    return out[: int(limit)]
 
 
 def counts():
@@ -77,8 +89,9 @@ def counts():
         return {}
     try:
         out = {}
-        for r in conn.execute("SELECT kind, COUNT(*) c, SUM(is_new) nw "
-                              "FROM items GROUP BY kind"):
+        for r in conn.execute(
+            "SELECT kind, COUNT(*) c, SUM(is_new) nw " "FROM items GROUP BY kind"
+        ):
             out[r["kind"]] = {"total": r["c"], "new": r["nw"] or 0}
         return out
     finally:
@@ -93,7 +106,8 @@ def stats(days=14):
         rows = conn.execute(
             "SELECT date(first_seen) d, kind, COUNT(*) c FROM items "
             "WHERE date(first_seen) >= date('now', ?) GROUP BY d, kind ORDER BY d",
-            ("-%d day" % int(days),)).fetchall()
+            (f"-{int(days)} day",),
+        ).fetchall()
         return [dict(r) for r in rows]
     finally:
         conn.close()
@@ -104,8 +118,7 @@ def run_history(limit=6):
     if conn is None:
         return []
     try:
-        rows = conn.execute(
-            "SELECT * FROM runs ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        rows = conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
         return [dict(r) for r in rows]
     finally:
         conn.close()
@@ -128,10 +141,12 @@ def health():
             generated = json.loads(LIVE.read_text(encoding="utf-8")).get("generated_at", "")
         except Exception:
             pass
-    return {"database": "ok" if db_ok else "error",
-            "generated_at": generated,
-            "items": counts(),
-            "opportunities": len(load_opportunities())}
+    return {
+        "database": "ok" if db_ok else "error",
+        "generated_at": generated,
+        "items": counts(),
+        "opportunities": len(load_opportunities()),
+    }
 
 
 def load_opportunities():
@@ -164,8 +179,9 @@ def filter_opportunities(kind=None, q="", country="", level="", funding=""):
         rows = [r for r in rows if level in (r.get("levels") or [])]
     if funding:
         rows = [r for r in rows if r.get("funding_type") == funding]
-    return sorted(rows, key=lambda r: (not r.get("featured", False),
-                                       r.get("country", ""), r.get("title", "")))
+    return sorted(
+        rows, key=lambda r: (not r.get("featured", False), r.get("country", ""), r.get("title", ""))
+    )
 
 
 def opportunity_meta():
@@ -244,15 +260,25 @@ def set_state(uid, field, value, item=None):
             "INSERT INTO state (uid, field, value, item_json, ts) VALUES (?,?,?,?,?) "
             "ON CONFLICT(uid, field) DO UPDATE SET value=excluded.value, "
             "item_json=excluded.item_json, ts=excluded.ts",
-            (str(uid), field, str(value)[:100], item_json,
-             datetime.now().strftime("%Y-%m-%d %H:%M")),
+            (
+                str(uid),
+                field,
+                str(value)[:100],
+                item_json,
+                datetime.now().strftime("%Y-%m-%d %H:%M"),
+            ),
         )
         if field == "status" and (not previous or previous["value"] != str(value)):
             conn.execute(
                 "INSERT INTO state_history (uid, field, value, item_json, ts) "
                 "VALUES (?,?,?,?,?)",
-                (str(uid), field, str(value)[:100], item_json,
-                 datetime.now().strftime("%Y-%m-%d %H:%M")),
+                (
+                    str(uid),
+                    field,
+                    str(value)[:100],
+                    item_json,
+                    datetime.now().strftime("%Y-%m-%d %H:%M"),
+                ),
             )
         conn.commit()
         return True
@@ -265,7 +291,8 @@ def status_history(limit=50):
     try:
         rows = conn.execute(
             "SELECT id, uid, value, item_json, ts FROM state_history "
-            "WHERE field='status' ORDER BY id DESC LIMIT ?", (int(limit),)
+            "WHERE field='status' ORDER BY id DESC LIMIT ?",
+            (int(limit),),
         ).fetchall()
         out = []
         for r in rows:
@@ -274,11 +301,17 @@ def status_history(limit=50):
                 item = json.loads(r["item_json"]) if r["item_json"] else {}
             except Exception:
                 item = {}
-            out.append({
-                "id": r["id"], "uid": r["uid"], "value": r["value"],
-                "ts": r["ts"], "title": item.get("title", ""),
-                "company": item.get("company", ""), "url": item.get("url", ""),
-            })
+            out.append(
+                {
+                    "id": r["id"],
+                    "uid": r["uid"],
+                    "value": r["value"],
+                    "ts": r["ts"],
+                    "title": item.get("title", ""),
+                    "company": item.get("company", ""),
+                    "url": item.get("url", ""),
+                }
+            )
         return out
     finally:
         conn.close()

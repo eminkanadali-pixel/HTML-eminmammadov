@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+
+async function resetState(request: import("@playwright/test").APIRequestContext, uid: string) {
+  await request.post("/api/state", { data: { uid, field: "star", value: "0" } });
+  await request.post("/api/state", { data: { uid, field: "status", value: "" } });
+  await request.post("/api/state", { data: { uid, field: "read", value: "0" } });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Şəxsi Köməkçi 2.0")).toBeVisible();
+});
+
+test("loads dashboard and all items", async ({ page }) => {
+  await expect(page.getByText("Son 14 gün")).toBeVisible();
+  await page.locator(".tab", { hasText: "Bütün elanlar" }).click();
+  await expect(page.locator(".card").first()).toBeVisible();
+});
+
+test("search filters items", async ({ page }) => {
+  await page.locator(".tab", { hasText: "Bütün elanlar" }).click();
+  const first = await page.locator(".card").first().innerText();
+  const token = first.split(/\s+/)[0].slice(0, 4);
+  await page.locator(".search").fill(token);
+  await expect(page.locator(".card").first()).toBeVisible();
+});
+
+test("star and starred tab", async ({ page, request }) => {
+  await page.locator(".tab", { hasText: "Bütün elanlar" }).click();
+  const card = page.locator(".card").first();
+  const uid = await card.getAttribute("data-uid");
+  expect(uid).toBeTruthy();
+  await card.locator(".star").click();
+  await page.locator(".tab", { hasText: "Ulduzlar" }).click();
+  await expect(page.locator(".card").first()).toBeVisible();
+  if (uid) await resetState(request, uid);
+});
+
+test("status and history", async ({ page, request }) => {
+  await page.locator(".tab", { hasText: "Bütün elanlar" }).click();
+  const card = page.locator(".card").first();
+  const uid = await card.getAttribute("data-uid");
+  expect(uid).toBeTruthy();
+  await card.locator(".status-btn").click();
+  await page.locator(".tab", { hasText: "Müraciət" }).click();
+  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(page.getByText("Status tarixçəsi")).toBeVisible();
+  if (uid) await resetState(request, uid);
+});
+
+test("command palette opens and navigates", async ({ page }) => {
+  await page.keyboard.press("Control+k");
+  await expect(page.locator(".palette-box")).toBeVisible();
+  await page.locator(".palette-input").fill("Xaricdə iş");
+  await page.locator(".palette-item").first().click();
+  await expect(page.getByRole("heading", { name: "Xaricdə işlər" })).toBeVisible();
+});
+
+test("theme toggle persists class", async ({ page }) => {
+  const button = page.locator('button[title*="rejim"]');
+  await button.click();
+  await expect(page.locator("body")).toHaveClass(/light/);
+  await button.click();
+  await expect(page.locator("body")).not.toHaveClass(/light/);
+});
+
+test("mobile layout has no horizontal overflow", async ({ page }) => {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(2);
+});

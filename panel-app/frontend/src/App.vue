@@ -4,14 +4,7 @@ import DashboardView from "@/views/DashboardView.vue";
 import ItemsView from "@/views/ItemsView.vue";
 import OpportunitiesView from "@/views/OpportunitiesView.vue";
 import StarredView from "@/views/StarredView.vue";
-import {
-  getCounts,
-  getHealth,
-  getState,
-  postState,
-  runUpdate,
-  type StarEntry,
-} from "@/api/client";
+import { getCounts, getHealth, getState, postState, runUpdate, type StarEntry } from "@/api/client";
 import type { Counts, Health, Item } from "@/types";
 
 const STORAGE_KEY = "panel2_stars_v1";
@@ -32,8 +25,15 @@ const tabs = [
   { id: "starred", label: "Ulduzlar", icon: "⭐" },
 ];
 
-const itemsKinds = new Set(["all", "jobs_az", "jobs_remote", "news_az",
-  "news_tech", "learning", "places"]);
+const itemsKinds = new Set([
+  "all",
+  "jobs_az",
+  "jobs_remote",
+  "news_az",
+  "news_tech",
+  "learning",
+  "places",
+]);
 const active = ref("home");
 const search = ref("");
 const counts = ref<Counts>({});
@@ -170,7 +170,9 @@ async function refresh() {
     updateMsg.value = cause instanceof Error ? cause.message : "Yeniləmə alınmadı";
   } finally {
     updating.value = false;
-    setTimeout(() => { updateMsg.value = ""; }, 7000);
+    setTimeout(() => {
+      updateMsg.value = "";
+    }, 7000);
   }
 }
 
@@ -196,10 +198,26 @@ function onKeydown(event: KeyboardEvent) {
     return;
   }
   if (paletteOpen.value) {
-    if (event.key === "Escape") { paletteOpen.value = false; return; }
-    if (event.key === "ArrowDown") { event.preventDefault(); paletteIndex.value = Math.min(paletteIndex.value + 1, paletteResults.value.length - 1); return; }
-    if (event.key === "ArrowUp") { event.preventDefault(); paletteIndex.value = Math.max(paletteIndex.value - 1, 0); return; }
-    if (event.key === "Enter") { event.preventDefault(); const cmd = paletteResults.value[paletteIndex.value]; if (cmd) runPalette(cmd); return; }
+    if (event.key === "Escape") {
+      paletteOpen.value = false;
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      paletteIndex.value = Math.min(paletteIndex.value + 1, paletteResults.value.length - 1);
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      paletteIndex.value = Math.max(paletteIndex.value - 1, 0);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const cmd = paletteResults.value[paletteIndex.value];
+      if (cmd) runPalette(cmd);
+      return;
+    }
   }
   if (event.key === "Escape" && document.activeElement === searchEl.value) {
     searchEl.value?.blur();
@@ -273,7 +291,11 @@ onUnmounted(() => {
         <button class="refresh" :disabled="updating" @click="refresh">
           {{ updating ? "⏳" : "🔄" }} {{ updating ? "Yenilənir" : "Yenilə" }}
         </button>
-        <button class="refresh" @click="toggleTheme" :title="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'">
+        <button
+          class="refresh"
+          @click="toggleTheme"
+          :title="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'"
+        >
           {{ isLight ? "🌙" : "☀" }}
         </button>
         <input ref="searchEl" v-model="search" class="search" placeholder="Axtar… (Ctrl+K)" />
@@ -366,9 +388,7 @@ onUnmounted(() => {
       />
     </main>
 
-    <footer>
-      Rəsmi mənbələrə keçidlər · Şəxsi istifadə · Domen/hostinq yoxdur
-    </footer>
+    <footer>Rəsmi mənbələrə keçidlər · Şəxsi istifadə · Domen/hostinq yoxdur</footer>
 
     <div v-if="paletteOpen" class="palette-backdrop" @click.self="paletteOpen = false">
       <div class="palette-box">
@@ -389,7 +409,9 @@ onUnmounted(() => {
         >
           {{ cmd.label }}
         </button>
-        <div class="palette-hint"><span>↑↓ seç</span><span>Enter aç</span><span>Esc bağla</span></div>
+        <div class="palette-hint">
+          <span>↑↓ seç</span><span>Enter aç</span><span>Esc bağla</span>
+        </div>
       </div>
     </div>
   </div>

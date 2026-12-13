@@ -10,4 +10,6 @@ __pycache__/
 data/state.json
 data/*.db
 .pytest_cache/
-*.log
+test-results/
+playwright-report/
+.eslintcache

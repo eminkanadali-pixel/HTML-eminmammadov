@@ -22,7 +22,13 @@ export async function getCounts(): Promise<{ counts: Counts; generated_at: strin
 }
 
 export type StatRow = { d: string; kind: string; c: number };
-export type RunRow = { id: number; started?: string; finished?: string; added?: number; total?: number };
+export type RunRow = {
+  id: number;
+  started?: string;
+  finished?: string;
+  added?: number;
+  total?: number;
+};
 
 export type StatusHistory = {
   id: number;
@@ -37,7 +43,13 @@ export type StatusHistory = {
 export async function getItems(
   kind: string,
   q = "",
-  opts: { hours?: number; onlyNew?: boolean; statusOnly?: boolean; limit?: number; offset?: number } = {},
+  opts: {
+    hours?: number;
+    onlyNew?: boolean;
+    statusOnly?: boolean;
+    limit?: number;
+    offset?: number;
+  } = {},
 ): Promise<Item[]> {
   const params = new URLSearchParams({
     kind,
@@ -101,4 +113,3 @@ export async function runUpdate(): Promise<{
     headers: { "X-Panel-Action": "update" },
   });
 }
-

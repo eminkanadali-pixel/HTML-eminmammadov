@@ -31,13 +31,28 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 10 test
 
 cd ..\frontend
-npm test
+npm test                                                   # 4 test
 npm run typecheck
 npm run build
+npx playwright test                                        # 14 E2E (desktop + mobile)
 ```
+
+Keyfiyyət:
+
+```powershell
+cd panel-app\frontend
+npm run lint
+npm run format:check
+
+cd ..\backend
+.\.venv\Scripts\ruff check app tests
+.\.venv\Scripts\black --check app tests
+```
+
+CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/typecheck/test/build, Playwright E2E.
 
 ## Sprint 2A+2B — UI pariteti (hazırda)
 
