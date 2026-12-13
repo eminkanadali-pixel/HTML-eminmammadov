@@ -20,11 +20,24 @@ cd C:\Users\Emin\Desktop\Sexsi-Komekci\panel-app
 PAROL-TEYIN.bat
 ```
 
-və ya:
+Menyu:
+
+| Seçim | Nə edir |
+|---|---|
+| **1** | Gizli yazılış — **simvollar görünmür**. Bu normaldır, sadəcə yazıb Enter basın. |
+| **2** | Görünən yazılış — simvollar ekranda görünür. |
+| **3** | **Təsadüfi güclü parol** yaradır və ekranda göstərir (heç nə yazmaq lazım deyil). |
+| **4** | Parolu silir (auth söndürülür). |
+
+> Əgər “yazıram, heç nə görünmür” hissi yaranırsa: **1-ci seçimdə bu normaldır** (parol gizli yazılır).
+> Zəhmət olmasa **2** və ya **3**-ü seçin.
+
+Birbaşa əmrlər:
 
 ```powershell
-backend\.venv\Scripts\python.exe -X utf8 tools\set_password.py
-backend\.venv\Scripts\python.exe -X utf8 tools\set_password.py --clear   # söndür
+PAROL-TEYIN.bat --visible     # görünən
+PAROL-TEYIN.bat --generate    # təsadüfi parol
+PAROL-TEYIN.bat --clear       # söndür
 ```
 
 Parol **PBKDF2-SHA256, 200 000 iterasiya, 16 bayt salt** ilə hash-lənir; açıq parol saxlanmır.

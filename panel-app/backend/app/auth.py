@@ -30,11 +30,17 @@ def env_password() -> str:
     return os.environ.get("PANEL_APP_PASSWORD", "").strip()
 
 
+def cred_file() -> Path:
+    override = os.environ.get("PANEL_APP_AUTH_FILE", "").strip()
+    return Path(override) if override else CRED_FILE
+
+
 def load_credential():
-    if not CRED_FILE.exists():
+    path = cred_file()
+    if not path.exists():
         return None
     try:
-        data = json.loads(CRED_FILE.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, OSError):
         return None
     if not data.get("hash") or not data.get("salt"):
@@ -58,16 +64,18 @@ def hash_password(password: str) -> dict:
 
 
 def save_password(password: str) -> None:
-    DATA.mkdir(parents=True, exist_ok=True)
-    CRED_FILE.write_text(
+    path = cred_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
         json.dumps(hash_password(password), ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
 
 def clear_password() -> bool:
-    if CRED_FILE.exists():
-        CRED_FILE.unlink()
+    path = cred_file()
+    if path.exists():
+        path.unlink()
         return True
     return False
 

@@ -45,9 +45,7 @@ async function submit() {
       <button class="btn-primary login-btn" type="submit" :disabled="busy || !password">
         {{ busy ? "Yoxlanılır…" : "Daxil ol" }}
       </button>
-      <small class="login-hint">
-        Parolu dəyişmək: <code>panel-app\tools\set_password.py</code>
-      </small>
+      <small class="login-hint"> Parolu dəyişmək: <code>panel-app\PAROL-TEYIN.bat</code> </small>
     </form>
   </div>
 </template>
