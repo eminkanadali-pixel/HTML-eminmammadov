@@ -38,6 +38,13 @@ export type Opportunity = {
   last_checked: string;
   verified: boolean;
   featured?: boolean;
+  employment_type?: string;
+  visa_sponsorship?: string;
+  salary?: string;
+  tuition?: string;
+  scholarship_type?: string;
+  level_summary?: string;
+  status?: string;
 };
 
 export type Count = { total: number; new: number };

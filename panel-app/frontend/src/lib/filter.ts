@@ -6,10 +6,18 @@ export function matchesOpportunity(
   country = "",
   level = "",
   funding = "",
+  language = "",
+  employment = "",
+  visa = "",
+  category = "",
 ): boolean {
   if (country && row.country !== country) return false;
   if (level && !row.levels.includes(level)) return false;
   if (funding && row.funding_type !== funding) return false;
+  if (language && row.language !== language) return false;
+  if (employment && row.employment_type !== employment) return false;
+  if (visa && row.visa_sponsorship !== visa) return false;
+  if (category && row.category !== category) return false;
   if (q) {
     const blob = [
       row.title,
@@ -19,6 +27,9 @@ export function matchesOpportunity(
       row.country,
       row.levels.join(" "),
       row.funding_type,
+      row.employment_type,
+      row.visa_sponsorship,
+      row.language,
     ]
       .join(" ")
       .toLowerCase();

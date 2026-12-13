@@ -31,13 +31,13 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 10 test
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 12 test
 
 cd ..\frontend
-npm test                                                   # 4 test
+npm test                                                   # 5 test
 npm run typecheck
 npm run build
-npx playwright test                                        # 14 E2E (desktop + mobile)
+npx playwright test                                        # 16 E2E (desktop + mobile)
 ```
 
 Keyfiyyət:
@@ -70,16 +70,27 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - **Command palette**: `Ctrl/Cmd+K` (tablar, yenilə, tema, axtarış).
 - Mobil responsive.
 
+## Sprint 2D — data dərinləşdirməsi
+
+- Xaricdə iş: `employment_type`, `visa_sponsorship`, `salary`.
+- Xaricdə təhsil: `tuition`, `scholarship_type`, `level_summary`.
+- Hər opportunity: `status`, `verified`, `last_checked`.
+- Filtrlər: ölkə, səviyyə, maliyyə, dil, iş növü, viza, kateqoriya.
+- **Ətraflı modal**: bütün sahələr, rəsmi səhifə, mənbə, ulduz.
+- `archived` statuslu mənbələr API-dən çıxarılır.
+- Uydurma son tarix/maaş yoxdur; naməlum dəyərlər `Varies` / `—`.
+
 ## API
 
 - `GET /api/health`
 - `GET /api/counts`
 - `GET /api/items?kind=jobs_az&q=&limit=200&hours=&new=&status=&offset=`
-- `GET /api/opportunities?kind=job|education&country=&level=&funding=&q=`
+- `GET /api/opportunities?kind=job|education&country=&level=&funding=&language=&employment=&visa=&category=&q=`
 - `GET /api/state` / `POST /api/state` (ulduz/oxunmuş/status; item JSON ilə)
 - `GET /api/status-history`
 - `POST /api/update` (`X-Panel-Action: update`; fetch_all + make_dashboard + make_site)
 - `GET /api/stats` (stats + runs)
+- `GET /api/meta`
 - `GET /docs` — FastAPI Swagger
 
 ## Yeni bölmələr

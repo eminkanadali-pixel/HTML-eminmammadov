@@ -96,11 +96,21 @@ def stats(days: int = Query(default=14, ge=1, le=90)):
 
 @app.get("/api/opportunities")
 def opportunities(
-    kind: str = "", q: str = "", country: str = "", level: str = "", funding: str = ""
+    kind: str = "",
+    q: str = "",
+    country: str = "",
+    level: str = "",
+    funding: str = "",
+    language: str = "",
+    employment: str = "",
+    visa: str = "",
+    category: str = "",
 ):
     if kind and kind not in ("job", "education"):
         raise HTTPException(status_code=400, detail="kind job|education olmalıdır")
-    rows = repo.filter_opportunities(kind or None, q, country, level, funding)
+    rows = repo.filter_opportunities(
+        kind or None, q, country, level, funding, language, employment, visa, category
+    )
     return {"ok": True, "items": rows, "total": len(rows), "meta": repo.opportunity_meta()}
 
 

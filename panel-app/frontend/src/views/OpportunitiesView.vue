@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import OpportunityCard from "@/components/OpportunityCard.vue";
 import { getOpportunities } from "@/api/client";
 import { matchesOpportunity, fundingLabel } from "@/lib/filter";
+import { safeUrl } from "@/lib/url";
 import type { Opportunity } from "@/types";
 
 const props = defineProps<{
@@ -19,6 +20,11 @@ const error = ref("");
 const country = ref("");
 const level = ref("");
 const funding = ref("");
+const language = ref("");
+const employment = ref("");
+const visa = ref("");
+const category = ref("");
+const selected = ref<Opportunity | null>(null);
 
 async function load() {
   loading.value = true;
@@ -40,6 +46,10 @@ watch(
     country.value = "";
     level.value = "";
     funding.value = "";
+    language.value = "";
+    employment.value = "";
+    visa.value = "";
+    category.value = "";
     load();
   },
 );
@@ -47,9 +57,31 @@ watch(
 const countries = computed(() => [...new Set(all.value.map((x) => x.country))].sort());
 const levels = computed(() => [...new Set(all.value.flatMap((x) => x.levels))].sort());
 const fundings = computed(() => [...new Set(all.value.map((x) => x.funding_type))].sort());
+const languages = computed(() =>
+  [...new Set(all.value.map((x) => x.language).filter(Boolean))].sort(),
+);
+const employments = computed(() =>
+  [...new Set(all.value.map((x) => x.employment_type).filter(Boolean))].sort(),
+);
+const visas = computed(() =>
+  [...new Set(all.value.map((x) => x.visa_sponsorship).filter(Boolean))].sort(),
+);
+const categories = computed(() =>
+  [...new Set(all.value.map((x) => x.category).filter(Boolean))].sort(),
+);
 const filtered = computed(() =>
   all.value.filter((row) =>
-    matchesOpportunity(row, props.q, country.value, level.value, funding.value),
+    matchesOpportunity(
+      row,
+      props.q,
+      country.value,
+      level.value,
+      funding.value,
+      language.value,
+      employment.value,
+      visa.value,
+      category.value,
+    ),
   ),
 );
 </script>
@@ -77,6 +109,22 @@ const filtered = computed(() =>
         <option value="">Bütün maliyyə növləri</option>
         <option v-for="f in fundings" :key="f" :value="f">{{ fundingLabel(f) }}</option>
       </select>
+      <select v-model="language">
+        <option value="">Bütün dillər</option>
+        <option v-for="l in languages" :key="l" :value="l">{{ l }}</option>
+      </select>
+      <select v-if="kind === 'job'" v-model="employment">
+        <option value="">Bütün iş növləri</option>
+        <option v-for="e in employments" :key="e" :value="e">{{ e }}</option>
+      </select>
+      <select v-if="kind === 'job'" v-model="visa">
+        <option value="">Viza: hamısı</option>
+        <option v-for="v in visas" :key="v" :value="v">{{ v }}</option>
+      </select>
+      <select v-model="category">
+        <option value="">Bütün kateqoriyalar</option>
+        <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+      </select>
     </div>
 
     <p v-if="loading" class="state">Yüklənir…</p>
@@ -89,7 +137,70 @@ const filtered = computed(() =>
         :item="row"
         :starred="starredIds.has(row.id)"
         @toggle-star="emit('toggle-star', $event)"
+        @open="selected = $event"
       />
+    </div>
+
+    <div v-if="selected" class="modal-backdrop" @click.self="selected = null">
+      <article class="modal">
+        <button class="modal-close" @click="selected = null">✕</button>
+        <span class="eyebrow">{{ selected.kind === "job" ? "XARİCDƏ İŞ" : "XARİCDƏ TƏHSİL" }}</span>
+        <h2>{{ selected.title }}</h2>
+        <p class="org">
+          {{ selected.organization }} · {{ selected.country }}
+          <span v-if="selected.city"> · {{ selected.city }}</span>
+        </p>
+        <p class="desc">{{ selected.description }}</p>
+        <dl class="detail-grid">
+          <template v-if="selected.kind === 'job'">
+            <dt>İş növü</dt>
+            <dd>{{ selected.employment_type || "—" }}</dd>
+            <dt>Viza</dt>
+            <dd>{{ selected.visa_sponsorship || "—" }}</dd>
+            <dt>Maaş</dt>
+            <dd>{{ selected.salary || "—" }}</dd>
+          </template>
+          <template v-else>
+            <dt>Təhsil haqqı</dt>
+            <dd>{{ selected.tuition || "—" }}</dd>
+            <dt>Təqaüd</dt>
+            <dd>{{ selected.scholarship_type || "—" }}</dd>
+            <dt>Səviyyə</dt>
+            <dd>{{ selected.level_summary || selected.levels.join(", ") }}</dd>
+          </template>
+          <dt>Dil</dt>
+          <dd>{{ selected.language || "—" }}</dd>
+          <dt>Son tarix</dt>
+          <dd>{{ selected.deadline || "—" }}</dd>
+          <dt>Kateqoriya</dt>
+          <dd>{{ selected.category || "—" }}</dd>
+          <dt>Yoxlanılıb</dt>
+          <dd>{{ selected.last_checked }}</dd>
+          <dt>Status</dt>
+          <dd>{{ selected.status || "active" }}</dd>
+        </dl>
+        <div class="modal-actions">
+          <a
+            class="btn-primary"
+            :href="safeUrl(selected.official_url)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Rəsmi səhifə ↗
+          </a>
+          <a
+            class="secondary"
+            :href="safeUrl(selected.source_url)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Mənbə
+          </a>
+          <button class="secondary" @click="emit('toggle-star', selected)">
+            {{ starredIds.has(selected.id) ? "★ Ulduzda" : "☆ Saxla" }}
+          </button>
+        </div>
+      </article>
     </div>
   </section>
 </template>

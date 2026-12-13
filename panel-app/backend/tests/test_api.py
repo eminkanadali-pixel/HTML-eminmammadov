@@ -41,6 +41,19 @@ class PanelApiTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertGreaterEqual(r.json()["total"], 1)
 
+    def test_opportunity_filter_employment(self):
+        r = client.get("/api/opportunities?kind=job&employment=Contract")
+        self.assertEqual(r.status_code, 200)
+        self.assertGreaterEqual(r.json()["total"], 1)
+
+    def test_opportunity_meta_extended(self):
+        r = client.get("/api/meta")
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertIn("languages", data)
+        self.assertIn("employment", data)
+        self.assertIn("visa", data)
+
     def test_state_roundtrip(self):
         item = {
             "uid": "test-state-1",

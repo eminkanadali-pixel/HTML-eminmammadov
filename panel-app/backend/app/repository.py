@@ -166,8 +166,19 @@ def load_opportunities():
     return rows
 
 
-def filter_opportunities(kind=None, q="", country="", level="", funding=""):
+def filter_opportunities(
+    kind=None,
+    q="",
+    country="",
+    level="",
+    funding="",
+    language="",
+    employment="",
+    visa="",
+    category="",
+):
     rows = load_opportunities()
+    rows = [r for r in rows if r.get("status", "active") != "archived"]
     if kind:
         rows = [r for r in rows if r.get("kind") == kind]
     if q:
@@ -179,8 +190,21 @@ def filter_opportunities(kind=None, q="", country="", level="", funding=""):
         rows = [r for r in rows if level in (r.get("levels") or [])]
     if funding:
         rows = [r for r in rows if r.get("funding_type") == funding]
+    if language:
+        rows = [r for r in rows if r.get("language") == language]
+    if employment:
+        rows = [r for r in rows if r.get("employment_type") == employment]
+    if visa:
+        rows = [r for r in rows if r.get("visa_sponsorship") == visa]
+    if category:
+        rows = [r for r in rows if r.get("category") == category]
     return sorted(
-        rows, key=lambda r: (not r.get("featured", False), r.get("country", ""), r.get("title", ""))
+        rows,
+        key=lambda r: (
+            not r.get("featured", False),
+            r.get("country", ""),
+            r.get("title", ""),
+        ),
     )
 
 
@@ -190,6 +214,10 @@ def opportunity_meta():
         "countries": sorted({r.get("country") for r in rows if r.get("country")}),
         "levels": sorted({x for r in rows for x in (r.get("levels") or [])}),
         "funding": sorted({r.get("funding_type") for r in rows if r.get("funding_type")}),
+        "languages": sorted({r.get("language") for r in rows if r.get("language")}),
+        "employment": sorted({r.get("employment_type") for r in rows if r.get("employment_type")}),
+        "visa": sorted({r.get("visa_sponsorship") for r in rows if r.get("visa_sponsorship")}),
+        "categories": sorted({r.get("category") for r in rows if r.get("category")}),
         "kinds": ["job", "education"],
     }
 

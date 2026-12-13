@@ -4,7 +4,10 @@ import { fundingLabel } from "@/lib/filter";
 import { safeUrl } from "@/lib/url";
 
 defineProps<{ item: Opportunity; starred: boolean }>();
-const emit = defineEmits<{ (e: "toggle-star", item: Opportunity): void }>();
+const emit = defineEmits<{
+  (e: "toggle-star", item: Opportunity): void;
+  (e: "open", item: Opportunity): void;
+}>();
 </script>
 
 <template>
@@ -27,6 +30,8 @@ const emit = defineEmits<{ (e: "toggle-star", item: Opportunity): void }>();
     <div class="chips">
       <span class="chip">{{ fundingLabel(item.funding_type) }}</span>
       <span class="chip" v-for="level in item.levels" :key="level">{{ level }}</span>
+      <span class="chip" v-if="item.employment_type">{{ item.employment_type }}</span>
+      <span class="chip" v-if="item.visa_sponsorship">Viza: {{ item.visa_sponsorship }}</span>
       <span class="chip" v-if="item.deadline">{{ item.deadline }}</span>
     </div>
     <div class="actions">
@@ -37,10 +42,16 @@ const emit = defineEmits<{ (e: "toggle-star", item: Opportunity): void }>();
       >
         Rəsmi mənbə ↗
       </a>
-      <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
-        {{ starred ? "★" : "☆" }}
-      </button>
+      <div class="action-buttons">
+        <button class="secondary" @click="emit('open', item)">Ətraflı</button>
+        <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
+          {{ starred ? "★" : "☆" }}
+        </button>
+      </div>
     </div>
-    <small>Yoxlanılıb: {{ item.last_checked }}</small>
+    <small>
+      Yoxlanılıb: {{ item.last_checked }}
+      <span v-if="item.verified"> · ✅ təsdiqlənib</span>
+    </small>
   </article>
 </template>

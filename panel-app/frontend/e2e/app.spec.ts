@@ -56,6 +56,15 @@ test("command palette opens and navigates", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Xaricdə işlər" })).toBeVisible();
 });
 
+test("opportunity detail modal opens", async ({ page }) => {
+  await page.locator(".tab", { hasText: "Xaricdə iş" }).click();
+  await page.locator(".card .secondary").first().click();
+  await expect(page.locator(".modal")).toBeVisible();
+  await expect(page.locator(".detail-grid")).toContainText("Viza");
+  await page.locator(".modal-close").click();
+  await expect(page.locator(".modal")).toHaveCount(0);
+});
+
 test("theme toggle persists class", async ({ page }) => {
   const button = page.locator('button[title*="rejim"]');
   await button.click();
