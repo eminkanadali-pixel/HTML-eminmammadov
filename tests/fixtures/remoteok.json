@@ -1,0 +1,8 @@
+[
+  {"last_updated": 1797126016, "legal": "Please link back to Remote OK"},
+  {"slug": "job-1", "id": "1", "epoch": 1797049208, "company": "Acme",
+   "position": "Senior Python Developer", "tags": ["python", "backend"],
+   "location": "Worldwide", "salary_min": 60000, "salary_max": 90000,
+   "url": "https://remoteok.com/remote-jobs/job-1"},
+  {"id": "2", "company": "NoPosition", "tags": ["x"]}
+]

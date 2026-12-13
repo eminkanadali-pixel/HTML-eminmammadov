@@ -30,6 +30,9 @@
   "timeout": 25,
   "enable_google_news": false,
   "remotive_min_hours": 6,
+  "public_exclude_kinds": [
+    "places"
+  ],
   "public_excluded_sources": [
     "Google News",
     "Arbeitnow",

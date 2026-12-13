@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Test</title>
+<item>
+  <title>Yeni texnologiya layihəsi</title>
+  <link>https://example.com/news/1</link>
+  <pubDate>Sat, 12 Dec 2026 10:00:00 GMT</pubDate>
+  <description><![CDATA[<p>Qisa <b>tesvir</b></p><img src="https://example.com/i.jpg">]]></description>
+</item>
+<item>
+  <title>İkinci xəbər</title>
+  <link>https://example.com/news/2</link>
+</item>
+</channel></rss>

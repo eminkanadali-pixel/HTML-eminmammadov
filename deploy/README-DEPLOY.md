@@ -34,19 +34,25 @@ Bu qovluqdaki `index.html` — panelin sayt versiyasıdır (oflayn snapshot reji
 
 Statik saytda server yoxdur, ona görə:
 
-1. Kompüterdə `2-YENILE.bat` işlədin (yeni data gəlir)
-2. `4-SAYT-HAZIRLA.bat` işlədin → `deploy\index.html` yenilənir
-3. Cloudflare/Netlify-da **yeni versiyanı yenidən yükləyin** (drag & drop)
+1. Kompüterdə `2-YENILE.bat` işlədin (yeni data gəlir).
+2. `4-SAYT-HAZIRLA.bat` işlədin → `tools\make_site.py` `deploy\index.html`-i
+   **təmiz ictimai versiya** kimi yaradır (şəxsi state, şəhər və `places` yoxdur).
+3. Cloudflare/Netlify-da **yeni versiyanı yenidən yükləyin** (drag & drop).
 
 > Avtomatik istəyirsinizsə: GitHub Actions (Variant 3) hər gün özü rebuild edir.
+> `make_site.py` həm də `update.ps1` və serverin “🔄 Yenilə” axınına daxildir.
 
 ---
 
 ## 🔒 Təhlükəsizlik
 
-- Sayt **ictimaidir** — şəxsi məlumat (bədcə, statuslar, qeydlər) orada YOXDUR (ayrı `.docx`-dədir).
-- Şifrə ilə qorumaq istəsəniz: **Cloudflare Access** (50 istifadəçiyə kimi pulsuz) və ya Netlify **Password protection** (pulsuz planda yoxdur).
+- Sayt **ictimaidir** — şəxsi məlumat (büdcə, statuslar, qeydlər) orada YOXDUR.
+- `make_site.py` embedded JSON-dan `star`, `is_read`, `status`, `score`, şəhər
+  və `places` kataloqunu çıxarır; `public_excluded_sources` mənbələrini filterləyir.
 - Bot tokeni (`data\telegram.json`) saytda YOXDUR — təhlükəsizdir.
+- İctimai build-dən çıxarılan mənbələr: Google News, Arbeitnow, Remotive,
+  WeWorkRemotely, jobsearch.az (hüquqi şərtlərə görə). Ətraflı:
+  `../SOURCE-COMPLIANCE.md`.
 
 ---
 

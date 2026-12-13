@@ -1,0 +1,9 @@
+{
+  "job-count": 1,
+  "jobs": [
+    {"id": 1, "url": "https://remotive.com/remote-jobs/1",
+     "title": "Backend Developer", "company_name": "RemoteCo",
+     "category": "Software Development", "publication_date": "2026-12-11T00:45:48",
+     "candidate_required_location": "Worldwide", "salary": "$50k", "tags": ["python"]}
+  ]
+}

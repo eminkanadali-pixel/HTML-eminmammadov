@@ -1,0 +1,9 @@
+{
+  "jobs": [
+    {"jobTitle": "DevOps Engineer", "companyName": "Cloud Inc",
+     "jobGeo": "Europe", "url": "https://jobicy.com/jobs/1",
+     "pubDate": "2026-12-11T10:00:00+00:00",
+     "annualSalaryMin": 70000, "annualSalaryMax": 90000,
+     "salaryCurrency": "EUR", "jobIndustry": ["DevOps"]}
+  ]
+}

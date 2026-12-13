@@ -9,10 +9,14 @@
 import json
 import os
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
+
+import make_site
+from common import load_config
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT_DIR, "data")
@@ -148,9 +152,17 @@ def send_document(token, chat_id, path, caption=""):
 
 def main():
     tg = load_json(TG_PATH, {}) or {}
-    token = str(tg.get("token", "") or "").strip()
-    chat_id = str(tg.get("chat_id", "") or "").strip()
+    token = str(os.environ.get("TELEGRAM_TOKEN") or tg.get("token", "") or "").strip()
+    chat_id = str(os.environ.get("TELEGRAM_CHAT_ID") or tg.get("chat_id", "") or "").strip()
     args = [a.lower() for a in sys.argv[1:]]
+
+    if "--dry-run" in args:
+        live = load_json(LIVE_PATH, None)
+        if live is None:
+            print("live.json yoxdur - fetch_all.py isledin")
+            return 1
+        print(build_digest(live))
+        return 0
 
     if not token:
         print("Telegram qurulmayib - mesaj gonderilmedi.")
@@ -182,6 +194,23 @@ def main():
         pth = os.path.join(ROOT_DIR, "Panel.html")
         cap = ("<b>Panel (oflayn versiya)</b>\n"
                "iPhone: fayli endirin -> Fayllar -> fayla toxunun -> Safari ile acin")
+        if "--with-personal" not in args:
+            try:
+                cfg = load_config()
+                with open(pth, encoding="utf-8") as f:
+                    html = f.read()
+                clean = make_site.build_public_html(
+                    html, cfg.get("public_excluded_sources") or [],
+                    "Azərbaycan", use_db_counts=False,
+                    exclude_kinds=cfg.get("public_exclude_kinds") or [])
+                pth = os.path.join(tempfile.gettempdir(), "Panel-public.html")
+                with open(pth, "w", encoding="utf-8") as f:
+                    f.write(clean)
+                cap = ("<b>Panel (ictimai versiya)</b>\n"
+                       "Şəxsi ulduz/oxunmuş/status və şəhər məlumatı çıxarılıb.")
+            except Exception as e:
+                print("Sanitize xetasi:", e)
+                return 1
         res = send_document(token, chat_id, pth, cap)
         if res.get("ok"):
             print("OK -> Panel.html Telegram-a gonderildi")

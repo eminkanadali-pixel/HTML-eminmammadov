@@ -212,6 +212,8 @@ select:focus{border-color:var(--p);box-shadow:0 0 0 3px var(--psoft)}
   border-color:color-mix(in srgb,var(--new) 28%,transparent)}
 .b-score{background:var(--psoft);color:var(--p)}
 .b-cat{background:var(--soft);color:var(--c,var(--p))}
+a.badge{text-decoration:none}
+a.badge:hover{text-decoration:underline}
 .b-price{background:var(--soft);color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:52px 16px;font-size:14px}
 .empty .big{display:block;font-size:34px;opacity:.25;margin-bottom:10px}
@@ -962,7 +964,7 @@ try{var _t=JSON.parse(localStorage.getItem("pk_theme")||"{}");if(_t&&_t.dark===f
 <!-- ============ UTILITY BAR ============ -->
 <div id="topbar"><div class="in">
   <div class="l">
-    <span>📍 <b id="tbCity">Tərtər</b></span><span class="sp">|</span>
+    <span>📍 <b id="tbCity">Azərbaycan</b></span><span class="sp">|</span>
     <span>25+ mənbə</span><span class="sp">|</span><span>hər 2 saatda yenilənir</span>
   </div>
   <div class="r"><span id="tbClock"></span><span class="sp">|</span><span>Ctrl+K menyu</span></div>
@@ -986,7 +988,7 @@ try{var _t=JSON.parse(localStorage.getItem("pk_theme")||"{}");if(_t&&_t.dark===f
 <!-- ============ HERO ============ -->
 <section id="hero"><div class="wrap hero-in">
   <div>
-    <span class="eyebrow" id="heroEyebrow">Tərtər · 25+ mənbə · canlı</span>
+    <span class="eyebrow" id="heroEyebrow">Azərbaycan · 25+ mənbə · canlı</span>
     <h1 class="hero-title">Bütün fürsətlər<br><em>bir paneldə</em></h1>
     <p class="hero-lead">Vakansiyalar, remote işlər, xəbərlər, kurslar və məkanlar —
       25+ mənbədən avtomatik toplanır, hər 2 saatda yenilənir.</p>
@@ -1105,6 +1107,26 @@ function esc(s){
   return (s==null?"":String(s)).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
+}
+function safeUrl(u){
+  u = String(u == null ? "" : u).trim();
+  return /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : "";
+}
+function cssUrl(u){
+  var x = safeUrl(u);
+  return x ? encodeURI(x).replace(/'/g, "%27") : "";
+}
+var SOURCE_HOME = __SOURCE_HOME__;
+function sourceHome(it){
+  if(it && it.source_url){ var su = safeUrl(it.source_url); if(su) return su; }
+  var name = String((it && (it.source || it.company)) || "").replace(/\s*\(AZ\)$/i, "").trim();
+  return SOURCE_HOME[name] || "";
+}
+function sourceLink(it, text, cls){
+  var u = sourceHome(it);
+  var label = esc(text == null ? ((it && it.source) || "") : text);
+  if(!u) return '<span class="' + esc(cls || "") + '">' + label + '</span>';
+  return '<a class="' + esc(cls || "") + '" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + label + ' \u2197</a>';
 }
 function tsOf(it){
   if(it.published_ts) return it.published_ts * 1000;
@@ -1256,9 +1278,9 @@ function starCount(){ var s = local.get("star"); return Object.keys(s).filter(fu
 function paintMeta(){
   var c = state.counts || {}, tot = 0, nw = 0;
   Object.keys(c).forEach(function(k){ tot += (c[k].total || 0); nw += (c[k]["new"] || 0); });
-  var el = document.getElementById("tbCity"); if(el) el.textContent = state.city || "Tərtər";
+  var el = document.getElementById("tbCity"); if(el) el.textContent = state.city || "Azərbaycan";
   el = document.getElementById("heroEyebrow");
-  if(el) el.textContent = (state.city || "Tərtər") + " · 25+ mənbə · " + (state.mode === "server" ? "canlı" : "oflayn");
+  if(el) el.textContent = (state.city || "Azərbaycan") + " · 25+ mənbə · " + (state.mode === "server" ? "canlı" : "oflayn");
   el = document.getElementById("hcTotal"); if(el) el.textContent = tot;
   el = document.getElementById("hcNew"); if(el) el.textContent = nw;
   el = document.getElementById("hcKinds");
@@ -1408,8 +1430,8 @@ function cardHtml(it){
   }
   if(it.kind === "places" && it.salary)
     badges.push('<span class="badge b-price">' + esc(it.salary) + '</span>');
-  if(!nw && it.source)
-    badges.push('<span class="badge b-cat">' + esc(String(it.source).slice(0,18)) + '</span>');
+  if(it.source)
+    badges.push(sourceLink(it, String(it.source).slice(0,18), "badge b-cat"));
   var info = [];
   if(it.company && it.company !== "-") info.push("<b>" + esc(it.company) + "</b>");
   if(it.location) info.push("📍 " + esc(it.location));
@@ -1422,7 +1444,7 @@ function cardHtml(it){
     : "";
   return '<article class="card' + (read ? " read" : "") + '" data-uid="' + esc(it.uid) + '" style="--c:' + m.c + '">'
     + dateBox
-    + '<div class="body"><a class="t" href="' + esc(it.url || "#") + '" target="_blank" rel="noopener" data-link="1">'
+    + '<div class="body"><a class="t" href="' + esc(safeUrl(it.url) || "#") + '" target="_blank" rel="noopener noreferrer" data-link="1">'
     + esc(it.title) + '</a>'
     + (badges.length ? '<div class="meta">' + badges.join(" ") + '</div>' : "")
     + (info.length ? '<div class="meta">' + info.join('<span style="opacity:.35">·</span>') + '</div>' : "")
@@ -1458,15 +1480,16 @@ function renderList(){
 function imgCard(it, cat, color){
   var t = tsOf(it);
   var dt = t ? new Date(t) : null;
-  var thumb = it.image
-    ? '<img src="' + esc(it.image) + '" alt="" loading="lazy">'
+  var iu = safeUrl(it.image);
+  var thumb = iu
+    ? '<img src="' + esc(iu) + '" alt="" loading="lazy">'
     : '<div class="ph">' + kindMeta(it.kind).icon + '</div>';
   return '<article class="rc" style="--c:' + color + '">'
     + '<div class="th">' + thumb
     + (dt ? '<span class="dt">' + dt.getDate() + ' ' + MON[dt.getMonth()] + '</span>' : '')
     + '</div><div class="in"><span class="cat">' + esc(cat) + '</span>'
-    + '<h3><a href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">' + esc(it.title) + '</a></h3>'
-    + '<div class="mt">' + esc(it.source || it.company || '')
+    + '<h3><a href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a></h3>'
+    + '<div class="mt">' + sourceLink(it, it.source || it.company || '')
     + (t ? ' · ' + ago(t) : '') + '</div></div></article>';
 }
 function liRow(it){
@@ -1478,14 +1501,16 @@ function liRow(it){
   var m = [it.company, it.location, (it.score ? 'uyğunluq ' + it.score : '')]
     .filter(function(x){ return x; }).join(' · ');
   return '<div class="li">' + box + '<div class="b">'
-    + '<a href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>'
-    + (m ? '<div class="m">' + esc(m) + '</div>' : '') + '</div></div>';
+    + '<a href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a>'
+    + (m ? '<div class="m">' + esc(m) + '</div>' : '')
+    + (it.source ? '<div class="m">' + sourceLink(it, it.source) + '</div>' : '')
+    + '</div></div>';
 }
 function homeList(arr, n, needImg){
   var out = [];
   arr = arr || [];
   for(var i = 0; i < arr.length && out.length < n; i++){
-    if(needImg && !arr[i].image) continue;
+    if(needImg && !safeUrl(arr[i].image)) continue;
     out.push(arr[i]);
   }
   if(out.length < n){
@@ -1501,8 +1526,8 @@ function paintHero(){
   var pool = (EMBEDDED.news_az || []).concat(EMBEDDED.news_tech || []);
   for(var i = 0; i < pool.length; i++){
     var im = pool[i].image || '';
-    if(im.indexOf('http') === 0){
-      hero.style.backgroundImage = "linear-gradient(100deg,rgba(5,18,13,.92),rgba(5,18,13,.45)), url('" + im + "')";
+    if(safeUrl(im)){
+      hero.style.backgroundImage = "linear-gradient(100deg,rgba(5,18,13,.92),rgba(5,18,13,.45)), url('" + cssUrl(im) + "')";
       hero.classList.add('has-img');
       return;
     }
@@ -1526,13 +1551,13 @@ function renderHome(){
   var html = '';
   if(news.length){
     html += '<section class="sec"><div class="sec-head"><div><h2 class="sec-title">Son xəbərlər</h2>'
-      + '<div class="sec-sub">' + esc(state.city || 'Tərtər') + ' · 8 Azərbaycan mənbəyi</div></div>'
+      + '<div class="sec-sub">' + esc(state.city || 'Azərbaycan') + ' · 8 Azərbaycan mənbəyi</div></div>'
       + '<a class="sec-more" href="#" data-nav="news_az">Hamısı →</a></div><div class="grid3">'
       + news.map(function(it){ return imgCard(it, 'Xəbər', 'var(--c-news)'); }).join('')
       + '</div></section>';
   }
   html += '<section class="sec"><div class="sec-head"><div><h2 class="sec-title">Vakansiyalar</h2>'
-    + '<div class="sec-sub">jobsearch.az · hər gün yenilənir</div></div>'
+    + '<div class="sec-sub">Yerli vakansiyalar · hər gün yenilənir</div></div>'
     + '<a class="sec-more" href="#" data-nav="jobs_az">Hamısı →</a></div>'
     + '<div class="grid2"><div class="panel" style="padding:4px 18px">'
     + (jobs.length ? jobs.map(liRow).join('') : '<div class="row">Elan yoxdur</div>')
@@ -1561,13 +1586,13 @@ function renderHome(){
   }
   if(remote.length){
     html += '<section class="sec"><div class="sec-head"><div><h2 class="sec-title">Remote işlər</h2>'
-      + '<div class="sec-sub">RemoteOK · Arbeitnow · Remotive · Jobicy</div></div>'
+      + '<div class="sec-sub">Remote iş lövhələri</div></div>'
       + '<a class="sec-more" href="#" data-nav="jobs_remote">Hamısı →</a></div><div class="grid3">'
       + remote.map(function(it){
           return '<div class="rc" style="--c:var(--c-remote)"><div class="in">'
             + '<span class="cat">' + esc(it.company || 'Remote') + '</span>'
-            + '<h3><a href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">' + esc(it.title) + '</a></h3>'
-            + '<div class="mt">' + esc(it.location || '') + ' · ' + ago(tsOf(it)) + '</div></div></div>';
+            + '<h3><a href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a></h3>'
+            + '<div class="mt">' + esc(it.location || '') + ' · ' + sourceLink(it, it.source || '') + ' · ' + ago(tsOf(it)) + '</div></div></div>';
         }).join('') + '</div></section>';
   }
   if(learn.length){
@@ -1578,8 +1603,8 @@ function renderHome(){
           var p = String(it.tags || '').split('|');
           return '<div class="rc" style="--c:var(--c-learn)"><div class="in">'
             + '<span class="cat">' + esc(p[1] || 'Kurs') + '</span>'
-            + '<h3><a href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">' + esc(it.title) + '</a></h3>'
-            + '<div class="mt">' + esc(it.company || '') + ' · ' + esc(it.salary || 'Pulsuz') + '</div></div></div>';
+            + '<h3><a href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a></h3>'
+            + '<div class="mt">' + esc(it.company || '') + ' · ' + esc(it.salary || 'Pulsuz') + ' · ' + sourceLink(it, it.source || '') + '</div></div></div>';
         }).join('') + '</div></section>';
   }
   html += '<div class="cta"><div><h3>Bütün fürsətlər bir yerdə</h3>'
@@ -1738,7 +1763,7 @@ async function doRefresh(){
   btn.textContent = "⏳ Yenilənir...";
   toast("Mənbələr yoxlanılır (~13 saniyə)...");
   try{
-    var r = await fetch(API + "/api/update", {method:"POST"});
+    var r = await fetch(API + "/api/update", {method:"POST", headers:{"X-Panel-Action":"update"}});
     var d = await r.json();
     await initData();
     await load();
@@ -1936,7 +1961,7 @@ function buildMasthead(){
     + '<a class="mh-brand" href="#" id="mhBrand">'
     + '<span class="mh-logo">ŞK</span>'
     + '<span><div class="mh-t1">Şəxsi Köməkçi</div>'
-    + '<div class="mh-t2">FÜRSƏT MƏRKƏZİ · TƏRTƏR</div></span></a>'
+    + '<div class="mh-t2">FÜRSƏT MƏRKƏZİ · ' + esc(String(state.city || 'Azərbaycan').toLocaleUpperCase('az')) + '</div></span></a>'
     + '<form class="mh-search" id="mhForm">'
     + '<input id="mhQ" placeholder="Axtar: python, kiber, kurs...">'
     + '<button type="submit">Axtar</button></form>'
@@ -2008,25 +2033,25 @@ function paintHero(){
   if(old) old.style.display = "none";
   var p1 = pickImg(0), p2 = pickImg(1), p3 = pickImg(2);
   var slides = [];
-  slides.push({img: p1 && p1.image, eyebrow: "TƏRTƏR · 25+ MƏNBƏ · CANLI",
+  slides.push({img: safeUrl(p1 && p1.image), eyebrow: String(state.city || "Azərbaycan").toLocaleUpperCase("az") + " · 25+ MƏNBƏ · CANLI",
     title: "Bütün fürsətlər<br><em>bir paneldə</em>",
     lead: "Vakansiyalar, remote işlər, xəbərlər, kurslar və məkanlar — 25+ mənbədən avtomatik toplanır.",
     ctas: [["jobs_az", "Vakansiyalara bax", 1], ["news_az", "Bugünkü xəbərlər", 0]]});
-  if(p2) slides.push({img: p2.image, eyebrow: "SON XƏBƏR", title: esc(p2.title),
+  if(p2) slides.push({img: safeUrl(p2.image), eyebrow: "SON XƏBƏR", title: esc(p2.title),
     lead: esc((p2.source || "") + (p2.published ? " · " + p2.published : "")),
     ctas: [[p2.url, "Xəbəri oxu", 1, 1], ["news_az", "Bütün xəbərlər", 0]]});
-  if(p3) slides.push({img: p3.image, eyebrow: "TEXNOLOGİYA", title: esc(p3.title),
+  if(p3) slides.push({img: safeUrl(p3.image), eyebrow: "TEXNOLOGİYA", title: esc(p3.title),
     lead: esc((p3.source || "") + (p3.published ? " · " + p3.published : "")),
     ctas: [[p3.url, "Oxu", 1, 1], ["news_tech", "Texno bölməsi", 0]]});
   var h = '<div class="slides">';
   slides.forEach(function(s, i){
-    var bg = s.img ? "background-image:linear-gradient(100deg,rgba(8,10,30,.9),rgba(30,27,75,.45)),url('" + s.img + "')" : "";
+    var bg = s.img ? "background-image:linear-gradient(100deg,rgba(8,10,30,.9),rgba(30,27,75,.45)),url('" + cssUrl(s.img) + "')" : "";
     h += '<div class="slide' + (i === 0 ? " on" : "") + '" style="' + bg + '"><div class="ov"></div>'
       + '<div class="cap"><span class="eyebrow">' + s.eyebrow + '</span>'
       + '<h1>' + s.title + '</h1><p>' + s.lead + '</p><div class="row">'
       + s.ctas.map(function(c){
           return c[3]
-            ? '<a class="btn-p" href="' + esc(c[0]) + '" target="_blank" rel="noopener">' + c[1] + '</a>'
+            ? '<a class="btn-p" href="' + esc(safeUrl(c[0]) || "#") + '" target="_blank" rel="noopener noreferrer">' + c[1] + '</a>'
             : '<button class="' + (c[2] ? "btn-p" : "btn-g") + '" data-go="' + c[0] + '">' + c[1] + '</button>';
         }).join("")
       + '</div></div></div>';
@@ -2079,8 +2104,8 @@ function addQuickRow(){
 function evRow(it){
   var t = tsOf(it), dt = t ? new Date(t) : null;
   var d = dt ? '<div class="d"><b>' + dt.getDate() + '</b><span>' + MON[dt.getMonth()] + '</span></div>' : '<div class="d"><b>•</b></div>';
-  return '<div class="ev">' + d + '<div class="b"><a href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">'
-    + esc(it.title) + '</a><div class="m">' + esc(it.source || '') + (t ? ' · ' + ago(t) : '') + '</div></div></div>';
+  return '<div class="ev">' + d + '<div class="b"><a href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">'
+    + esc(it.title) + '</a><div class="m">' + sourceLink(it, it.source || '') + (t ? ' · ' + ago(t) : '') + '</div></div></div>';
 }
 function revealObserve(){
   var io = window.IntersectionObserver ? new IntersectionObserver(function(es){
@@ -2133,7 +2158,7 @@ function wilsonHome(){
     + '<div class="row"><span>Mənbə</span><b>25+</b></div></div></aside></div></section>';
   var imgs = "";
   [i1, i2, i3].forEach(function(it){
-    if(it && it.image) imgs += '<img src="' + esc(it.image) + '" alt="" loading="lazy">';
+    var iu = safeUrl(it && it.image); if(iu) imgs += '<img src="' + esc(iu) + '" alt="" loading="lazy">';
   });
   html += '<section class="sec reveal"><div class="mission"><div>'
     + '<span class="eyebrow">MİSSİYAMIZ</span>'
@@ -2151,14 +2176,14 @@ function wilsonHome(){
     + '<div><div class="n count" data-n="8">0</div><div class="l">yeniləmə / gün</div></div></div>';
   if(jobs.length){
     html += '<section class="sec reveal"><div class="sec-head"><div><h2 class="sec-title">Vakansiyalar</h2>'
-      + '<div class="sec-sub">jobsearch.az · hər gün yenilənir</div></div>'
+      + '<div class="sec-sub">Yerli vakansiyalar · hər gün yenilənir</div></div>'
       + '<a class="sec-more" href="#" data-nav="jobs_az">Hamısı →</a></div><div class="grid3">'
       + jobs.map(function(it){
           var m = kindMeta('jobs_az');
           return '<div class="rc" style="--c:' + m.c + '"><div class="in">'
             + '<span class="cat">' + esc(it.company || 'Vakansiya') + '</span>'
-            + '<h3><a href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">' + esc(it.title) + '</a></h3>'
-            + '<div class="mt">' + esc(it.published || '') + (it.score ? ' · uyğunluq ' + it.score : '') + '</div></div></div>';
+            + '<h3><a href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a></h3>'
+            + '<div class="mt">' + esc(it.published || '') + (it.score ? ' · uyğunluq ' + it.score : '') + ' · ' + sourceLink(it, it.source || '') + '</div></div></div>';
         }).join("") + '</div></section>';
   }
   html += '<div class="ctaband reveal"><h2>Fürsətləri qaçırmayın</h2>'
@@ -2218,8 +2243,8 @@ function buildChrome(){
   var latest = el("section", ""); latest.id = "latest";
   var news = (EMBEDDED.news_az || []).filter(function(x){ return x.image; }).slice(0, 3);
   var cards = news.map(function(it, i){
-    var img = it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy">' : '<div class="ph">📰</div>';
-    return '<a class="ncard" href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">' + img
+    var iu = safeUrl(it.image); var img = iu ? '<img src="' + esc(iu) + '" alt="" loading="lazy">' : '<div class="ph">📰</div>';
+    return '<a class="ncard" href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + img
       + '<div class="cap"><b>' + esc(it.title) + '</b><span class="b">' + (i === 0 ? 'SON XƏBƏR' : 'OXU') + '</span></div></a>';
   }).join("");
   latest.innerHTML = '<div class="lt-in"><div>'
@@ -2241,8 +2266,8 @@ function buildChrome(){
         var t = tsOf(it), d = t ? new Date(t) : null;
         return '<div class="ev"><div class="d"><b>' + (d ? d.getDate() : '•') + '</b><span>'
           + (d ? MON[d.getMonth()] : '') + '</span></div><div class="b">'
-          + '<a href="' + esc(it.url || '#') + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>'
-          + '<div class="m">' + esc(it.source || '') + (t ? ' · ' + ago(t) : '') + '</div></div></div>';
+          + '<a href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a>'
+          + '<div class="m">' + sourceLink(it, it.source || '') + (t ? ' · ' + ago(t) : '') + '</div></div></div>';
       }).join("") + '</div></div>';
   box.appendChild(evs);
 
@@ -2298,9 +2323,9 @@ function buildFooter(){
   };
   f.innerHTML = '<div class="fw"><div class="flogo"><span class="m">ŞK</span>'
     + '<b>Şəxsi Köməkçi</b></div>'
-    + '<div class="info"><div class="ii"><span class="c">' + ic.pin + '</span><div>Tərtər rayonu<br>Azərbaycan</div></div>'
+    + '<div class="info"><div class="ii"><span class="c">' + ic.pin + '</span><div>' + esc(state.city || 'Azərbaycan') + '<br>Azərbaycan</div></div>'
     + '<div class="ii"><span class="c">' + ic.mail + '</span><div>Oflayn rejim<br>abunəlik yoxdur</div></div></div>'
-    + '<div class="soc"><a href="https://t.me/xeberbotu_bot" target="_blank" rel="noopener" title="Telegram">' + ic.tg + '</a>'
+    + '<div class="soc"><a href="https://t.me/xeberbotu_bot" target="_blank" rel="noopener noreferrer" title="Telegram">' + ic.tg + '</a>'
     + '<a href="#" data-nav="dash" title="Xülasə">' + ic.chart + '</a>'
     + '<a href="#" data-nav="applied" title="Müraciətlər">' + ic.clip + '</a></div>'
     + '<div class="lnk"><a href="#" data-nav="jobs_az">Vakansiyalar</a>'
@@ -2334,7 +2359,7 @@ function paintHero(){
   var old = hero.querySelector(".wrap");
   if(old) old.style.display = "none";
   hero.innerHTML = '<div class="slides"><div class="slide on"><div class="ov"></div>'
-    + '<div class="cap"><span class="eyebrow">XOŞ GƏLDİNİZ · TƏRTƏR · 25+ MƏNBƏ</span>'
+    + '<div class="cap"><span class="eyebrow">XOŞ GƏLDİNİZ · ' + esc(String(state.city || 'Azərbaycan').toLocaleUpperCase('az')) + ' · 25+ MƏNBƏ</span>'
     + '<h1>Bütün fürsətlər<br><em>bir paneldə</em></h1>'
     + '<p>Vakansiyalar, xəbərlər, kurslar və məkanlar — 25+ mənbədən toplanır, hər 2 saatda avtomatik təzələnir.</p>'
     + '<div class="row"><button class="btn-p" data-go="jobs_az">💼 Vakansiyalara bax</button>'

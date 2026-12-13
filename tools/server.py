@@ -12,7 +12,11 @@ import socket
 import sys
 import threading
 import subprocess
+import hmac
+import secrets
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.cookies import SimpleCookie
 from urllib.parse import urlparse, parse_qs
 from datetime import datetime
 
@@ -20,11 +24,52 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
 sys.path.insert(0, TOOLS)
 
+from common import SERVER_TOKEN_PATH, parse_int  # noqa: E402
 from db import DB  # noqa: E402
 
 PORT = 8765
 UPDATE_LOCK = threading.Lock()
 STATE = {"running": False, "last_started": "", "last_finished": "", "error": ""}
+AUTH = {"lan": False, "token": ""}
+RATE_LOCK = threading.Lock()
+RATE = {}
+
+
+def load_or_create_token():
+    env = os.environ.get("PANEL_TOKEN", "").strip()
+    if env:
+        return env, "env"
+    try:
+        if os.path.exists(SERVER_TOKEN_PATH):
+            with open(SERVER_TOKEN_PATH, encoding="utf-8") as f:
+                token = f.read().strip()
+            if token:
+                return token, "file"
+    except Exception:
+        pass
+    token = secrets.token_urlsafe(24)
+    os.makedirs(os.path.dirname(SERVER_TOKEN_PATH), exist_ok=True)
+    with open(SERVER_TOKEN_PATH, "w", encoding="utf-8") as f:
+        f.write(token)
+    return token, "generated"
+
+
+def rate_ok(key, limit, window):
+    now = time.time()
+    with RATE_LOCK:
+        q = RATE.setdefault(key, [])
+        q[:] = [t for t in q if now - t < window]
+        if len(q) >= limit:
+            return False
+        q.append(now)
+        return True
+
+
+def origin_ok(headers, host):
+    origin = headers.get("Origin")
+    if not origin:
+        return True
+    return origin in ("http://" + host, "https://" + host)
 
 
 def run_update():
@@ -35,9 +80,13 @@ def run_update():
         STATE["error"] = ""
         out = []
         try:
-            for script in ("fetch_all.py", "make_dashboard.py"):
+            for script in ("fetch_all.py", "make_dashboard.py", "make_site.py"):
+                env = dict(os.environ)
+                env["PYTHONIOENCODING"] = "utf-8"
+                env["PYTHONUTF8"] = "1"
                 p = subprocess.run([sys.executable, os.path.join(TOOLS, script)],
-                                   capture_output=True, text=True, timeout=300)
+                                   capture_output=True, text=True, timeout=300,
+                                   encoding="utf-8", errors="replace", env=env)
                 out.append(p.stdout.strip())
                 if p.returncode != 0:
                     STATE["error"] = (p.stderr or p.stdout)[-400:]
@@ -52,7 +101,7 @@ def run_update():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PanelServer/1.0"
+    server_version = "PanelServer/2.0"
 
     def log_message(self, fmt, *args):
         pass
@@ -63,6 +112,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
         self.end_headers()
         try:
             self.wfile.write(data)
@@ -73,10 +126,60 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj, ensure_ascii=False),
                    "application/json; charset=utf-8")
 
+    def _authorized(self):
+        if not AUTH["lan"]:
+            return True
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+        except Exception:
+            pass
+        val = cookie.get("panel_token").value if "panel_token" in cookie else ""
+        return bool(val) and hmac.compare_digest(str(val), str(AUTH["token"]))
+
+    def _unauthorized(self):
+        qs = parse_qs(urlparse(self.path).query)
+        tok = (qs.get("token") or [""])[0]
+        if AUTH["lan"] and tok and hmac.compare_digest(tok, str(AUTH["token"])):
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.send_header("Set-Cookie",
+                             "panel_token=%s; HttpOnly; SameSite=Lax; Path=/" % AUTH["token"])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if self.path.startswith("/api/"):
+            self._json({"ok": False, "error": "giris tokeni lazimdir"}, 401)
+        else:
+            body = ("<!doctype html><meta charset='utf-8'>"
+                    "<h3>Giris tokeni lazimdir</h3>"
+                    "<p>Server URL-indeki <code>?token=...</code> istifade edin.</p>")
+            self._send(401, body, "text/html; charset=utf-8")
+
+    def _origin_ok(self):
+        return origin_ok(self.headers, self.headers.get("Host", ""))
+
     def do_GET(self):
+        try:
+            self._do_GET()
+        except Exception as e:
+            try:
+                self._json({"ok": False, "error": "server xetasi: %s" % type(e).__name__}, 500)
+            except Exception:
+                pass
+
+    def _do_GET(self):
+        if not self._authorized():
+            self._unauthorized()
+            return
         u = urlparse(self.path)
         path = u.path
         qs = parse_qs(u.query)
+
+        if path.startswith("/api/") and not rate_ok(
+                "get:" + str(self.client_address[0]), 240, 60):
+            self._json({"ok": False, "error": "cox sorgu"}, 429)
+            return
 
         if path in ("/", "/panel", "/panel.html", "/Panel.html"):
             fp = os.path.join(ROOT, "Panel.html")
@@ -111,9 +214,9 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     kind = (qs.get("kind") or ["all"])[0]
                     q = (qs.get("q") or [""])[0]
-                    hours = int((qs.get("hours") or ["0"])[0] or 0)
-                    limit = min(int((qs.get("limit") or ["300"])[0] or 300), 2000)
-                    offset = int((qs.get("offset") or ["0"])[0] or 0)
+                    hours = parse_int((qs.get("hours") or ["0"])[0], 0, 0, 24 * 365)
+                    limit = parse_int((qs.get("limit") or ["300"])[0], 300, 1, 2000)
+                    offset = parse_int((qs.get("offset") or ["0"])[0], 0, 0, 10 ** 9)
                     items = db.query(kind=kind, q=q, hours=hours or None,
                                      only_new=bool(qs.get("new")),
                                      only_star=bool(qs.get("star")),
@@ -130,11 +233,37 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": False, "error": "not found"}, 404)
 
     def do_POST(self):
+        try:
+            self._do_POST()
+        except Exception as e:
+            try:
+                self._json({"ok": False, "error": "server xetasi: %s" % type(e).__name__}, 500)
+            except Exception:
+                pass
+
+    def _do_POST(self):
+        if not self._authorized():
+            self._unauthorized()
+            return
+        if not self._origin_ok():
+            self._json({"ok": False, "error": "origin icaze vermir"}, 403)
+            return
+        ip = str(self.client_address[0])
+        if not rate_ok("post:" + ip, 60, 60):
+            self._json({"ok": False, "error": "cox sorgu"}, 429)
+            return
+
         u = urlparse(self.path)
-        length = int(self.headers.get("Content-Length") or 0)
+        length = parse_int(self.headers.get("Content-Length"), 0, 0, 1024 * 1024)
         raw = self.rfile.read(length) if length else b"{}"
 
         if u.path == "/api/update":
+            if self.headers.get("X-Panel-Action") != "update":
+                self._json({"ok": False, "error": "X-Panel-Action lazimdir"}, 403)
+                return
+            if not rate_ok("update:" + ip, 1, 30):
+                self._json({"ok": False, "error": "yenileme cox tez-tez"}, 429)
+                return
             if STATE["running"]:
                 self._json({"ok": False, "error": "Yeniləmə artıq gedir..."}, 409)
                 return
@@ -142,18 +271,25 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if u.path == "/api/state":
+            if "application/json" not in (self.headers.get("Content-Type") or ""):
+                self._json({"ok": False, "error": "application/json lazimdir"}, 415)
+                return
             try:
                 data = json.loads(raw.decode("utf-8"))
             except Exception:
                 self._json({"ok": False, "error": "bad json"}, 400)
                 return
-            uid, field = data.get("uid"), data.get("field")
+            uid = str(data.get("uid") or "")[:64]
+            field = data.get("field")
+            value = str(data.get("value") or "1")[:100]
             if not uid or field not in ("star", "read", "status"):
                 self._json({"ok": False, "error": "uid/field lazimdir"}, 400)
                 return
             db = DB().init()
-            db.set_state(uid, field, data.get("value", "1"))
-            db.close()
+            try:
+                db.set_state(uid, field, value)
+            finally:
+                db.close()
             self._json({"ok": True})
             return
 
@@ -175,13 +311,19 @@ def lan_ip():
 
 def main():
     use_lan = "--lan" in sys.argv
+    AUTH["lan"] = use_lan
+    token_src = ""
+    if use_lan:
+        AUTH["token"], token_src = load_or_create_token()
+    port = parse_int(os.environ.get("PANEL_PORT"), PORT, 1, 65535)
     host = "0.0.0.0" if use_lan else "127.0.0.1"
-    srv = ThreadingHTTPServer((host, PORT), Handler)
+    srv = ThreadingHTTPServer((host, port), Handler)
     print("=" * 58)
     print(" PANEL SERVER isleyir")
-    print("   Komputerden : http://127.0.0.1:%d" % PORT)
+    print("   Komputerden : http://127.0.0.1:%d" % port)
     if use_lan:
-        print("   Telefondan  : http://%s:%d   (eyni Wi-Fi)" % (lan_ip(), PORT))
+        print("   Telefondan  : http://%s:%d/?token=%s" % (lan_ip(), port, AUTH["token"]))
+        print("   Token menbeyi: %s" % token_src)
     print("   Dayandirmaq : Ctrl+C")
     print("=" * 58)
     try:

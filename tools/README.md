@@ -1,7 +1,25 @@
-# Şəxsi Köməkçi Paneli — texniki sənəd (v2.0)
+# Şəxsi Köməkçi Paneli — texniki sənəd (v2.1)
 
 > ⚠️ **Əsas istifadəçi təlimatı:** qovluğun kökündəki **`OXU-MENI.md`** faylına baxın.
 > Bu fayl yalnız texniki detallar üçündür.
+
+## 🆕 v2.1 — Stage 0/1 (təhlükəsizlik və uyğunluq)
+
+```powershell
+python -m unittest discover -s tests -v   # 30 test
+python tools\make_site.py                  # təmiz deploy/index.html
+python tools\notify_telegram.py --dry-run  # göndərmədən yoxla
+```
+
+- `tools/common.py` — təkrar funksiyalar (clean/http/date/dedupe/config/state).
+- `tools/make_site.py` — şəxsi state-i çıxaran ictimai build.
+- `tools/fetch_live.py` — **deprecated**; `_legacy/`-dəki köhnə pipeline arxivdir.
+- Google News default **deaktiv** (`enable_google_news=false`).
+- Remotive 6 saat interval; `jobsearch.az` robots yoxlaması.
+- LAN server tokeni: `PANEL_TOKEN` env və ya `data\server_token.txt`.
+- Ətraflı: `../SOURCE-COMPLIANCE.md`, `../docs/STAGE-0-1-REPORT.md`.
+
+---
 
 ## Arxitektura (qısa)
 
@@ -98,7 +116,7 @@ qurulub: canlı data internetdən çəkilir → Word faylı hər dəfə yenidən
 ## Necə işləyir
 
 ```
-tools/fetch_live.py   →  data/live.json   (internetden canli data)
+tools/fetch_all.py   →  data/live.json   (internetden canli data)
         ↓
 tools/make_panel_docx.py  →  Sexsi-Komekci-Paneli.docx  (bolme 5 = canli data)
 ```
@@ -113,7 +131,7 @@ Bu komanda ikisini ardıcıl işə salır və nəticəni `data/update.log` fayl�
 
 ## 🤖 Telegram bildirişi — ən asan yol
 
-**İş masasında `Telegram-Qurasdir.bat` faylına iki dəfə klikləyin** — sehrbaz hər şeyi özü edir:
+**İş masasında `3-TELEGRAM-QURASDIR.bat` faylına iki dəfə klikləyin** — sehrbaz hər şeyi özü edir:
 
 1. Tokeni yapışdırıb Enter basırsınız
 2. Bot yoxlanılır, sizin **bot linkiniz** ekranda göstərilir
@@ -136,7 +154,7 @@ remote işlər, xəbərlər — hamısı kliklənə bilən linklərlə.
 ## 🖥 Panel.html — gündəlik istifadə
 
 ```
-İş masası → "Paneli-Ac.bat"  (və ya birbaşa Panel.html)
+İş masası → "1-BASLA-PANEL.bat"  (və ya birbaşa Panel.html)
 ```
 
 - **Axtarış**: `python`, `kofe`, `süni intellekt`... (canlı süzgəc)
@@ -228,7 +246,7 @@ data/live.json              # son cekilen canli data
 data/telegram.json          # bot token + chat_id (sizin doldurdugunuz)
 data/history.jsonl          # gunluk statistika
 data/update.log             # her yenilenmenin jurnalı
-tools/fetch_live.py         # canli data ceken skript
+tools/fetch_all.py            # canli data ceken skript
 tools/make_panel_docx.py    # Word faylini yaradan skript
 tools/update.ps1            # bir klikle yenileme
 tools/setup_task.ps1        # Task Scheduler qurgusu

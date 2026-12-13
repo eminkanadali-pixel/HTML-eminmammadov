@@ -1,0 +1,11 @@
+{
+  "data": [
+    {"slug": "j1", "company_name": "Berlin GmbH", "title": "Frontend Engineer",
+     "remote": true, "url": "https://www.arbeitnow.com/jobs/j1",
+     "tags": ["Frontend"], "location": "Berlin", "created_at": 1796923854},
+    {"slug": "j2", "company_name": "Munich AG", "title": "Data Analyst",
+     "remote": false, "url": "https://www.arbeitnow.com/jobs/j2",
+     "tags": ["Data"], "location": "Munich", "created_at": 1796923855}
+  ],
+  "links": {"next": null}
+}

@@ -1,16 +1,18 @@
 # -*- coding: utf-8 -*-
-#"""panel_template.html + dizayn qati + live.json -> Panel.html"""
+"""panel_template.html + data/live.json -> Panel.html"""
 import json
 import os
+import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOLS = os.path.join(ROOT, "tools")
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, TOOLS)
+
+from common import SOURCE_HOME  # noqa: E402
+
+ROOT = os.path.dirname(TOOLS)
 TEMPLATE = os.path.join(TOOLS, "panel_template.html")
 LIVE = os.path.join(ROOT, "data", "live.json")
 OUT = os.path.join(ROOT, "Panel.html")
-
-CSS_FILES = []
-JS_FILES = []
 
 
 def read(path):
@@ -18,21 +20,17 @@ def read(path):
         return f.read()
 
 
-def collect(names):
-    parts = []
-    for n in names:
-        p = os.path.join(TOOLS, n)
-        if os.path.exists(p):
-            parts.append("/* --- %s --- */\n" % n + read(p))
-    return "\n".join(parts)
+def js_json(obj):
+    """JSON-u inline <script> üçün təhlükəsiz edir."""
+    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
 
 
 def main():
     if not os.path.exists(TEMPLATE):
         print("XETA: tools/panel_template.html tapilmadi")
         return 1
-    html = read(TEMPLATE)
 
+    html = read(TEMPLATE)
     live = {}
     if os.path.exists(LIVE):
         try:
@@ -40,27 +38,18 @@ def main():
         except Exception as e:
             print("live.json oxunmadi:", e)
 
-    payload = json.dumps(live, ensure_ascii=False).replace("</", "<\\/")
-    out = html.replace("__SNAPSHOT__", payload)
-
-    css = collect(CSS_FILES)
-    if css:
-        out = out.replace("</head>", "<style>\n" + css + "\n</style>\n</head>", 1)
-
-    js = collect(JS_FILES)
-    if js:
-        out = out.replace("</body>", "<script>\n" + js + "\n</script>\n</body>", 1)
+    out = html.replace("__SNAPSHOT__", js_json(live), 1)
+    out = out.replace("__SOURCE_HOME__", js_json(SOURCE_HOME), 1)
 
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(out)
 
-    counts = live.get("counts", {}) or {}
+    counts = (live.get("counts") or {}) if isinstance(live, dict) else {}
     total = sum((v or {}).get("total", 0) for v in counts.values())
     print("OK ->", OUT)
     print("  bazada elan :", total)
-    print("  css qati    :", len(css), "simvol")
-    print("  js qati     :", len(js), "simvol")
-    print("  olcu        : %.1f KB" % (len(out) / 1024))
+    print("  menbe sayi  :", len(SOURCE_HOME))
+    print("  olcu        : %.1f KB" % (len(out.encode("utf-8")) / 1024))
     return 0
 
 

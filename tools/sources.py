@@ -6,16 +6,11 @@ kind: news_az | news_tech | jobs_az | jobs_remote | learning
 import json
 import re
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 
-from db import make_uid
-
-UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-      "Accept-Language": "az,en;q=0.8"}
+from common import (clean, dedupe, freshen, home_for, http_get, is_due,
+                    load_config, make_uid, mark_fetched, parse_date,
+                    robots_allowed)
 
 TECH_KW = ["texnologiya", "texnoloji", "süni intellekt", "süni zəka", "rəqəmsal",
            "rəqəmsallaşma", "internet", "onlayn", "kiber", "kiberhücum", "proqram",
@@ -32,17 +27,6 @@ MOBIL = ("mobil telefon", "mobil tətbiq", "mobil rabitə", "mobil operator",
 AZ_ALPHABET = "a-zəğıöşüç"
 
 
-def clean(text):
-    if not text:
-        return ""
-    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(text))
-    text = re.sub(r"<[^>]+>", " ", text)
-    for a, b in (("&nbsp;", " "), ("&amp;", "&"), ("&quot;", '"'),
-                 ("&#39;", "'"), ("&lt;", "<"), ("&gt;", ">")):
-        text = text.replace(a, b)
-    return re.sub(r"\s+", " ", text).strip()
-
-
 def is_tech(*parts):
     blob = (" " + " ".join(str(p or "") for p in parts) + " ").lower()
     if any(m in blob for m in MOBIL):
@@ -55,39 +39,6 @@ def is_tech(*parts):
                        blob):
             return True
     return False
-
-
-def http_get(url, timeout=25):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
-
-
-def parse_date(value):
-    """Muxtelif tarix formatlari -> (metn, epoch)."""
-    v = (value or "").strip()
-    if not v:
-        return "", 0
-    try:
-        dt = parsedate_to_datetime(v)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone().strftime("%Y-%m-%d %H:%M"), int(dt.timestamp())
-    except Exception:
-        pass
-    try:
-        dt = datetime.fromisoformat(v.replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone().strftime("%Y-%m-%d %H:%M"), int(dt.timestamp())
-    except Exception:
-        pass
-    if v.isdigit():
-        ts = int(v)
-        if ts > 10 ** 12:
-            ts //= 1000
-        return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M"), ts
-    return v[:19], 0
 
 
 def _local(el):
@@ -119,6 +70,7 @@ def _mk(kind, source, title, url, published="", **extra):
         "salary": clean(extra.get("salary")),
         "tags": clean(extra.get("tags")),
         "image": (extra.get("image") or "").strip(),
+        "source_url": (extra.get("source_url") or home_for(source)).strip(),
         "uid": make_uid(kind, url or title),
     }
 
@@ -261,7 +213,7 @@ def parse_jobsearch(body, kind, source):
     out = []
     block_re = re.compile(
         r'<a href="(/vacancies/[^"#]+)"\s+class="list__item__text d-block"[^>]*>'
-        r'(.*?)</a>(.{0,900})', re.S)
+        r'(.*?)</a>(.{0,900}?)', re.S)
     for href, inner, tail in block_re.findall(body):
         m = re.search(r"<h3[^>]*>(.*?)</h3>", inner, re.S)
         title = clean(m.group(1)) if m else clean(inner)
@@ -331,28 +283,6 @@ REMOTE_JOBS = [
 
 LEARNING_QUERIES = ["təlim", "kurs", "ixtisasartırma"]
 
-GNEWS_PARSER = {"type": "gnews_az"}
-
-
-def dedupe(items):
-    seen, out = set(), []
-    for it in items:
-        key = (it.get("url") or it.get("title") or "").lower()
-        if not key or key in seen:
-            continue
-        seen.add(key)
-        out.append(it)
-    return out
-
-
-def freshen(items, max_hours, cap=None):
-    """Yalniz son max_hours saat icindeki elanlar (tarixsizler qalir)."""
-    now = datetime.now().timestamp()
-    out = [it for it in items
-           if not it.get("published_ts") or (now - it["published_ts"]) <= max_hours * 3600]
-    out.sort(key=lambda x: x.get("published_ts") or 0, reverse=True)
-    return out[:cap] if cap else out
-
 
 def _gnews_url(query, window="7d"):
     return ("https://news.google.com/rss/search?q="
@@ -361,9 +291,11 @@ def _gnews_url(query, window="7d"):
 
 
 
-def fetch_all_sources(timeout=25, log=print):
+def fetch_all_sources(timeout=25, log=print, cfg=None):
     """Butun menbeleri PARALEL cekir. Qaytarir: (items, errors)."""
     import concurrent.futures as cf
+
+    cfg = cfg or load_config()
 
     def rss_src(src, kind, maxh):
         body = http_get(src["url"], timeout)
@@ -378,41 +310,61 @@ def fetch_all_sources(timeout=25, log=print):
 
     def remote(src):
         typ = src.get("type", "rss")
+        if typ == "remotive" and not is_due(src["name"],
+                                            cfg.get("remotive_min_hours", 6)):
+            log("  Remotive       : interval gozlenilir (API limiti)")
+            return []
         if typ == "arbeitnow":
             out = []
             for p in range(1, int(src.get("pages", 1)) + 1):
                 out.extend(parse_arbeitnow(http_get(src["url"] % p, timeout),
                                            "jobs_remote", src["name"])[:src["max"] // 3])
+            mark_fetched(src["name"])
             return out
         parser = {"remoteok": parse_remoteok, "remotive": parse_remotive,
                   "jobicy": parse_jobicy}.get(typ, parse_rss)
         body = http_get(src["url"], timeout)
-        return freshen(parser(body, "jobs_remote", src["name"]), 720, src["max"])
+        out = freshen(parser(body, "jobs_remote", src["name"]), 720, src["max"])
+        mark_fetched(src["name"])
+        return out
 
     def jobsearch(page):
         url = "https://www.jobsearch.az/vacancies" + ("?page=%d" % page if page > 1 else "")
         return parse_jobsearch(http_get(url, timeout), "jobs_az", "jobsearch.az")
 
     plan = []
+    errors = []
     for s in AZ_NEWS:
         plan.append(("az", s["name"], lambda s=s: rss_src(s, "news_az", 168)))
-    for q in ("texnologiya", "süni intellekt", "rəqəmsal", "startap", "mobil tətbiq"):
-        plan.append(("az", "GN:" + q, lambda q=q: gnews(q, "7d", "news_az", 168, 20)))
+
+    if cfg.get("enable_google_news", False):
+        for q in (cfg.get("news_queries_az") or [])[:5]:
+            plan.append(("az", "GN:" + q, lambda q=q: gnews(q, "7d", "news_az", 168, 20)))
+    else:
+        log("  Google News    : deaktiv (huquqi sertler: yalniz sexsi feed)")
+
     for s in TECH_NEWS:
         plan.append(("tech", s["name"], lambda s=s: rss_src(s, "news_tech", 336)))
     plan.append(("tech", "HN", lambda: hn(
         "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40", "Hacker News")))
     plan.append(("tech", "HNNew", lambda: hn(
         "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=30", "HN New")))
-    for p in (1, 2, 3):
-        plan.append(("jobs_az", "jobsearch s%d" % p, lambda p=p: jobsearch(p)))
+
+    if robots_allowed("https://www.jobsearch.az/vacancies", timeout=min(timeout, 15)):
+        for p in (1, 2, 3):
+            plan.append(("jobs_az", "jobsearch s%d" % p, lambda p=p: jobsearch(p)))
+    else:
+        errors.append("jobsearch.az: robots.txt icaze vermir ve ya yoxlanmadi")
+
     for s in REMOTE_JOBS:
         plan.append(("jobs", s["name"], lambda s=s: remote(s)))
-    for q in LEARNING_QUERIES:
-        plan.append(("learn", "Kurs:" + q, lambda q=q: gnews(q, "14d", "learning", 720, 20)))
+
+    if cfg.get("enable_google_news", False):
+        for q in LEARNING_QUERIES:
+            plan.append(("learn", "Kurs:" + q, lambda q=q: gnews(q, "14d", "learning", 720, 20)))
 
     buckets = {"az": [], "tech": [], "jobs_az": [], "jobs": [], "learn": []}
-    errors = []
+
     with cf.ThreadPoolExecutor(max_workers=10) as ex:
         futs = {}
         for bucket, label, fn in plan:
@@ -492,6 +444,7 @@ def load_catalogs():
                 "source": clean(row.get("source", "")),
                 "title": clean(row.get("title") or name),
                 "url": (row.get("url") or "").strip(),
+                "source_url": (row.get("url") or "").strip(),
                 "published": "",
                 "published_ts": 0,
                 "company": clean(row.get("company") or name),

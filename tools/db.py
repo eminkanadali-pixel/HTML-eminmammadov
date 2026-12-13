@@ -6,10 +6,14 @@ Butun elanlar/xeberler burada saxlanilir: arxiv, oxunmus/ulduz veziyyeti, statis
     from db import DB
     db = DB(); db.init(); db.upsert_many(items)
 """
-import hashlib
 import os
 import sqlite3
+import sys
 from datetime import datetime, timedelta
+
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, TOOLS)
+from common import make_uid, now_iso  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(ROOT, "data", "panel.db")
@@ -30,6 +34,7 @@ CREATE TABLE IF NOT EXISTS items (
     first_seen   TEXT,
     last_seen    TEXT,
     image        TEXT DEFAULT '',
+    source_url   TEXT DEFAULT '',
     score        INTEGER DEFAULT 0,
     is_new       INTEGER DEFAULT 1
 );
@@ -55,15 +60,6 @@ CREATE TABLE IF NOT EXISTS runs (
 """
 
 
-def make_uid(kind, url):
-    raw = "%s|%s" % (kind, (url or "").strip().lower())
-    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-
-
-def now_iso():
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
-
-
 class DB:
     def __init__(self, path=DB_PATH):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -76,6 +72,8 @@ class DB:
         cols = [r[1] for r in self.conn.execute("PRAGMA table_info(items)").fetchall()]
         if "image" not in cols:
             self.conn.execute("ALTER TABLE items ADD COLUMN image TEXT DEFAULT ''")
+        if "source_url" not in cols:
+            self.conn.execute("ALTER TABLE items ADD COLUMN source_url TEXT DEFAULT ''")
         self.conn.commit()
         return self
 
@@ -84,8 +82,11 @@ class DB:
         """Yeni elanlari elave edir. Qaytarir: (elave_edildi, yenilendi)."""
         added = updated = 0
         now = now_iso()
-        # yeni partiya baslayir - kohne "YENI" nisanlari sifirlanir
-        self.conn.execute("UPDATE items SET is_new=0")
+        # yalnız bu çekilişdə iştirak edən kind-lər üçün "YENI" nişanını sıfırla
+        kinds = sorted({str(it.get("kind", "")) for it in items if it.get("kind")})
+        if kinds:
+            marks = ",".join("?" * len(kinds))
+            self.conn.execute("UPDATE items SET is_new=0 WHERE kind IN (%s)" % marks, kinds)
         for it in items:
             uid = it.get("uid") or make_uid(it.get("kind", ""), it.get("url"))
             row = self.conn.execute("SELECT uid FROM items WHERE uid=?", (uid,)).fetchone()
@@ -93,20 +94,22 @@ class DB:
                 self.conn.execute(
                     "UPDATE items SET last_seen=?, score=?, salary=COALESCE(NULLIF(?,''),salary),"
                     " location=COALESCE(NULLIF(?,''),location), tags=COALESCE(NULLIF(?,''),tags),"
-                    " image=COALESCE(NULLIF(?,''),image) WHERE uid=?",
+                    " image=COALESCE(NULLIF(?,''),image), source_url=COALESCE(NULLIF(?,''),source_url)"
+                    " WHERE uid=?",
                     (now, it.get("score", 0), it.get("salary", ""), it.get("location", ""),
-                     it.get("tags", ""), (it.get("image") or ""), uid))
+                     it.get("tags", ""), (it.get("image") or ""),
+                     (it.get("source_url") or ""), uid))
                 updated += 1
             else:
                 self.conn.execute(
                     "INSERT INTO items (uid,kind,title,url,source,company,location,salary,tags,"
-                    "published,published_ts,first_seen,last_seen,score,image)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "published,published_ts,first_seen,last_seen,score,image,source_url)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (uid, it.get("kind", ""), it.get("title", ""), it.get("url", ""),
                      it.get("source", ""), it.get("company", ""), it.get("location", ""),
                      it.get("salary", ""), it.get("tags", ""), it.get("published", ""),
                      int(it.get("published_ts") or 0), now, now, int(it.get("score") or 0),
-                     (it.get("image") or "")))
+                     (it.get("image") or ""), (it.get("source_url") or "")))
                 added += 1
         self.conn.commit()
         return added, updated
@@ -125,12 +128,12 @@ class DB:
         self.conn.commit()
 
     def prune(self, days=60):
-        """Kohne elanlari sil (ulduzlananlar qalir)."""
-        limit_ts = int((datetime.now() - timedelta(days=days)).timestamp())
+        """Uzun müddət görülməyən elanları sil (ulduzlananlar qalır)."""
+        cutoff = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
         cur = self.conn.execute(
-            "DELETE FROM items WHERE published_ts > 0 AND published_ts < ?"
+            "DELETE FROM items WHERE COALESCE(NULLIF(last_seen,''), first_seen) < ?"
             " AND uid NOT IN (SELECT uid FROM state WHERE field='star' AND value='1')",
-            (limit_ts,))
+            (cutoff,))
         self.conn.commit()
         return cur.rowcount
 
@@ -169,10 +172,15 @@ class DB:
         args.extend([int(limit), int(offset)])
         return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
 
-    def counts(self):
+    def counts(self, exclude_sources=None):
         out = {}
-        for r in self.conn.execute(
-                "SELECT kind, COUNT(*) c, SUM(is_new) nw FROM items GROUP BY kind"):
+        sql = "SELECT kind, COUNT(*) c, SUM(is_new) nw FROM items"
+        args = []
+        excluded = [s for s in (exclude_sources or []) if s]
+        if excluded:
+            sql += " WHERE source NOT IN (%s)" % ",".join("?" * len(excluded))
+            args = excluded
+        for r in self.conn.execute(sql + " GROUP BY kind", args):
             out[r["kind"]] = {"total": r["c"], "new": r["nw"] or 0}
         return out
 

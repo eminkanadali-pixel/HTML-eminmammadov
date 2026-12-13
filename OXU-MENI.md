@@ -1,8 +1,30 @@
-# 📁 ŞƏXSİ KÖMƏKÇİ PANELİ — TAM TƏLİMAT (v2.0)
+# 📁 ŞƏXSİ KÖMƏKÇİ PANELİ — TAM TƏLİMAT (v2.1)
 
 > **Arxitektura:** SQLite bazası + lokal server + JSON API + avtomatik yeniləmə
 > **Mənbələr:** 25+ sayt · **Həcm:** 650+ elan · **Yenilənmə:** hər 2 saatda (08:00–22:00)
 > **Qiymət:** 0 ₼ (domen, hostinq, abunəlik yoxdur)
+
+---
+
+## 🆕 v2.1 — Stage 0/1 (təhlükəsizlik, məxfilik, hüquqi uyğunluq)
+
+- **Git + backup:** repo `main` budağında; tam yedək `YEDEKLER\Sexsi-Komekci-FULL-*.zip`.
+  `git log --oneline` ilə tarixçəyə baxın.
+- **Testlər:** `run-tests.bat` və ya `python -m unittest discover -s tests -v`
+  (30 test: parserlər, DB, public sanitizer, server təhlükəsizliyi).
+- **Google News deaktivdir:** `data/config.json` → `"enable_google_news": false`.
+  Səbəb: Google News RSS yalnız şəxsi, qeyri-kommersiya feed reader üçündür.
+- **Remotive limiti:** `"remotive_min_hours": 6` (gündə ≤4 sorğu).
+- **Mənbə linkləri:** hər kartda kliklənən “Mənbə: X ↗” linki; `source_url` sahəsi.
+- **İctimai build təmizdir:** `4-SAYT-HAZIRLA.bat` → `tools\make_site.py`.
+  `deploy\index.html`-dən şəxsi `star/is_read/status`, şəhər və `places` çıxarılır;
+  `public_excluded_sources` siyahısındakı mənbələr göstərilmir.
+- **LAN token:** `5-SERVER-TELEFON.bat` ilə server `?token=...` tələb edir.
+  Token `data\server_token.txt`-də (git-ə düşmür) və ya `PANEL_TOKEN` env-də.
+- **`fetch_live.py` köhnəldi:** köhnə pipeline `tools\_legacy\`-dədir; əmr
+  `fetch_all.py`-yə yönləndirilir.
+- **Sənədlər:** `SOURCE-COMPLIANCE.md`, `docs\STAGE-0-1-REPORT.md`,
+  `docs\PUBLIC-PLATFORM-ARCHITECTURE.md`.
 
 ---
 
@@ -20,17 +42,20 @@
 
 ---
 
-## 🖥 Panelin bölmələri (8 tab)
+## 🖥 Panelin bölmələri (11 tab)
 
 | Tab | Nə var | Say |
 |---|---|---|
+| **🏠 Ana Səhifə** | Hero, son xəbərlər, vakansiyalar, kurslar, statistika | — |
+| **🗂 Bütün elanlar** | Bütün kateqoriyalar üzrə vahid siyahı | — |
 | **📊 Xülasə** | Statistika kartları, 14 günlük qrafik, diqqətəlayiq elanlar, son yenilənmələr | — |
-| **💼 İş · AZ** | jobsearch.az — 3 səhifə | ~30 |
-| **🌍 Remote iş** | RemoteOK, Arbeitnow, Remotive, Jobicy, WeWorkRemotely | ~200 |
-| **📰 Xəbər · AZ** | 8 AZ saytı (Report, APA, Lent, Media, Qafqazinfo, Sherg, Modern, Trend) | ~270 |
-| **💻 Texno** | TechCrunch, Ars Technica, Verge, MIT, Engadget, Lobsters, HackerNoon, freeCodeCamp, HN + AZ texno | ~160 |
-| **🎓 Öyrənmə** | 19 pulsuz sertifikatlı kurs (freeCodeCamp, Microsoft, Cisco, Technest, KOBİA...) | 19 |
+| **💼 İş · AZ** | jobsearch.az — 3 səhifə | ~43 |
+| **🌍 Remote iş** | RemoteOK, Arbeitnow, Remotive, Jobicy, WeWorkRemotely | ~426 |
+| **📰 Xəbər · AZ** | 8 AZ saytı (Report, APA, Lent, Media, Qafqazinfo, Sherg, Modern, Trend) | ~540 |
+| **💻 Texno** | TechCrunch, Ars Technica, Verge, MIT, Engadget, Lobsters, HackerNoon, freeCodeCamp, HN + AZ texno | ~460 |
+| **🎓 Öyrənmə** | 18 pulsuz sertifikatlı kurs (freeCodeCamp, Microsoft, Cisco, Technest, KOBİA...) | 18 |
 | **📍 Məkanlar** | 12 yer (Tərtər, Bakı, regionlar) + Google Maps linki + qiymət | 12 |
+| **📋 Müraciət** | CV göndərdim / cavab / müsahibə / imtina statusları | — |
 | **⭐ Saxlanılan** | Ulduzla işarələdikləriniz | — |
 
 ### Panel funksiyaları
@@ -56,6 +81,8 @@ tools/fetch_all.py  →  25+ mənbə  →  data/panel.db (SQLite)
         ↓
 tools/make_dashboard.py  →  Panel.html (oflayn snapshot da içində)
         ↓
+tools/make_site.py  →  deploy/index.html (təmiz ictimai versiya)
+        ↓
 tools/make_panel_docx.py  →  Word sənədi (A–F bölmələri)
         ↓
 tools/notify_telegram.py  →  telefona xülasə (yalnız yeni olanda)
@@ -70,27 +97,32 @@ tools/notify_telegram.py  →  telefona xülasə (yalnız yeni olanda)
 | `GET /api/counts` | Bölmə üzrə saylar |
 | `GET /api/stats` | 14 günlük statistika + son yenilənmələr |
 | `POST /api/state` | Ulduz/oxunmuş vəziyyəti (bazada saxlanılır) |
-| `POST /api/update` | Dərhal yeniləmə (🔄 düyməsi) |
-| `GET /api/health` | Serverin vəziyyəti |
+| `POST /api/update` | Dərhal yeniləmə (🔄 düyməsi) — `X-Panel-Action: update` tələb olunur |
+| `GET /api/health` | Serverin vəziyyəti (LAN-da token tələb edir) |
 
-**Avtomatik başlanğıc:** `Panel-Server.vbs` — Windows açılanda server özü işə düşür (görünməz).
-Yoxlamaq: brauzerdə `http://127.0.0.1:8765` açılır.
+**Avtomatik başlanğıc:** `1-BASLA-PANEL.bat` serveri başladır və paneli açır.
+İstəsəniz `Win+R` → `shell:startup` qovluğuna `1-BASLA-PANEL.bat`-ın qısayolunu qoyun.
+Qeyd: köhnə sənədlərdə adı çəkilən `Panel-Server.vbs` faylı bu layihədə **yoxdur**.
 
 ---
 
 ## 📱 Telefondan istifadə
 
-1. `5-SERVER-TELEFON.bat` işə salın — pəncərədə LAN ünvanı göstərilir (məs. `http://192.168.1.5:8765`)
+1. `5-SERVER-TELEFON.bat` işə salın — pəncərədə tokenli LAN ünvanı göstərilir
+   (məs. `http://192.168.1.5:8765/?token=...`)
 2. Telefon **eyni Wi-Fi**-da olsun
-3. Həmin ünvanı telefonda açın
+3. Həmin **tokenli** ünvanı telefonda açın; brauzer cookie yazacaq
+4. Token `data\server_token.txt`-də saxlanılır; `PANEL_TOKEN` env ilə də verilə bilər
 
-> ⚠️ Yalnız ev şəbəkəsində işləyir, internetə açıq deyil — təhlükəsizdir.
+> ⚠️ Yalnız ev şəbəkəsində işləyir, internetə açıq deyil. Token olmadan
+> `http://IP:8765` cavabı **401** olacaq.
 
 ---
 
 ## 🤖 Telegram
 
-- Token/`chat_id`: `data/telegram.json` (artıq qurulub ✅)
+- Token/`chat_id`: `data/telegram.json` (artıq qurulub ✅) və ya
+  `TELEGRAM_TOKEN` / `TELEGRAM_CHAT_ID` env dəyişənləri (env prioritetdir)
 - Yalnız **yeni elan** olanda mesaj göndərir (spam yoxdur)
 - Test: `python tools\notify_telegram.py --test`
 - Məcburi göndərmə: `--force`
@@ -107,6 +139,10 @@ Yoxlamaq: brauzerdə `http://127.0.0.1:8765` açılır.
 | `city` | Panel başlığında görünür (hazırda **Tərtər**) |
 | `job_keywords` | **Ən vacib** — uyğunluq balı və sıralama buna görə |
 | `timeout` | Hər mənbə üçün gözləmə (san) |
+| `enable_google_news` | `false` — Google News RSS hüquqi səbəblə deaktiv |
+| `remotive_min_hours` | Remotive üçün minimum interval (default 6 saat) |
+| `public_excluded_sources` | İctimai build-dən çıxarılan mənbələr |
+| `public_exclude_kinds` | İctimai build-dən çıxarılan kateqoriyalar (default `places`) |
 
 **Kataloqlar** (əl ilə redaktə olunur):
 - `data/learning.json` — kurslar (ad, link, sertifikat, səviyyə, qiymət)
@@ -124,8 +160,11 @@ Yoxlamaq: brauzerdə `http://127.0.0.1:8765` açılır.
 | Baza böyüyüb | 45 gündən köhnə elanlar avtomatik silinir (ulduzlananlar qalır) |
 | Xəbər gəlmir | `data\update.log` və paneldəki sarı xəbərdarlığa baxın |
 | Word faylı yenilənmir | Word-də açıqdırsa bağlayın |
-| Server özü başlamır | `Win+R` → `shell:startup` → `Panel-Server.vbs` olmalıdır |
+| Server özü başlamır | `Win+R` → `shell:startup` → `1-BASLA-PANEL.bat` qısayolu olmalıdır |
 | Port 8765 məşğuldur | `netstat -ano | findstr 8765` → prosesi dayandırın |
+| Google News görünmür | Hüquqi səbəblə deaktivdir (`enable_google_news=false`) |
+| Telefonda 401 | URL-də `?token=...` olmalıdır; token `data\server_token.txt`-dədir |
+| Testlər | `run-tests.bat` (30 test) |
 
 ---
 
@@ -135,6 +174,7 @@ Yoxlamaq: brauzerdə `http://127.0.0.1:8765` açılır.
 Sexsi-Komekci\
 ├─ 1-BASLA-PANEL.bat · 2-YENILE.bat · 3-TELEGRAM-QURASDIR.bat
 ├─ 4-YEDEK-AL.bat · 5-SERVER-TELEFON.bat · OXU-MENI.md
+├─ run-tests.bat · requirements.txt · .gitignore · SOURCE-COMPLIANCE.md
 ├─ Panel.html                     ← panel (oflayn da açılır)
 ├─ Sexsi-Komekci-Paneli.docx      ← çap/arxiv (A–F bölmələri)
 ├─ Sexsi-Komekci-Paneli-Sahsi.docx ← şəxsi qeydlər (toxunulmur)
@@ -146,12 +186,16 @@ Sexsi-Komekci\
 │   ├─ places.json     ← məkan kataloqu
 │   ├─ telegram.json   ← bot token
 │   └─ update.log      ← jurnal
+├─ tests\             ← unittest dəsti (30 test)
+├─ docs\              ← hesabat və arxitektura planı
 └─ tools\
-    ├─ db.py           ← SQLite qatı
+    ├─ common.py       ← ortaq utilitlər (HTTP, clean, config, state)
+    ├─ db.py           ← SQLite qatı (source_url daxil)
     ├─ sources.py      ← 25+ mənbə + parserlər
     ├─ fetch_all.py    ← toplayıcı
-    ├─ server.py       ← API server
+    ├─ server.py       ← API server (LAN token + rate limit)
     ├─ make_dashboard.py · panel_template.html
+    ├─ make_site.py    ← təmiz ictimai build
     ├─ make_panel_docx.py · make_personal_docx.py
     ├─ notify_telegram.py · tg_wizard.py · tg_setup.py · tg_status.py
     ├─ update.ps1 · setup_task.ps1 · make_backup.py
@@ -162,7 +206,7 @@ Sexsi-Komekci\
 
 ## ✅ Yoxlama siyahısı
 
-- [ ] `1-BASLA-PANEL.bat` → brauzerdə `127.0.0.1:8765` açılır, 8 tab görünür
+- [ ] `1-BASLA-PANEL.bat` → brauzerdə `127.0.0.1:8765` açılır, 11 tab görünür
 - [ ] Tabları dəyişəndə kartlar dəyişir
 - [ ] Axtarışa `python` yazanda süzgəc işləyir
 - [ ] 🔄 **Yenilə** düyməsi "Yenilənir..." göstərib bitir

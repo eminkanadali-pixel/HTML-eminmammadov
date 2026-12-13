@@ -12,26 +12,16 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from common import load_config  # noqa: E402
 from db import DB  # noqa: E402
 from sources import fetch_all_sources  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
-CFG_PATH = os.path.join(DATA, "config.json")
 LIVE_PATH = os.path.join(DATA, "live.json")
 
 KINDS = ("news_az", "news_tech", "jobs_az", "jobs_remote", "learning", "places")
 SNAPSHOT_PER_KIND = 90
-
-
-def load_cfg():
-    if os.path.exists(CFG_PATH):
-        try:
-            with open(CFG_PATH, encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {}
 
 
 def score_job(item, keywords):
@@ -43,13 +33,13 @@ def score_job(item, keywords):
 def main():
     started = datetime.now().strftime("%Y-%m-%d %H:%M")
     t0 = time.time()
-    cfg = load_cfg()
+    cfg = load_config()
     timeout = int(cfg.get("timeout", 25))
     keywords = cfg.get("job_keywords") or []
 
     db = DB().init()
     print("Menbeler cekilir...")
-    items, errors = fetch_all_sources(timeout=timeout)
+    items, errors = fetch_all_sources(timeout=timeout, cfg=cfg)
 
     for it in items:
         if it["kind"].startswith("jobs"):
