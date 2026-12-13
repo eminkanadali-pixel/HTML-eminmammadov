@@ -83,7 +83,24 @@ cloudflared tunnel run panel
 
 Bu halda `docs/TUNNEL.md` genişləndirilməli və config faylı (`config.yml`) əlavə olunmalıdır.
 
-## 8. Xərclər
+## 8. Problemlər və həlli
+
+| Problem | Səbəb | Həll |
+|---|---|---|
+| `Exception calling "Match" ... "input"` | Köhnə versiyada log hələ boş ikən regex çağırılırdı | **Düzəldildi** (null yoxlaması + xəta idarəetməsi) |
+| `[X] TUNEL AÇILMADI: parol təyin edilməyib` | Parol yoxdur | `PAROL-TEYIN.bat` → seçim **2** və ya **3** |
+| URL açılır, amma `000` / `502` | Edge hələ hazır deyil | **1–2 dəqiqə gözləyin**, sonra yenidən yoxlayın |
+| URL-i kiminsə görməsi | URL ictimaidir | Parol qoyun; URL-i paylaşmayın |
+| Tunel bağlanmır / arxa planda qalır | Pəncərə sərt bağlanıb | `Stop-Process -Name cloudflared -Force` |
+| `cloudflared tapilmadi` | Binary yoxdur | `tools\install_cloudflared.ps1` |
+
+Yoxlama:
+
+```powershell
+Get-Process cloudflared -ErrorAction SilentlyContinue   # boş olmalıdır
+```
+
+## 9. Xərclər
 
 - Quick tunnel: **0 AZN**.
 - Domen + named tunnel: yalnız domen xərci (`.com` ~$10–12/il).

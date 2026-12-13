@@ -146,6 +146,8 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - `tools/install_cloudflared.ps1` — rəsmi `cloudflared.exe`-i `tools\bin\`-ə yükləyir (admin yox).
 - `tools/tunnel.ps1` + `TUNEL-BASLAT.bat` — quick tunnel (`*.trycloudflare.com`).
 - **Təhlükəsizlik qapısı:** parol təyin edilməyibsə tunel **açılmır** (`exit 2`).
+- Skript dayanıqlıdır: boş log, xəta, Ctrl+C və bağlanma zamanı `cloudflared` mütləq dayandırılır.
+- İlk yoxlama `000`/`502` göstərə bilər — edge 1–2 dəqiqə içində hazır olur.
 - Real test (müvəqqəti backend + parol): public root 200, girişsiz `/api/counts` 401,
   yanlış parol 401, düzgün parol 200, girişdən sonra `/api/counts` 200.
 - Təlimat: `docs/TUNNEL.md`.
