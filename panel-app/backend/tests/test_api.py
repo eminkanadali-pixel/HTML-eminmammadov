@@ -1,10 +1,20 @@
+import os
+import shutil
+import tempfile
 import unittest
 
-from fastapi.testclient import TestClient
+_TMP = tempfile.mkdtemp(prefix="panel-app-test-")
+os.environ["PANEL_APP_DB"] = os.path.join(_TMP, "app.db")
 
-from app.main import app
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.main import app  # noqa: E402
 
 client = TestClient(app)
+
+
+def tearDownModule():
+    shutil.rmtree(_TMP, ignore_errors=True)
 
 
 class PanelApiTests(unittest.TestCase):
@@ -53,6 +63,14 @@ class PanelApiTests(unittest.TestCase):
         self.assertIn("languages", data)
         self.assertIn("employment", data)
         self.assertIn("visa", data)
+
+    def test_opportunity_health(self):
+        r = client.get("/api/opportunity-health")
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertGreaterEqual(data["active"], 1)
+        self.assertIn("expiring_soon", data)
+        self.assertIn("verified", data)
 
     def test_state_roundtrip(self):
         item = {

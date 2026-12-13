@@ -64,9 +64,23 @@ export async function getItems(
   return data.items;
 }
 
+export type OpportunityHealth = {
+  total: number;
+  active: number;
+  archived: number;
+  expired: number;
+  expiring_soon: number;
+  verified: number;
+  last_checked: string;
+};
+
 export async function getStatusHistory(): Promise<StatusHistory[]> {
   const data = await request<{ items: StatusHistory[] }>("/api/status-history");
   return data.items;
+}
+
+export async function getOpportunityHealth(): Promise<OpportunityHealth> {
+  return request("/api/opportunity-health");
 }
 
 export async function getStats(): Promise<{

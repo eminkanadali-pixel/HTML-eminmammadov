@@ -31,13 +31,13 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 12 test
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 14 test (izolə state DB)
 
 cd ..\frontend
 npm test                                                   # 5 test
 npm run typecheck
 npm run build
-npx playwright test                                        # 16 E2E (desktop + mobile)
+npx playwright test                                        # 18 E2E (öz izolə serverləri)
 ```
 
 Keyfiyyət:
@@ -80,6 +80,15 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - `archived` statuslu mənbələr API-dən çıxarılır.
 - Uydurma son tarix/maaş yoxdur; naməlum dəyərlər `Varies` / `—`.
 
+## Sprint 2E — sağlamlıq və yedək
+
+- `GET /api/opportunity-health` — aktiv / 7 gündə bitən / vaxtı keçmiş / arxiv / təsdiqli sayları.
+- Dashboard-da **Mənbə sağlamlığı** paneli.
+- Vaxtı keçmiş (`deadline < bugün`) opportunity-lər API-dən avtomatik çıxarılır.
+- `app.backup` modulu — SQLite `backup()` ilə konsistent nüsxə + manifest, token/secret yoxdur.
+- `panel-app\YEDEK-AL.bat` — yedəyi `Desktop\YEDEKLER`-ə yazır.
+- Backend testləri izolə edilmiş state DB ilə işləyir (`PANEL_APP_DB`), real `app.db`-yə toxunmur.
+
 ## API
 
 - `GET /api/health`
@@ -88,6 +97,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - `GET /api/opportunities?kind=job|education&country=&level=&funding=&language=&employment=&visa=&category=&q=`
 - `GET /api/state` / `POST /api/state` (ulduz/oxunmuş/status; item JSON ilə)
 - `GET /api/status-history`
+- `GET /api/opportunity-health`
 - `POST /api/update` (`X-Panel-Action: update`; fetch_all + make_dashboard + make_site)
 - `GET /api/stats` (stats + runs)
 - `GET /api/meta`
@@ -100,9 +110,17 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 
 Bütün kartlarda **rəsmi mənbə** linki var. Fərdi vakansiya məlumatı hələ əlavə edilmir; yalnız rəsmi portal/proqram kataloqudur.
 
+## Verilənlərin bütövlüyü
+
+- Backend testləri state DB-ni `PANEL_APP_DB` env dəyişəni ilə müvəqqəti fayla yönləndirir; real `panel-app/data/app.db` dəyişmir.
+- E2E (`npx playwright test`) öz backend-ini (8790) və frontend-ini (5174) qaldırır; state DB `backend/tests/.e2e/app.db`-dir və hər run-da sıfırlanır. Real `app.db`-yə toxunmur.
+- Artıq işləyən serverlərə qarşı test etmək üçün: `E2E_BASE_URL=http://127.0.0.1:5173 npx playwright test`.
+- Yedək: `python -X utf8 -m app.backup` və ya `panel-app\YEDEK-AL.bat`; ZIP bütövlüyü yoxlanılır, `manifest.json` yazılır.
+
 ## Vacib
 
 - Köhnə panelin DB-si yalnız **oxunur** (`mode=ro`).
-- Ulduzlar `localStorage`-da saxlanılır.
+- Ulduz/oxunmuş/status serverdə (`panel-app/data/app.db`) saxlanılır; localStorage fallback-dır.
+- `panel-app\YEDEK-AL.bat` ilə yedək almaq olar.
 - Domen/hostinq/deploy yoxdur.
 - `platform/` (ictimai Django layihəsi) P0 kimi arxivlənib; əsas məqsəd HTML panelidir.

@@ -114,6 +114,11 @@ def opportunities(
     return {"ok": True, "items": rows, "total": len(rows), "meta": repo.opportunity_meta()}
 
 
+@app.get("/api/opportunity-health")
+def opportunity_health():
+    return {"ok": True, **repo.opportunity_health()}
+
+
 @app.get("/api/meta")
 def meta():
     return {"ok": True, **repo.opportunity_meta()}

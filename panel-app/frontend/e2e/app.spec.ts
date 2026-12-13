@@ -17,6 +17,11 @@ test("loads dashboard and all items", async ({ page }) => {
   await expect(page.locator(".card").first()).toBeVisible();
 });
 
+test("dashboard shows opportunity source health", async ({ page }) => {
+  await expect(page.getByText("Mənbə sağlamlığı")).toBeVisible();
+  await expect(page.locator(".mini-stats")).toContainText("aktiv");
+});
+
 test("search filters items", async ({ page }) => {
   await page.locator(".tab", { hasText: "Bütün elanlar" }).click();
   const first = await page.locator(".card").first().innerText();

@@ -13,3 +13,4 @@ data/*.db
 test-results/
 playwright-report/
 .eslintcache
+backend/tests/.e2e/

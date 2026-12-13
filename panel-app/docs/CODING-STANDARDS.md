@@ -17,9 +17,9 @@
 
 ## 3. Testlər
 
-- Backend: `python -m unittest discover -s tests -v` (hazırda 12 test).
+- Backend: `python -m unittest discover -s tests -v` (hazırda 14 test).
 - Frontend: `npm test` (Vitest, hazırda 5 test).
-- E2E: `npx playwright test` (desktop + mobile, hazırda 16 test).
+- E2E: `npx playwright test` (desktop + mobile, hazırda 18 test).
 - Gələcəkdə:
   - API contract testləri
   - Playwright E2E
@@ -48,7 +48,9 @@ Qırmızı CI = merge yoxdur.
 
 - Köhnə DB yalnız read-only (`mode=ro`).
 - Yeni opportunity məlumatlarında `official_url`, `source_url`, `last_checked`, `verified`.
-- Ulduzlar localStorage-dadır; gələcəkdə serverə köçürülə bilər.
+- Ulduz/oxunmuş/status serverdə (`panel-app/data/app.db`) saxlanılır; localStorage fallback-dır.
+- Backend unittest-ləri `PANEL_APP_DB` env dəyişəni ilə müvəqqəti state DB işlədir — real data dəyişməməlidir.
+- E2E testləri `backend/tests/.e2e/app.db` istifadə edən ayrıca backend (8790) və frontend (5174) üzərində işləyir; real state DB-yə yazmır.
 - Duplicate: `id` unikal olmalıdır.
 
 ## 7. Təhlükəsizlik

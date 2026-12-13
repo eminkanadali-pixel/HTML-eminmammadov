@@ -1,8 +1,9 @@
 """Read-only repository for the existing panel DB + new opportunity catalog."""
 
 import json
+import os
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -11,7 +12,12 @@ LIVE = ROOT / "data" / "live.json"
 APP_DATA = ROOT / "panel-app" / "data"
 OPPORTUNITIES = APP_DATA / "opportunities.json"
 OPPORTUNITIES_DIR = APP_DATA / "opportunities"
-STATE_DB = APP_DATA / "app.db"
+
+
+def state_db():
+    """App state DB path; PANEL_APP_DB lets tests use an isolated file."""
+    override = os.environ.get("PANEL_APP_DB", "").strip()
+    return Path(override) if override else APP_DATA / "app.db"
 
 
 def _connect():
@@ -166,6 +172,21 @@ def load_opportunities():
     return rows
 
 
+def _deadline(value):
+    raw = str(value or "").strip()
+    if len(raw) < 10:
+        return None
+    try:
+        return datetime.strptime(raw[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _is_expired(row):
+    deadline = _deadline(row.get("deadline"))
+    return bool(deadline and deadline < date.today())
+
+
 def filter_opportunities(
     kind=None,
     q="",
@@ -178,7 +199,7 @@ def filter_opportunities(
     category="",
 ):
     rows = load_opportunities()
-    rows = [r for r in rows if r.get("status", "active") != "archived"]
+    rows = [r for r in rows if r.get("status", "active") != "archived" and not _is_expired(r)]
     if kind:
         rows = [r for r in rows if r.get("kind") == kind]
     if q:
@@ -208,6 +229,38 @@ def filter_opportunities(
     )
 
 
+def opportunity_health():
+    rows = load_opportunities()
+    today = date.today()
+    soon = today + timedelta(days=7)
+    active = archived = expired = expiring = verified = 0
+    last_checked = []
+    for row in rows:
+        if row.get("status", "active") == "archived":
+            archived += 1
+            continue
+        deadline = _deadline(row.get("deadline"))
+        if deadline and deadline < today:
+            expired += 1
+            continue
+        active += 1
+        if deadline and today <= deadline <= soon:
+            expiring += 1
+        if row.get("verified"):
+            verified += 1
+        if row.get("last_checked"):
+            last_checked.append(str(row["last_checked"]))
+    return {
+        "total": len(rows),
+        "active": active,
+        "archived": archived,
+        "expired": expired,
+        "expiring_soon": expiring,
+        "verified": verified,
+        "last_checked": min(last_checked) if last_checked else "",
+    }
+
+
 def opportunity_meta():
     rows = load_opportunities()
     return {
@@ -223,8 +276,9 @@ def opportunity_meta():
 
 
 def _state_conn():
-    APP_DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(STATE_DB, timeout=10)
+    path = state_db()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute(
         "CREATE TABLE IF NOT EXISTS state ("

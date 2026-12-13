@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { getStats, type StatRow, type RunRow } from "@/api/client";
+import {
+  getOpportunityHealth,
+  getStats,
+  type OpportunityHealth,
+  type RunRow,
+  type StatRow,
+} from "@/api/client";
 import type { Counts, Health } from "@/types";
 
 const props = defineProps<{ counts: Counts; health: Health | null; dataVersion: number }>();
@@ -9,6 +15,7 @@ const emit = defineEmits<{ (e: "go", tab: string): void }>();
 const stats = ref<StatRow[]>([]);
 const runs = ref<RunRow[]>([]);
 const loading = ref(false);
+const oppHealth = ref<OpportunityHealth | null>(null);
 
 const cards = [
   ["jobs_az", "İş · AZ", "💼"],
@@ -33,12 +40,14 @@ const maxDay = computed(() => Math.max(1, ...byDate.value.map(([, n]) => n)));
 async function load() {
   loading.value = true;
   try {
-    const data = await getStats();
+    const [data, health] = await Promise.all([getStats(), getOpportunityHealth()]);
     stats.value = data.stats;
     runs.value = data.runs;
+    oppHealth.value = health;
   } catch {
     stats.value = [];
     runs.value = [];
+    oppHealth.value = null;
   } finally {
     loading.value = false;
   }
@@ -72,6 +81,28 @@ watch(() => props.dataVersion, load);
         <b>{{ counts[key]?.total ?? 0 }}</b>
         <small>{{ label }}</small>
       </button>
+    </div>
+
+    <div v-if="oppHealth" class="panel">
+      <h3>Mənbə sağlamlığı</h3>
+      <div class="mini-stats">
+        <span
+          ><b>{{ oppHealth.active }}</b> aktiv</span
+        >
+        <span
+          ><b>{{ oppHealth.expiring_soon }}</b> 7 gündə bitir</span
+        >
+        <span
+          ><b>{{ oppHealth.verified }}</b> təsdiqli</span
+        >
+        <span
+          ><b>{{ oppHealth.expired }}</b> vaxtı keçmiş</span
+        >
+        <span
+          ><b>{{ oppHealth.archived }}</b> arxiv</span
+        >
+      </div>
+      <p class="note">Son yoxlama: {{ oppHealth.last_checked || "—" }}</p>
     </div>
 
     <div class="dashboard-grid">
