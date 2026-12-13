@@ -11,8 +11,10 @@
 
 ## 2. Lint / format
 
-- Frontend: ESLint + Prettier (əlavə olunacaq).
-- Backend: Ruff + Black (əlavə olunacaq).
+- Frontend: ESLint + Prettier.
+- Backend: Ruff + Black.
+- CSS: 4 modul (`main`, `layout`, `components`, `views`); yeni stil əlavə edərkən uyğun fayla yaz,
+  tokenlərdən (`var(--surface)`, `var(--accent)`...) istifadə et, hard-coded rəngdən çəkin.
 - `pre-commit` / `lint-staged` ilə commit-dən əvvəl yoxlama.
 
 ## 3. Testlər

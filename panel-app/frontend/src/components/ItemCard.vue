@@ -16,12 +16,22 @@ const labels: Record<string, string> = {
   interview: "Müsahibə",
   no: "İmtina",
 };
+
+const kindLabels: Record<string, string> = {
+  jobs_az: "İş · AZ",
+  jobs_remote: "Remote",
+  news_az: "Xəbər · AZ",
+  news_tech: "Texno",
+  learning: "Öyrənmə",
+  places: "Məkan",
+  all: "Bütün",
+};
 </script>
 
 <template>
   <article class="card item-card" :data-uid="item.uid" :class="{ read: read }">
     <div class="card-top">
-      <span class="kind">{{ item.kind.replace("_", " ") }}</span>
+      <span class="kind">{{ kindLabels[item.kind] || item.kind.replace("_", " ") }}</span>
       <span class="date">{{ item.published || "—" }}</span>
     </div>
     <h3>

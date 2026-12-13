@@ -28,24 +28,50 @@ async function submit() {
 
 <template>
   <div class="login-screen">
-    <form class="login-box" @submit.prevent="submit">
-      <span class="logo">ŞK</span>
-      <h2>Şəxsi Köməkçi 2.0</h2>
-      <p class="login-note">Lokal panel — davam etmək üçün parolu daxil edin.</p>
-      <input
-        v-model="password"
-        type="password"
-        class="login-input"
-        placeholder="Parol"
-        aria-label="Panel parolu"
-        autocomplete="current-password"
-        autofocus
-      />
-      <p v-if="error" class="login-error" role="alert">{{ error }}</p>
-      <button class="btn-primary login-btn" type="submit" :disabled="busy || !password">
-        {{ busy ? "Yoxlanılır…" : "Daxil ol" }}
-      </button>
-      <small class="login-hint"> Parolu dəyişmək: <code>panel-app\PAROL-TEYIN.bat</code> </small>
-    </form>
+    <aside class="login-brand">
+      <div class="brand">
+        <span class="logo">ŞK</span>
+        <div>
+          <b>Şəxsi Köməkçi 2.0</b>
+          <small>Karyera & monitorinq</small>
+        </div>
+      </div>
+
+      <div>
+        <h1>Karyeranı bir yerdən idarə et.</h1>
+        <p>
+          Vakansiyalar, xaricdə iş və təhsil imkanları, xəbərlər — hamısı bir panelde. Məlumatlar
+          yalnız sizin cihazınızda və parolla qorunur.
+        </p>
+      </div>
+
+      <div class="login-points">
+        <span>Rəsmi mənbələrə birbaşa keçid</span>
+        <span>Ulduz, status və müraciət tarixçəsi</span>
+        <span>Lokal · bulud yoxdur · parol qorunur</span>
+      </div>
+    </aside>
+
+    <div class="login-side">
+      <form class="login-box" @submit.prevent="submit">
+        <span class="eyebrow">Xoş gəlmisiniz</span>
+        <h2>Panelə giriş</h2>
+        <p class="login-note">Davam etmək üçün parolu daxil edin.</p>
+        <input
+          v-model="password"
+          type="password"
+          class="login-input"
+          placeholder="Parol"
+          aria-label="Panel parolu"
+          autocomplete="current-password"
+          autofocus
+        />
+        <p v-if="error" class="login-error" role="alert">{{ error }}</p>
+        <button class="btn-primary login-btn" type="submit" :disabled="busy || !password">
+          {{ busy ? "Yoxlanılır…" : "Daxil ol" }}
+        </button>
+        <small class="login-hint"> Parolu dəyişmək: <code>panel-app\PAROL-TEYIN.bat</code> </small>
+      </form>
+    </div>
   </div>
 </template>

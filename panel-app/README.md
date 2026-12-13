@@ -165,6 +165,17 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
   `tailscale serve --bg 8780` → `https://<cihaz>.<tailnet>.ts.net`.
 - **Variantların müqayisəsi:** `docs/REMOTE-ACCESS.md`.
 
+## Sprint 4A — yeni dizayn sistemi (v2)
+
+- **Sidebar naviqasiya** (desktop) + üfüqi tab-lar (mobil), sticky topbar (blur).
+- **Yeni rəng/ölçü tokenləri**: zümrüd + qızılı, 5 radius, 2 kölgə, gradient hero/kart.
+- **Yenidən yazılmış komponentlər**: kartlar (hover lift + accent xətti), chip-lər, status/ulduz,
+  modal (blur backdrop), command palette, login (iki sütun), boş vəziyyətlər.
+- **Dashboard**: hero + CTA, 4×2 stat kartı, mənbə sağlamlığı, gradient chart, runs cədvəli.
+- **CSS modullara bölündü**: `main.css`, `layout.css`, `components.css`, `views.css`.
+- **Mobil**: tab scroll-snap + fade, ikon-only refresh (≤560px), 360px overflow testi.
+- Sənəd: `docs/DESIGN.md`.
+
 ## API
 
 - `GET /api/health`

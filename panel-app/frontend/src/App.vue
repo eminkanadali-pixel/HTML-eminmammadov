@@ -71,6 +71,7 @@ const authChecking = ref(true);
 const starredIds = computed(() => new Set(Object.keys(stars.value)));
 const readIds = computed(() => new Set(Object.keys(reads.value)));
 const starList = computed(() => Object.values(stars.value));
+const totalCount = computed(() => counts.value.all?.total ?? 0);
 
 function titleFor(id: string): string {
   return tabs.find((t) => t.id === id)?.label || id;
@@ -357,44 +358,46 @@ onUnmounted(() => {
       <b>Şəxsi Köməkçi 2.0 — {{ titleFor(active) }}</b>
       <small>{{ printedAt }} · {{ search ? "axtarış: " + search : "filtrsiz" }}</small>
     </div>
-    <header class="topbar">
+    <aside class="sidebar">
       <div class="brand">
         <span class="logo">ŞK</span>
         <div>
           <b>Şəxsi Köməkçi 2.0</b>
-          <small>Vue 3 + FastAPI · local</small>
+          <small>Karyera & monitorinq</small>
         </div>
       </div>
-      <div class="top-actions">
-        <span class="status" :class="health?.status">{{ health?.status || "yüklənir" }}</span>
-        <button class="refresh" :disabled="updating" @click="refresh">
-          {{ updating ? "⏳" : "🔄" }} {{ updating ? "Yenilənir" : "Yenilə" }}
-        </button>
+
+      <span class="sidebar-label">Bölmələr</span>
+      <nav class="tabs" role="tablist" aria-label="Bölmələr">
         <button
-          class="refresh"
-          @click="toggleTheme"
-          :title="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'"
+          v-for="tab in tabs"
+          :key="tab.id"
+          class="tab"
+          role="tab"
+          :aria-selected="active === tab.id"
+          :class="{ on: active === tab.id }"
+          @click="go(tab.id)"
         >
-          {{ isLight ? "🌙" : "☀" }}
+          <span aria-hidden="true">{{ tab.icon }}</span>
+          {{ tab.label }}
+          <small v-if="countFor(tab.id)">{{ countFor(tab.id) }}</small>
         </button>
-        <button
-          class="refresh"
-          @click="toggleDensity"
-          :title="density === 'compact' ? 'Geniş rejim' : 'Sıx rejim'"
-          :aria-label="density === 'compact' ? 'Geniş rejim' : 'Sıx rejim'"
-          :aria-pressed="density === 'compact'"
-        >
-          {{ density === "compact" ? "▤" : "▥" }}
-        </button>
-        <button
-          v-if="authRequired"
-          class="refresh"
-          @click="doLogout"
-          title="Çıxış"
-          aria-label="Çıxış"
-        >
-          ⎋
-        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span><b>Status:</b> {{ health?.status || "yüklənir" }}</span>
+        <span><b>Data:</b> {{ health?.generated_at || "—" }}</span>
+        <span>Lokal · parol qorunur</span>
+      </div>
+    </aside>
+
+    <div class="content">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>{{ titleFor(active) }}</h1>
+          <small>{{ printedAt }} · {{ totalCount }} qeyd</small>
+        </div>
+
         <input
           ref="searchEl"
           v-model="search"
@@ -402,98 +405,116 @@ onUnmounted(() => {
           placeholder="Axtar… (Ctrl+K, /)"
           aria-label="Elanlarda axtarış"
         />
-      </div>
-    </header>
 
-    <nav class="tabs" role="tablist" aria-label="Bölmələr">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        class="tab"
-        role="tab"
-        :aria-selected="active === tab.id"
-        :class="{ on: active === tab.id }"
-        @click="go(tab.id)"
-      >
-        <span aria-hidden="true">{{ tab.icon }}</span>
-        {{ tab.label }}
-        <small v-if="countFor(tab.id)">{{ countFor(tab.id) }}</small>
-      </button>
-    </nav>
+        <div class="top-actions">
+          <span class="status" :class="health?.status">{{ health?.status || "yüklənir" }}</span>
+          <button class="refresh" :disabled="updating" @click="refresh" title="Məlumatı yenilə">
+            <span aria-hidden="true">{{ updating ? "⏳" : "↻" }}</span>
+            <span class="refresh-label">{{ updating ? "Yenilənir" : "Yenilə" }}</span>
+          </button>
+          <button
+            class="refresh"
+            @click="toggleTheme"
+            :title="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'"
+            :aria-label="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'"
+          >
+            {{ isLight ? "🌙" : "☀" }}
+          </button>
+          <button
+            class="refresh"
+            @click="toggleDensity"
+            :title="density === 'compact' ? 'Geniş rejim' : 'Sıx rejim'"
+            :aria-label="density === 'compact' ? 'Geniş rejim' : 'Sıx rejim'"
+            :aria-pressed="density === 'compact'"
+          >
+            {{ density === "compact" ? "▤" : "▥" }}
+          </button>
+          <button
+            v-if="authRequired"
+            class="refresh"
+            @click="doLogout"
+            title="Çıxış"
+            aria-label="Çıxış"
+          >
+            ⎋
+          </button>
+        </div>
+      </header>
 
-    <p v-if="apiError" class="banner error" role="alert">
-      API xətası: {{ apiError }}. Backend `127.0.0.1:8780` ünvanında işləyirmi?
-    </p>
-    <p v-if="updateMsg" class="banner info" aria-live="polite">{{ updateMsg }}</p>
+      <p v-if="apiError" class="banner error" role="alert">
+        API xətası: {{ apiError }}. Backend `127.0.0.1:8780` ünvanında işləyirmi?
+      </p>
+      <p v-if="updateMsg" class="banner info" aria-live="polite">{{ updateMsg }}</p>
 
-    <main class="main" role="main">
-      <DashboardView
-        v-if="active === 'home'"
-        :counts="counts"
-        :health="health"
-        :data-version="dataVersion"
-        @go="go"
-      />
-      <ItemsView
-        v-else-if="itemsKinds.has(active)"
-        :key="active + '-' + dataVersion"
-        :kind="active"
-        :title="titleFor(active)"
-        :q="search"
-        :starred-ids="starredIds"
-        :statuses="statuses"
-        :read-ids="readIds"
-        @toggle-star="toggleStar"
-        @cycle-status="cycleStatus"
-        @mark-read="markRead"
-        @mark-all-read="markAllRead"
-      />
-      <ItemsView
-        v-else-if="active === 'applied'"
-        :key="'applied-' + dataVersion"
-        kind="all"
-        title="Müraciət"
-        :q="search"
-        :starred-ids="starredIds"
-        :statuses="statuses"
-        :read-ids="readIds"
-        status-only
-        @toggle-star="toggleStar"
-        @cycle-status="cycleStatus"
-        @mark-read="markRead"
-        @mark-all-read="markAllRead"
-      />
-      <OpportunitiesView
-        v-else-if="active === 'abroad_jobs'"
-        :key="'abroad-jobs-' + dataVersion"
-        kind="job"
-        title="Xaricdə işlər"
-        :q="search"
-        :starred-ids="starredIds"
-        @toggle-star="toggleStar"
-      />
-      <OpportunitiesView
-        v-else-if="active === 'abroad_education'"
-        :key="'abroad-education-' + dataVersion"
-        kind="education"
-        title="Xaricdə təhsil"
-        :q="search"
-        :starred-ids="starredIds"
-        @toggle-star="toggleStar"
-      />
-      <StarredView
-        v-else-if="active === 'starred'"
-        :items="starList"
-        :starred-ids="starredIds"
-        :statuses="statuses"
-        :read-ids="readIds"
-        @toggle-star="toggleStar"
-        @cycle-status="cycleStatus"
-        @mark-read="markRead"
-      />
-    </main>
+      <main class="main" role="main">
+        <DashboardView
+          v-if="active === 'home'"
+          :counts="counts"
+          :health="health"
+          :data-version="dataVersion"
+          @go="go"
+        />
+        <ItemsView
+          v-else-if="itemsKinds.has(active)"
+          :key="active + '-' + dataVersion"
+          :kind="active"
+          :title="titleFor(active)"
+          :q="search"
+          :starred-ids="starredIds"
+          :statuses="statuses"
+          :read-ids="readIds"
+          @toggle-star="toggleStar"
+          @cycle-status="cycleStatus"
+          @mark-read="markRead"
+          @mark-all-read="markAllRead"
+        />
+        <ItemsView
+          v-else-if="active === 'applied'"
+          :key="'applied-' + dataVersion"
+          kind="all"
+          title="Müraciət"
+          :q="search"
+          :starred-ids="starredIds"
+          :statuses="statuses"
+          :read-ids="readIds"
+          status-only
+          @toggle-star="toggleStar"
+          @cycle-status="cycleStatus"
+          @mark-read="markRead"
+          @mark-all-read="markAllRead"
+        />
+        <OpportunitiesView
+          v-else-if="active === 'abroad_jobs'"
+          :key="'abroad-jobs-' + dataVersion"
+          kind="job"
+          title="Xaricdə işlər"
+          :q="search"
+          :starred-ids="starredIds"
+          @toggle-star="toggleStar"
+        />
+        <OpportunitiesView
+          v-else-if="active === 'abroad_education'"
+          :key="'abroad-education-' + dataVersion"
+          kind="education"
+          title="Xaricdə təhsil"
+          :q="search"
+          :starred-ids="starredIds"
+          @toggle-star="toggleStar"
+        />
+        <StarredView
+          v-else-if="active === 'starred'"
+          :items="starList"
+          :starred-ids="starredIds"
+          :statuses="statuses"
+          :read-ids="readIds"
+          @toggle-star="toggleStar"
+          @cycle-status="cycleStatus"
+          @mark-read="markRead"
+        />
+      </main>
 
-    <footer>Rəsmi mənbələrə keçidlər · Şəxsi istifadə · Domen/hostinq yoxdur</footer>
+      <footer>Rəsmi mənbələrə keçidlər · Şəxsi istifadə · Domen/hostinq yoxdur</footer>
+    </div>
 
     <div v-if="paletteOpen" class="palette-backdrop" @click.self="paletteOpen = false">
       <div class="palette-box">
