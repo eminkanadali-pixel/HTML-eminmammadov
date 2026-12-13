@@ -1,4 +1,4 @@
-# Panel-app gündəlik yedək tapşırığını (Task Scheduler) qurur.
+﻿# Panel-app gündəlik yedək tapşırığını (Task Scheduler) qurur.
 # Silmək üçün:  Unregister-ScheduledTask -TaskName "PanelApp-Yedek" -Confirm:$false
 
 param(

@@ -16,3 +16,4 @@ playwright-report/
 backend/tests/.e2e/
 data/auth.json
 data/session_secret
+tools/bin/

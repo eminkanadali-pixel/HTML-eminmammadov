@@ -141,6 +141,15 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - Default: parol yoxdursa auth **söndürülüb** (mövcud iş axını pozulmur).
 - Təlimat: `docs/AUTH.md`.
 
+## Sprint 3B — Cloudflare Tunnel (pulsuz ictimai URL)
+
+- `tools/install_cloudflared.ps1` — rəsmi `cloudflared.exe`-i `tools\bin\`-ə yükləyir (admin yox).
+- `tools/tunnel.ps1` + `TUNEL-BASLAT.bat` — quick tunnel (`*.trycloudflare.com`).
+- **Təhlükəsizlik qapısı:** parol təyin edilməyibsə tunel **açılmır** (`exit 2`).
+- Real test (müvəqqəti backend + parol): public root 200, girişsiz `/api/counts` 401,
+  yanlış parol 401, düzgün parol 200, girişdən sonra `/api/counts` 200.
+- Təlimat: `docs/TUNNEL.md`.
+
 ## API
 
 - `GET /api/health`
