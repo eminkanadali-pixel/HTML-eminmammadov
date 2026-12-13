@@ -11,7 +11,7 @@ LIVE = ROOT / "data" / "live.json"
 APP_DATA = ROOT / "panel-app" / "data"
 OPPORTUNITIES = APP_DATA / "opportunities.json"
 OPPORTUNITIES_DIR = APP_DATA / "opportunities"
-STATE = APP_DATA / "state.json"
+STATE_DB = APP_DATA / "app.db"
 
 
 def _connect():
@@ -154,24 +154,68 @@ def opportunity_meta():
     }
 
 
+def _state_conn():
+    APP_DATA.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(STATE_DB, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS state ("
+        "uid TEXT NOT NULL, field TEXT NOT NULL, value TEXT, "
+        "item_json TEXT, ts TEXT, PRIMARY KEY(uid, field))"
+    )
+    conn.commit()
+    return conn
+
+
 def load_state():
-    if not STATE.exists():
-        return {}
+    conn = _state_conn()
     try:
-        data = json.loads(STATE.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+        out = {}
+        for r in conn.execute("SELECT uid, field, value FROM state"):
+            out.setdefault(r["uid"], {})[r["field"]] = r["value"]
+        return out
+    finally:
+        conn.close()
 
 
-def set_state(uid, field, value):
+def starred_items():
+    conn = _state_conn()
+    try:
+        rows = conn.execute(
+            "SELECT item_json FROM state WHERE field='star' AND value='1' "
+            "AND item_json IS NOT NULL AND item_json<>''"
+        ).fetchall()
+        items = []
+        for r in rows:
+            try:
+                items.append(json.loads(r["item_json"]))
+            except Exception:
+                continue
+        return items
+    finally:
+        conn.close()
+
+
+def state_payload():
+    return {"state": load_state(), "items": starred_items()}
+
+
+def set_state(uid, field, value, item=None):
     if not uid or field not in ("star", "read", "status"):
         raise ValueError("uid/field")
-    data = load_state()
-    item = data.setdefault(str(uid), {})
-    item[str(field)] = str(value)[:100]
-    APP_DATA.mkdir(parents=True, exist_ok=True)
-    tmp = STATE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(STATE)
-    return True
+    item_json = None
+    if field == "star" and str(value) == "1" and isinstance(item, dict):
+        item_json = json.dumps(item, ensure_ascii=False)
+    conn = _state_conn()
+    try:
+        conn.execute(
+            "INSERT INTO state (uid, field, value, item_json, ts) VALUES (?,?,?,?,?) "
+            "ON CONFLICT(uid, field) DO UPDATE SET value=excluded.value, "
+            "item_json=excluded.item_json, ts=excluded.ts",
+            (str(uid), field, str(value)[:100], item_json,
+             datetime.now().strftime("%Y-%m-%d %H:%M")),
+        )
+        conn.commit()
+        return True
+    finally:
+        conn.close()

@@ -68,6 +68,13 @@ button, input, select { font: inherit; }
 .main { padding-top: 8px; }
 .banner { border-radius: 12px; padding: 10px 14px; font-size: 13px; }
 .banner.error { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.3); color: #fecaca; }
+.banner.info { background: rgba(61,220,151,.1); border: 1px solid rgba(61,220,151,.3); color: #bbf7d0; }
+.refresh {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 12px;
+}
+.refresh:hover { border-color: var(--green2); color: var(--green); }
+.refresh:disabled { opacity: .6; cursor: wait; }
 
 .hero {
   display: flex; justify-content: space-between; gap: 20px; align-items: flex-start;

@@ -5,9 +5,9 @@ Köhnə panel (`Sexsi-Komekci\Panel.html` və `server.py`) toxunulmadan qalır.
 
 ## Stack
 
-- Backend: **FastAPI** + SQLite (mövcud `data/panel.db` read-only)
+- Backend: **FastAPI** + SQLite (mövcud `data/panel.db` read-only; `panel-app/data/app.db` state)
 - Frontend: **Vue 3 + Vite + TypeScript**
-- State: localStorage (ulduzlar)
+- State: server SQLite (`app.db`) + localStorage fallback
 - Yeni bölmələr: `data/opportunities/*.json` (rəsmi mənbələr)
 
 ## İşə salma
@@ -15,7 +15,9 @@ Köhnə panel (`Sexsi-Komekci\Panel.html` və `server.py`) toxunulmadan qalır.
 ```powershell
 # 1) Backend (port 8780)
 cd C:\Users\Emin\Desktop\Sexsi-Komekci\panel-app\backend
-python -m uvicorn app.main:app --reload --port 8780
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8780
 
 # 2) Frontend (port 5173)
 cd C:\Users\Emin\Desktop\Sexsi-Komekci\panel-app\frontend
@@ -29,7 +31,7 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-python -m unittest discover -s tests -v
+.\.venv\Scripts\python -m unittest discover -s tests -v
 
 cd ..\frontend
 npm test
@@ -43,7 +45,8 @@ npm run build
 - `GET /api/counts`
 - `GET /api/items?kind=jobs_az&q=&limit=200`
 - `GET /api/opportunities?kind=job|education&country=&level=&funding=&q=`
-- `GET /api/state` / `POST /api/state`
+- `GET /api/state` / `POST /api/state` (ulduz/oxunmuş/status; item JSON ilə)
+- `POST /api/update` (`X-Panel-Action: update`; fetch_all + make_dashboard + make_site)
 - `GET /docs` — FastAPI Swagger
 
 ## Yeni bölmələr

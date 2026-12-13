@@ -1,11 +1,13 @@
 node_modules/
 dist/
 .vite/
+.venv/
 *.tsbuildinfo
 __pycache__/
 *.py[cod]
 .env
 .env.*
 data/state.json
+data/*.db
 .pytest_cache/
 *.log

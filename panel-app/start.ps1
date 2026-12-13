@@ -1,5 +1,8 @@
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$py = (Get-Command python.exe).Source
+$py = Join-Path $root "backend\.venv\Scripts\python.exe"
+if (-not (Test-Path -LiteralPath $py)) {
+    $py = (Get-Command python.exe).Source
+}
 
 Write-Host "Panel API başladılır: http://127.0.0.1:8780"
 Start-Process -FilePath $py -ArgumentList "-m","uvicorn","app.main:app","--host","127.0.0.1","--port","8780" `

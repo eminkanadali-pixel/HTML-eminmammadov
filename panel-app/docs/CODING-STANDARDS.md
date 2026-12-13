@@ -17,7 +17,7 @@
 
 ## 3. Testlər
 
-- Backend: `python -m unittest discover -s tests -v` (hazırda 6 test).
+- Backend: `python -m unittest discover -s tests -v` (hazırda 9 test).
 - Frontend: `npm test` (Vitest, hazırda 4 test).
 - Gələcəkdə:
   - API contract testləri

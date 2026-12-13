@@ -1,7 +1,13 @@
 # -*- coding: utf-8 -*-
+import asyncio
+import os
+import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -9,6 +15,9 @@ from . import repository as repo
 
 ROOT = Path(__file__).resolve().parents[3]
 DIST = ROOT / "panel-app" / "frontend" / "dist"
+TOOLS = ROOT / "tools"
+UPDATE_LOCK = threading.Lock()
+UPDATE_STATE = {"running": False, "last_started": 0.0, "last_finished": ""}
 
 app = FastAPI(title="Şəxsi Köməkçi 2.0 API", version="0.2.0")
 
@@ -68,17 +77,71 @@ def meta():
 
 @app.get("/api/state")
 def get_state():
-    return {"ok": True, "state": repo.load_state()}
+    return {"ok": True, **repo.state_payload()}
 
 
 @app.post("/api/state")
 def post_state(payload: dict):
     try:
         repo.set_state(payload.get("uid"), payload.get("field"),
-                       payload.get("value", "1"))
+                       payload.get("value", "1"), payload.get("item"))
     except ValueError:
         raise HTTPException(status_code=400, detail="uid/field düzgün deyil")
-    return {"ok": True}
+    return {"ok": True, **repo.state_payload()}
+
+
+def run_update():
+    if not UPDATE_LOCK.acquire(blocking=False):
+        return {"ok": False, "error": "Yeniləmə artıq gedir"}
+    UPDATE_STATE["running"] = True
+    UPDATE_STATE["last_started"] = time.time()
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    outputs = []
+    try:
+        for script in ("fetch_all.py", "make_dashboard.py", "make_site.py"):
+            path = TOOLS / script
+            if not path.exists():
+                return {"ok": False, "error": "%s tapılmadı" % script,
+                        "output": "\n".join(outputs)[-2000:]}
+            p = subprocess.run(
+                [sys.executable, str(path)],
+                cwd=str(ROOT), capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=300, env=env,
+            )
+            outputs.append(p.stdout.strip())
+            if p.returncode != 0:
+                return {"ok": False,
+                        "error": (p.stderr or p.stdout)[-800:],
+                        "output": "\n".join(outputs)[-2000:]}
+        UPDATE_STATE["last_finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        return {"ok": True, "output": "\n".join(outputs)[-2000:],
+                "finished": UPDATE_STATE["last_finished"]}
+    except Exception as exc:
+        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc),
+                "output": "\n".join(outputs)[-2000:]}
+    finally:
+        UPDATE_STATE["running"] = False
+        UPDATE_LOCK.release()
+
+
+@app.post("/api/update")
+async def update(request: Request):
+    if request.headers.get("x-panel-action") != "update":
+        raise HTTPException(status_code=403, detail="X-Panel-Action: update lazımdır")
+    origin = request.headers.get("origin")
+    allowed = ("http://localhost:5173", "http://127.0.0.1:5173",
+               "http://localhost:4173", "http://127.0.0.1:4173",
+               "http://localhost:8780", "http://127.0.0.1:8780")
+    if origin and origin not in allowed:
+        raise HTTPException(status_code=403, detail="origin icazə vermir")
+    now = time.time()
+    if UPDATE_STATE["running"]:
+        raise HTTPException(status_code=409, detail="Yeniləmə artıq gedir")
+    if now - UPDATE_STATE["last_started"] < 30:
+        raise HTTPException(status_code=429, detail="Yeniləmə çox tez-tez")
+    return await asyncio.to_thread(run_update)
 
 
 if DIST.exists():

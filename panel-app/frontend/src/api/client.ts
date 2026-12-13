@@ -1,5 +1,7 @@
 import type { Counts, Health, Item, Opportunity } from "@/types";
 
+export type StarEntry = Item | Opportunity;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -30,3 +32,35 @@ export async function getOpportunities(kind: "job" | "education"): Promise<Oppor
   const data = await request<{ items: Opportunity[] }>(`/api/opportunities?${params}`);
   return data.items;
 }
+
+export async function getState(): Promise<{
+  state: Record<string, Record<string, string>>;
+  items: StarEntry[];
+}> {
+  return request("/api/state");
+}
+
+export async function postState(
+  uid: string,
+  field: string,
+  value: string,
+  item?: StarEntry,
+): Promise<void> {
+  await request("/api/state", {
+    method: "POST",
+    body: JSON.stringify({ uid, field, value, item }),
+  });
+}
+
+export async function runUpdate(): Promise<{
+  ok: boolean;
+  output?: string;
+  error?: string;
+  finished?: string;
+}> {
+  return request("/api/update", {
+    method: "POST",
+    headers: { "X-Panel-Action": "update" },
+  });
+}
+

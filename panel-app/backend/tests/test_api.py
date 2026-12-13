@@ -42,6 +42,31 @@ class PanelApiTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertGreaterEqual(r.json()["total"], 1)
 
+    def test_state_roundtrip(self):
+        item = {"uid": "test-state-1", "kind": "jobs_az", "title": "Test",
+                "url": "https://example.com", "source": "Test"}
+        r = client.post("/api/state", json={"uid": "test-state-1", "field": "star",
+                                            "value": "1", "item": item})
+        self.assertEqual(r.status_code, 200)
+        r = client.get("/api/state")
+        data = r.json()
+        self.assertEqual(data["state"]["test-state-1"]["star"], "1")
+        self.assertTrue(any(x.get("uid") == "test-state-1" for x in data["items"]))
+        r = client.post("/api/state", json={"uid": "test-state-1", "field": "star",
+                                            "value": "0"})
+        self.assertEqual(r.status_code, 200)
+        r = client.get("/api/state")
+        self.assertFalse(any(x.get("uid") == "test-state-1" for x in r.json()["items"]))
+
+    def test_update_requires_header(self):
+        r = client.post("/api/update")
+        self.assertEqual(r.status_code, 403)
+
+    def test_update_rejects_bad_origin(self):
+        r = client.post("/api/update", headers={"X-Panel-Action": "update",
+                                                "Origin": "http://evil.test"})
+        self.assertEqual(r.status_code, 403)
+
     def test_bad_kind(self):
         r = client.get("/api/opportunities?kind=bad")
         self.assertEqual(r.status_code, 400)
