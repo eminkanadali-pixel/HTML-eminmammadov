@@ -255,7 +255,7 @@ def opportunity_health():
     rows = load_opportunities()
     today = date.today()
     soon = today + timedelta(days=7)
-    active = archived = expired = expiring = verified = 0
+    active = archived = expired = expiring = verified = stale = 0
     last_checked = []
     for row in rows:
         if row.get("status", "active") == "archived":
@@ -270,6 +270,9 @@ def opportunity_health():
             expiring += 1
         if row.get("verified"):
             verified += 1
+        checked = _deadline(row.get("deadline_checked"))
+        if not checked or (today - checked).days > 30:
+            stale += 1
         if row.get("last_checked"):
             last_checked.append(str(row["last_checked"]))
     return {
@@ -279,7 +282,41 @@ def opportunity_health():
         "expired": expired,
         "expiring_soon": expiring,
         "verified": verified,
+        "stale": stale,
         "last_checked": min(last_checked) if last_checked else "",
+    }
+
+
+def deadline_report(max_age_days=30):
+    """Kataloqda tarix məlumatının təzəliyi hesabatı (uydurma tarix yoxdur)."""
+    today = date.today()
+    max_age = int(max_age_days)
+    stale, expired, missing = [], [], []
+    rows = [r for r in load_opportunities() if r.get("status", "active") != "archived"]
+    for row in rows:
+        checked = _deadline(row.get("deadline_checked"))
+        age = (today - checked).days if checked else None
+        entry = {
+            "id": row.get("id"),
+            "title": row.get("title"),
+            "kind": row.get("kind"),
+            "deadline": row.get("deadline"),
+            "deadline_checked": row.get("deadline_checked"),
+            "days_since_check": age,
+        }
+        if age is None or age > max_age:
+            stale.append(entry)
+        deadline = _deadline(row.get("deadline"))
+        if deadline and deadline < today:
+            expired.append(entry)
+        if not deadline:
+            missing.append(entry)
+    return {
+        "total": len(rows),
+        "max_age_days": max_age,
+        "stale": stale,
+        "expired": expired,
+        "missing_iso": missing,
     }
 
 

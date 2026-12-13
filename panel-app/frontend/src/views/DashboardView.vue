@@ -96,6 +96,9 @@ watch(() => props.dataVersion, load);
           ><b>{{ oppHealth.verified }}</b> təsdiqli</span
         >
         <span
+          ><b>{{ oppHealth.stale }}</b> yenilənmə lazım</span
+        >
+        <span
           ><b>{{ oppHealth.expired }}</b> vaxtı keçmiş</span
         >
         <span

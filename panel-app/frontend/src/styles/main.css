@@ -485,6 +485,16 @@ h2 {
   border-color: var(--green);
   background: rgba(80, 200, 140, 0.12);
 }
+.chip.stale {
+  border-color: rgba(240, 180, 80, 0.55);
+  background: rgba(240, 180, 80, 0.12);
+  color: #f0b450;
+  font-weight: 600;
+}
+.stale-note {
+  color: #f0b450;
+  font-weight: 600;
+}
 .secondary {
   border: 1px solid var(--line);
   background: var(--card);

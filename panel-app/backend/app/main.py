@@ -128,6 +128,11 @@ def opportunity_health():
     return {"ok": True, **repo.opportunity_health()}
 
 
+@app.get("/api/deadline-report")
+def deadline_report(max_age_days: int = Query(default=30, ge=1, le=365)):
+    return {"ok": True, **repo.deadline_report(max_age_days)}
+
+
 @app.get("/api/meta")
 def meta():
     return {"ok": True, **repo.opportunity_meta()}

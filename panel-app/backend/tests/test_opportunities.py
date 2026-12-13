@@ -102,6 +102,77 @@ class RealCatalogDeadlineTests(unittest.TestCase):
             self.assertTrue(rows[rid].get("deadline_note"), rid)
             self.assertTrue(rows[rid].get("deadline_url"), rid)
 
+    def test_kaust_and_epfl_have_verified_dates(self):
+        rows = self.ids(kind="education")
+        self.assertEqual(rows["edu-kaust"]["deadline"], "2027-01-03")
+        self.assertIn("KAUST Fellowship", rows["edu-kaust"]["deadline_note"])
+        self.assertEqual(rows["edu-epfl"]["deadline"], "2026-12-15")
+        self.assertIn("15 dekabr", rows["edu-epfl"]["deadline_note"])
+
+    def test_turkiye_burslari_points_to_official_calendar(self):
+        row = self.ids(kind="education")["edu-turkiye-burslari"]
+        self.assertEqual(row["deadline"], "Varies")
+        self.assertTrue(row["deadline_url"].startswith("https://turkiyeburslari.gov.tr/"))
+
+
+class DeadlineReportTests(unittest.TestCase):
+    def test_real_catalog_report_shape(self):
+        rep = repo.deadline_report(30)
+        self.assertGreaterEqual(rep["total"], 20)
+        self.assertIn("stale", rep)
+        self.assertIn("missing_iso", rep)
+        ids = {x["id"] for x in rep["missing_iso"]}
+        self.assertIn("edu-turkiye-burslari", ids)
+        self.assertNotIn("edu-kaust", ids)
+
+    def test_stale_detection_with_synthetic_rows(self):
+        fresh = date.today().isoformat()
+        old = (date.today() - timedelta(days=45)).isoformat()
+        rows = [
+            {
+                "id": "fresh",
+                "title": "F",
+                "kind": "education",
+                "deadline": "Varies",
+                "deadline_checked": fresh,
+                "status": "active",
+            },
+            {
+                "id": "old",
+                "title": "O",
+                "kind": "education",
+                "deadline": "Varies",
+                "deadline_checked": old,
+                "status": "active",
+            },
+            {
+                "id": "none",
+                "title": "N",
+                "kind": "education",
+                "deadline": "Varies",
+                "status": "active",
+            },
+            {
+                "id": "expired",
+                "title": "E",
+                "kind": "education",
+                "deadline": (date.today() - timedelta(days=1)).isoformat(),
+                "deadline_checked": fresh,
+                "status": "active",
+            },
+        ]
+        orig = repo.load_opportunities
+        repo.load_opportunities = lambda: rows
+        try:
+            rep = repo.deadline_report(30)
+        finally:
+            repo.load_opportunities = orig
+        stale = {x["id"] for x in rep["stale"]}
+        self.assertNotIn("fresh", stale)
+        self.assertIn("old", stale)
+        self.assertIn("none", stale)
+        self.assertEqual([x["id"] for x in rep["expired"]], ["expired"])
+
 
 if __name__ == "__main__":
     unittest.main()

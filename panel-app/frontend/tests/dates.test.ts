@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlineInfo } from "@/lib/dates";
+import { daysSince, deadlineInfo, isDeadlineStale } from "@/lib/dates";
 
 const now = new Date(2026, 5, 10); // 2026-06-10 local
 
@@ -29,5 +29,27 @@ describe("deadlineInfo", () => {
     expect(deadlineInfo("2026-05-01", now).kind).toBe("expired");
     expect(deadlineInfo("2027-01-01", now)).toMatchObject({ kind: "later", days: 205 });
     expect(deadlineInfo("2027-01-01", now).label).toBe("2027-01-01");
+  });
+});
+
+describe("daysSince / isDeadlineStale", () => {
+  it("counts days since a check date", () => {
+    expect(daysSince("2026-06-10", now)).toBe(0);
+    expect(daysSince("2026-06-05", now)).toBe(5);
+    expect(daysSince("2026-07-01", now)).toBe(-21);
+  });
+
+  it("returns null for missing or non-ISO input", () => {
+    expect(daysSince("", now)).toBeNull();
+    expect(daysSince(undefined, now)).toBeNull();
+    expect(daysSince("Varies", now)).toBeNull();
+  });
+
+  it("marks stale after 30 days; unknown dates are not flagged on cards", () => {
+    expect(isDeadlineStale("2026-06-10", now)).toBe(false);
+    expect(isDeadlineStale("2026-05-11", now)).toBe(false); // 30 days
+    expect(isDeadlineStale("2026-05-10", now)).toBe(true); // 31 days
+    expect(isDeadlineStale(undefined, now)).toBe(false);
+    expect(isDeadlineStale("2026-05-10", now, 60)).toBe(false);
   });
 });

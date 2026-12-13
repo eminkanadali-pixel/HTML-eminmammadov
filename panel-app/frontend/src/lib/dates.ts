@@ -22,3 +22,23 @@ export function deadlineInfo(deadline: string | undefined, now: Date = new Date(
   if (days <= 30) return { kind: "later", days, label: `${days} gün qaldı` };
   return { kind: "later", days, label: raw };
 }
+
+/** deadline_checked-dən bu günə qədər keçən gün sayı; tarix yoxdursa null. */
+export function daysSince(value: string | undefined, now: Date = new Date()): number | null {
+  const raw = (value || "").trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (!match) return null;
+  const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today - target) / DAY_MS);
+}
+
+/** deadline_checked 30 gündən köhnədirsə true; tarix yoxdursa nişan göstərilmir. */
+export function isDeadlineStale(
+  checked: string | undefined,
+  now: Date = new Date(),
+  maxAgeDays = 30,
+): boolean {
+  const age = daysSince(checked, now);
+  return age !== null && age > maxAgeDays;
+}

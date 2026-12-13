@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import OpportunityCard from "@/components/OpportunityCard.vue";
 import { getOpportunities } from "@/api/client";
 import { matchesOpportunity, fundingLabel } from "@/lib/filter";
-import { deadlineInfo } from "@/lib/dates";
+import { deadlineInfo, isDeadlineStale } from "@/lib/dates";
 import { safeUrl } from "@/lib/url";
 import type { Opportunity } from "@/types";
 
@@ -224,7 +224,12 @@ function deadlineText(item: Opportunity): string {
           </template>
           <template v-if="selected.deadline_checked">
             <dt>Tarix yoxlanıb</dt>
-            <dd>{{ selected.deadline_checked }}</dd>
+            <dd>
+              {{ selected.deadline_checked }}
+              <span v-if="isDeadlineStale(selected.deadline_checked)" class="stale-note">
+                · yenilənmə lazımdır
+              </span>
+            </dd>
           </template>
           <dt>Kateqoriya</dt>
           <dd>{{ selected.category || "—" }}</dd>

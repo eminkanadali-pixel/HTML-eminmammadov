@@ -31,10 +31,10 @@ Açın: `http://localhost:5173`
 
 ```powershell
 cd panel-app\backend
-.\.venv\Scripts\python -m unittest discover -s tests -v   # 24 test (izolə state DB)
+.\.venv\Scripts\python -m unittest discover -s tests -v   # 28 test (izolə state DB)
 
 cd ..\frontend
-npm test                                                   # 11 test
+npm test                                                   # 14 test
 npm run typecheck
 npm run build
 npx playwright test                                        # 22 E2E (öz izolə serverləri)
@@ -108,6 +108,13 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - Tarix yoxdursa kartda **“Rəsmi səhifədə yoxla ↗”**; modalda **Tarix qeydi / Tarix yoxlanıb / Rəsmi tarixlər**.
 - `deadline_days=30` filtri artıq real nəticə verir (Eiffel).
 
+## Sprint 2H — tarix təzəliyi və yeni proqramlar
+
+- **KAUST** (`edu-kaust`, 2027-01-03), **EPFL** (`edu-epfl`, 2026-12-15), **Türkiye Bursları** (rəsmi calendar linki).
+- `deadline_checked` 30 gündən köhnədirsə kartda **“Yenilənmə lazımdır”** nişanı; dashboard-da sayğac.
+- `GET /api/deadline-report` + `tools/deadline_report.py` — köhnəlmiş/keçmiş/tarixsiz kartlar hesabatı.
+- Yenilənmə qaydası: `docs/DEADLINE-UPDATE.md`.
+
 ## API
 
 - `GET /api/health`
@@ -117,6 +124,7 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - `GET /api/state` / `POST /api/state` (ulduz/oxunmuş/status; item JSON ilə)
 - `GET /api/status-history`
 - `GET /api/opportunity-health`
+- `GET /api/deadline-report?max_age_days=30`
 - `POST /api/update` (`X-Panel-Action: update`; fetch_all + make_dashboard + make_site)
 - `GET /api/stats` (stats + runs)
 - `GET /api/meta`

@@ -71,6 +71,7 @@ export type OpportunityHealth = {
   expired: number;
   expiring_soon: number;
   verified: number;
+  stale: number;
   last_checked: string;
 };
 

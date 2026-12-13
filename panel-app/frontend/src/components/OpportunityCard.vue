@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { Opportunity } from "@/types";
 import { fundingLabel } from "@/lib/filter";
-import { deadlineInfo } from "@/lib/dates";
+import { deadlineInfo, isDeadlineStale } from "@/lib/dates";
 import { safeUrl } from "@/lib/url";
 
 const props = defineProps<{ item: Opportunity; starred: boolean }>();
@@ -12,6 +12,7 @@ const emit = defineEmits<{
 }>();
 
 const deadline = computed(() => deadlineInfo(props.item.deadline));
+const stale = computed(() => isDeadlineStale(props.item.deadline_checked));
 </script>
 
 <template>
@@ -48,6 +49,7 @@ const deadline = computed(() => deadlineInfo(props.item.deadline));
       >
         Rəsmi səhifədə yoxla ↗
       </a>
+      <span v-if="stale" class="chip stale">Yenilənmə lazımdır</span>
     </div>
     <div class="actions">
       <a
