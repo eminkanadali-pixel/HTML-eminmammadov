@@ -71,6 +71,8 @@ böyük fayl yoxlaması (2 MB). Səhv varsa commit dayanır.
 ## 5. Lokal AI (Ollama + Continue)
 
 - Ollama `127.0.0.1:11434` üzərində işləyir; **internetə heç nə göndərilmir**.
+- Ollama Windows-a girişdə avtomatik başlayır (`HKCU\...\Run` → `ollama app.exe`).
+  Manual yoxlama: `scripts\ai.ps1`.
 - Modellər: `qwen2.5-coder:3b` (chat/edit/apply), `qwen2.5-coder:1.5b` (sürətli/autocomplete).
 - VS Code-da **Continue** paneli (yan panel) → “Panel Local AI” konfiqurasiyası avtomatik yüklənir
   (`%USERPROFILE%\.continue\config.yaml`).
