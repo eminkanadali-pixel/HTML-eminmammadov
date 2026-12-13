@@ -13,7 +13,7 @@ python tools\notify_telegram.py --dry-run  # göndərmədən yoxla
 
 - `tools/common.py` — təkrar funksiyalar (clean/http/date/dedupe/config/state).
 - `tools/make_site.py` — şəxsi state-i çıxaran ictimai build.
-- `tools/fetch_live.py` — **deprecated**; `_legacy/`-dəki köhnə pipeline arxivdir.
+- `tools/fetch_live.py` — **deprecated**; `fetch_all.py`-yə yönləndirən şimdir.
 - Google News default **deaktiv** (`enable_google_news=false`).
 - Remotive 6 saat interval; `jobsearch.az` robots yoxlaması.
 - LAN server tokeni: `PANEL_TOKEN` env və ya `data\server_token.txt`.

@@ -58,4 +58,4 @@ Bütün kartlarda **rəsmi mənbə** linki var. Fərdi vakansiya məlumatı həl
 - Köhnə panelin DB-si yalnız **oxunur** (`mode=ro`).
 - Ulduzlar `localStorage`-da saxlanılır.
 - Domen/hostinq/deploy yoxdur.
-- `platform/` (ictimai Django layihəsi) bu app-dən ayrıdır.
+- `platform/` (ictimai Django layihəsi) P0 kimi arxivlənib; əsas məqsəd HTML panelidir.

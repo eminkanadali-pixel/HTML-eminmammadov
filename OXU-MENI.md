@@ -21,8 +21,8 @@
   `public_excluded_sources` siyahısındakı mənbələr göstərilmir.
 - **LAN token:** `5-SERVER-TELEFON.bat` ilə server `?token=...` tələb edir.
   Token `data\server_token.txt`-də (git-ə düşmür) və ya `PANEL_TOKEN` env-də.
-- **`fetch_live.py` köhnəldi:** köhnə pipeline `tools\_legacy\`-dədir; əmr
-  `fetch_all.py`-yə yönləndirilir.
+- **`fetch_live.py` köhnəldi:** köhnə pipeline arxivdən çıxarılıb; `fetch_live.py` artıq
+  birbaşa `fetch_all.py`-yə yönləndirən şimdir.
 - **Sənədlər:** `SOURCE-COMPLIANCE.md`, `docs\STAGE-0-1-REPORT.md`,
   `docs\PUBLIC-PLATFORM-ARCHITECTURE.md`.
 
@@ -232,6 +232,6 @@ python tools\make_dashboard.py
 
 **Tema:** qara + yaşıl + qızılı (Wilson üslubu). Sağ üstdəki **☀ / 🌙** düyməsi ilə
 işıqlı rejimə keçid var; seçim `localStorage`-da (`pk_theme`) saxlanılır.
-`tools/_legacy/` içindəki köhnə dizayn faylları artıq istifadə olunmur.
+`tools/_legacy/` qovluğu və köhnə dizayn cəhdləri təmizlənib (backup-da saxlanılır).
 
 **Rəng kodu:** 💼 İş= mavi · 🌍 Remote= bənövşəyi · 📰 Xəbər= narıncı · 💻 Texno= firuzəyi · 🎓 Öyrənmə= yaşıl · 📍 Məkan= çəhrayı

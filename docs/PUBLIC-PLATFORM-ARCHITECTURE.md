@@ -5,10 +5,13 @@
 
 ## 1. İki məhsul modeli (C variantı)
 
+> **Arxiv qeydi (2026-12-13):** `platform/` P0 layihəsi arxivlənib və işçi qovluqdan
+> çıxarılıb. Əsas məqsəd HTML panelidir; bu sənəd gələcək üçün plan kimi saxlanılır.
+
 | Məhsul | Məqsəd | Texnologiya | Yerləşmə |
 |---|---|---|---|
 | **Şəxsi panel** (mövcud) | Şəxsi monitorinq, yedək, Telegram, Word | Python stdlib + SQLite + tək HTML | `Sexsi-Komekci/` (dəyişmir) |
-| **İctimai platforma** (yeni) | Vakansiya axtarışı, şirkətlər, hesablar, CV | Django + Postgres + Redis + Next.js | `Sexsi-Komekci/platform/` (yeni) |
+| **İctimai platforma** (P0 arxiv) | Vakansiya axtarışı, şirkətlər, hesablar, CV | Django + Postgres + Redis + Next.js | `platform/` (arxiv; backupda) |
 
 Panelin parserləri və mənbə təcrübəsi yeni platformanın ingestion qatına köçürülür.
 Panel public sayt deyil; `deploy/index.html` yalnız sanitizə olunmuş demo snapshot-dır.
@@ -22,7 +25,7 @@ Sexsi-Komekci/
 ├─ docs/
 │  ├─ STAGE-0-1-REPORT.md
 │  └─ PUBLIC-PLATFORM-ARCHITECTURE.md
-└─ platform/                   # YENİ
+└─ platform/                   # P0 arxiv (backupda; işçi qovluqda yoxdur)
    ├─ backend/                 # Django 5 + DRF
    ├─ workers/                 # Celery task-ları / adapterlər
    ├─ frontend/                # Next.js 15 + TypeScript
@@ -132,7 +135,7 @@ POST /api/v1/admin/sources/{id}/sync
 
 | Mərhələ | Əhatə | Müddət | Nəticə | Təsdiq |
 |---|---|---|---|---|
-| **P0** | `platform/` skeleti, Docker, Postgres, Django, admin | 1–2 həftə | İşləyən API skeleti | Bəli (infra) |
+| **P0** | `platform/` skeleti (arxivlənib), Docker, Postgres, Django, admin | 1–2 həftə | İşləyən API skeleti | Bəli (infra) |
 | **P1** | Data modeli, miqrasiya, 30–50 ATS mənbəyi | 2–3 həftə | Real vakansiya bazası | Bəli (mənbələr) |
 | **P2** | Next.js public MVP: ana, siyahı, filtr, detal, şirkət | 3–4 həftə | SEO-friendly sayt | Bəli (domen/hostinq) |
 | **P3** | Hesablar, saxlanılan, müraciət, CV, e-poçt | 2–3 həftə | Şəxsi kabinet | Bəli (e-poçt) |

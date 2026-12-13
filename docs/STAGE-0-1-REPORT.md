@@ -48,7 +48,7 @@ Sonrakı dəyişikliklər ayrıca commit-lərlə saxlanılır.
   `freshen`, `make_uid`, `now_iso`, `load_config`, `parse_int`, `source_state`,
   `robots_allowed`, `SOURCE_HOME`.
 - `sources.py` və `db.py` bu modula keçirildi; təkrar funksiyalar silindi.
-- `fetch_live.py` `tools/_legacy/`-yə köçürüldü; yerinə `fetch_all.py`-yə
+- `fetch_live.py` köhnə pipeline-ı arxivdən çıxarıldı; yerinə `fetch_all.py`-yə
   yönləndirən şim qoyuldu.
 - `make_dashboard.py`-də ölü `CSS_FILES/JS_FILES` məntiqi silindi;
   `SOURCE_HOME` tək Python mənbəyindən inject olunur.
