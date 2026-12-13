@@ -9,6 +9,7 @@ import type { Counts, Health, Item } from "@/types";
 
 const STORAGE_KEY = "panel2_stars_v1";
 const THEME_KEY = "panel2_theme";
+const DENSITY_KEY = "panel2_density";
 
 const tabs = [
   { id: "home", label: "Ana", icon: "⌂" },
@@ -46,6 +47,8 @@ const dataVersion = ref(0);
 const updating = ref(false);
 const updateMsg = ref("");
 const isLight = ref(false);
+const density = ref<"comfortable" | "compact">("comfortable");
+const printedAt = ref(new Date().toLocaleDateString("az-AZ"));
 const searchEl = ref<HTMLInputElement | null>(null);
 const paletteOpen = ref(false);
 const paletteQ = ref("");
@@ -191,10 +194,27 @@ function toggleTheme() {
   applyTheme();
 }
 
+function applyDensity() {
+  document.body.classList.toggle("compact", density.value === "compact");
+  localStorage.setItem(DENSITY_KEY, density.value);
+}
+
+function toggleDensity() {
+  density.value = density.value === "compact" ? "comfortable" : "compact";
+  applyDensity();
+}
+
 function onKeydown(event: KeyboardEvent) {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     openPalette();
+    return;
+  }
+  const tag = (event.target as HTMLElement | null)?.tagName?.toLowerCase() || "";
+  const typing = ["input", "textarea", "select"].includes(tag);
+  if (!typing && !paletteOpen.value && event.key === "/") {
+    event.preventDefault();
+    searchEl.value?.focus();
     return;
   }
   if (paletteOpen.value) {
@@ -264,7 +284,10 @@ async function loadMeta() {
 
 onMounted(() => {
   isLight.value = localStorage.getItem(THEME_KEY) === "light";
+  density.value = localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : "comfortable";
+  printedAt.value = new Date().toLocaleDateString("az-AZ");
   applyTheme();
+  applyDensity();
   document.addEventListener("keydown", onKeydown);
   loadStars();
   loadMeta();
@@ -278,6 +301,10 @@ onUnmounted(() => {
 
 <template>
   <div class="app-shell">
+    <div class="print-head">
+      <b>Şəxsi Köməkçi 2.0 — {{ titleFor(active) }}</b>
+      <small>{{ printedAt }} · {{ search ? "axtarış: " + search : "filtrsiz" }}</small>
+    </div>
     <header class="topbar">
       <div class="brand">
         <span class="logo">ŞK</span>
@@ -298,30 +325,47 @@ onUnmounted(() => {
         >
           {{ isLight ? "🌙" : "☀" }}
         </button>
-        <input ref="searchEl" v-model="search" class="search" placeholder="Axtar… (Ctrl+K)" />
+        <button
+          class="refresh"
+          @click="toggleDensity"
+          :title="density === 'compact' ? 'Geniş rejim' : 'Sıx rejim'"
+          :aria-label="density === 'compact' ? 'Geniş rejim' : 'Sıx rejim'"
+          :aria-pressed="density === 'compact'"
+        >
+          {{ density === "compact" ? "▤" : "▥" }}
+        </button>
+        <input
+          ref="searchEl"
+          v-model="search"
+          class="search"
+          placeholder="Axtar… (Ctrl+K, /)"
+          aria-label="Elanlarda axtarış"
+        />
       </div>
     </header>
 
-    <nav class="tabs">
+    <nav class="tabs" role="tablist" aria-label="Bölmələr">
       <button
         v-for="tab in tabs"
         :key="tab.id"
         class="tab"
+        role="tab"
+        :aria-selected="active === tab.id"
         :class="{ on: active === tab.id }"
         @click="go(tab.id)"
       >
-        <span>{{ tab.icon }}</span>
+        <span aria-hidden="true">{{ tab.icon }}</span>
         {{ tab.label }}
         <small v-if="countFor(tab.id)">{{ countFor(tab.id) }}</small>
       </button>
     </nav>
 
-    <p v-if="apiError" class="banner error">
+    <p v-if="apiError" class="banner error" role="alert">
       API xətası: {{ apiError }}. Backend `127.0.0.1:8780` ünvanında işləyirmi?
     </p>
-    <p v-if="updateMsg" class="banner info">{{ updateMsg }}</p>
+    <p v-if="updateMsg" class="banner info" aria-live="polite">{{ updateMsg }}</p>
 
-    <main class="main">
+    <main class="main" role="main">
       <DashboardView
         v-if="active === 'home'"
         :counts="counts"

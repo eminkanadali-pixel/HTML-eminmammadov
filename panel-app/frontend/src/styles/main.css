@@ -815,7 +815,63 @@ footer {
   }
 }
 
+.print-head {
+  display: none;
+}
+body.compact .cards {
+  gap: 8px;
+}
+body.compact .card {
+  padding: 11px 12px;
+  gap: 6px;
+}
+body.compact .card h3 {
+  font-size: 14px;
+}
+body.compact .desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+body.compact .chips {
+  gap: 4px;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .tab,
+  .banner,
+  .modal {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 @media print {
+  .print-head {
+    display: block !important;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #ccc;
+  }
+  .print-head small {
+    display: block;
+    color: #333 !important;
+    margin-top: 2px;
+  }
+  .desc {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    overflow: visible !important;
+  }
   body {
     background: #fff !important;
     color: #000 !important;

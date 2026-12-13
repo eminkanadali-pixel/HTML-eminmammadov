@@ -8,7 +8,7 @@ async function resetState(request: import("@playwright/test").APIRequestContext,
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Şəxsi Köməkçi 2.0")).toBeVisible();
+  await expect(page.locator(".brand b")).toHaveText("Şəxsi Köməkçi 2.0");
 });
 
 test("loads dashboard and all items", async ({ page }) => {
@@ -112,11 +112,40 @@ test("education cards expose verified deadline info", async ({ page }) => {
 });
 
 test("theme toggle persists class", async ({ page }) => {
-  const button = page.locator('button[title*="rejim"]');
+  const button = page.locator('button[title*="rejim"]').first();
   await button.click();
   await expect(page.locator("body")).toHaveClass(/light/);
   await button.click();
   await expect(page.locator("body")).not.toHaveClass(/light/);
+});
+
+test("compact density persists and slash focuses search", async ({ page }) => {
+  const density = page.getByRole("button", { name: "Sıx rejim" });
+  await density.click();
+  await expect(page.locator("body")).toHaveClass(/compact/);
+  await page.reload();
+  await expect(page.locator("body")).toHaveClass(/compact/);
+  await page.getByRole("button", { name: "Geniş rejim" }).click();
+  await expect(page.locator("body")).not.toHaveClass(/compact/);
+
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("/");
+  await expect(page.locator(".search")).toBeFocused();
+});
+
+test("print header is hidden on screen", async ({ page }) => {
+  await expect(page.locator(".print-head")).toBeHidden();
+  await expect(page.locator(".print-head")).toContainText("Şəxsi Köməkçi 2.0");
+});
+
+test("360px viewport has no horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.locator(".tab", { hasText: "Xaricdə təhsil" }).click();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(2);
 });
 
 test("mobile layout has no horizontal overflow", async ({ page }) => {

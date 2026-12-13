@@ -37,7 +37,7 @@ cd ..\frontend
 npm test                                                   # 14 test
 npm run typecheck
 npm run build
-npx playwright test                                        # 22 E2E (öz izolə serverləri)
+npx playwright test                                        # 28 E2E (öz izolə serverləri)
 ```
 
 Keyfiyyət:
@@ -114,6 +114,14 @@ CI: `.github/workflows/panel-app-ci.yml` — backend test/lint, frontend lint/ty
 - `deadline_checked` 30 gündən köhnədirsə kartda **“Yenilənmə lazımdır”** nişanı; dashboard-da sayğac.
 - `GET /api/deadline-report` + `tools/deadline_report.py` — köhnəlmiş/keçmiş/tarixsiz kartlar hesabatı.
 - Yenilənmə qaydası: `docs/DEADLINE-UPDATE.md`.
+
+## Sprint 2I — UI/UX cilası
+
+- Axtarış **250 ms debounce** (hər vuruşda API sorğusu yox).
+- **Sıx/geniş rejim** düyməsi (yadda saxlanılır), çap üçün başlıq (`print-head`).
+- **`/`** klaviatura qısayolu axtarışa fokus edir; `Ctrl/Cmd+K` palette qalır.
+- `role="tablist"`/`aria-selected`, `focus-visible`, `prefers-reduced-motion`.
+- 360 px viewport üçün E2E testi.
 
 ## API
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import ItemCard from "@/components/ItemCard.vue";
 import { getItems, getStatusHistory, type StatusHistory } from "@/api/client";
 import { safeUrl } from "@/lib/url";
@@ -129,10 +129,23 @@ onMounted(() => {
   load(true);
   loadHistory();
 });
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 watch(
-  () => [props.kind, props.q, hours.value, onlyNew.value],
+  () => props.q,
+  () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => load(true), 250);
+  },
+);
+watch(
+  () => [props.kind, hours.value, onlyNew.value],
   () => load(true),
 );
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+});
 </script>
 
 <template>
