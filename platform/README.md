@@ -131,6 +131,9 @@ docker compose down -v       # DB/Redis volume-ları silinir (DİQQƏT!)
 
 ## P1 (növbəti mərhələ, təsdiq tələb olunur)
 
+> Mənbə araşdırması: `docs/P1-SOURCE-RESEARCH.md` və `docs/P1-SOURCE-RESEARCH.csv`
+> (50 şirkət, ATS/ToS/robots qiymətləndirməsi; heç bir mənbə aktivləşdirilməyib).
+
 1. `companies`, `sources`, `jobs`, `job_sources` modelləri + miqrasiyalar.
 2. Django Admin-də şirkət/mənbə/vakansiya idarəetməsi.
 3. 30–50 real ATS mənbəyi (hüquqi gate ilə).
