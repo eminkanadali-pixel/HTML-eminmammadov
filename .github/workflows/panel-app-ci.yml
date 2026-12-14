@@ -22,6 +22,7 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: ruff check app tests
       - run: black --check app tests
+      - run: python tests/seed_ci.py
       - run: python -m unittest discover -s tests -v
 
   frontend:
