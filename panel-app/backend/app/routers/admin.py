@@ -73,6 +73,24 @@ def run_update() -> dict:
                     "error": (proc.stderr or proc.stdout)[-800:],
                     "output": "\n".join(outputs)[-2000:],
                 }
+        for script in ("notify_telegram.py", "notify_deadlines.py"):
+            path = TOOLS / script
+            if not path.exists():
+                continue
+            try:
+                proc = subprocess.run(
+                    [python_executable(), str(path)],
+                    cwd=str(ROOT),
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=120,
+                    env=env,
+                )
+                outputs.append(proc.stdout.strip())
+            except Exception as exc:  # noqa: BLE001 - bildiriş yeniləməni bloklamır
+                outputs.append(f"{script}: {type(exc).__name__}: {exc}")
         UPDATE_STATE["last_finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
         return {
             "ok": True,

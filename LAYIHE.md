@@ -376,6 +376,17 @@ panel-app\TUNEL-BASLAT.bat
 - Exe-i layihə qovluğundan kənara köçürsən, yanına `data\`, `panel-app\frontend\dist\`
   qovluqları da lazımdır (tam portativlik üçün `PANEL_ROOT` göstərilməlidir).
 
+### Telegram bildirişləri (lokal + bulud)
+
+- `tools\notify_telegram.py` — yeni elanların xülasəsi (`data\live.json` əsasında).
+- `tools\notify_deadlines.py` — 7 gün içində bitən xarici təhsil/iş deadline-ləri; eyni deadline
+  bir dəfə göndərilir (`data\tg_deadlines.json`). Test: `python tools\notify_deadlines.py --dry-run`.
+- Panelin “Yenilə” düyməsi (backend `admin.py`) yeniləmədən sonra hər iki bildirişi işlədir;
+  köhnə `tools\update.ps1` planı da davam edir.
+- GitHub Actions `deploy-pages.yml` hər cloud yeniləməsindən sonra Telegram bildirişi göndərir:
+  repo secret-ləri `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID` lazımdır; dedup faylları cache-dədir.
+- Token/chat lokalda `data\telegram.json`-dadır (git-ə düşmür).
+
 ## 12. Yedəkləmə və bərpa
 
 - `panel-app\YEDEK-AL.bat` → `Desktop\YEDEKLER\panel-app-backup-<tarix>.zip`

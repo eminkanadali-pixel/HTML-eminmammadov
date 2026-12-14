@@ -43,6 +43,8 @@ jobs:
             data/panel.db
             data/live.json
             data/source_state.json
+            data/tg_last.json
+            data/tg_deadlines.json
           key: panel-data-${{ github.run_id }}
           restore-keys: |
             panel-data-
@@ -63,6 +65,15 @@ jobs:
 
       - name: Export static snapshot
         run: python panel-app/tools/export_static.py
+
+      - name: Notify Telegram
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python tools/notify_telegram.py
+          python tools/notify_deadlines.py
 
       - name: Build frontend
         working-directory: panel-app/frontend
