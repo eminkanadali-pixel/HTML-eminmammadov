@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import AppIcon from "@/components/AppIcon.vue";
 
 defineProps<{
   title: string;
@@ -37,11 +38,15 @@ defineExpose({ focusSearch });
 <template>
   <header class="topbar">
     <div class="topbar-title">
-      <h1>{{ title }}</h1>
-      <small>{{ subtitle }}</small>
+      <span class="title-spark" aria-hidden="true"></span>
+      <div>
+        <h1>{{ title }}</h1>
+        <small>{{ subtitle }}</small>
+      </div>
     </div>
 
     <div class="search-wrap">
+      <AppIcon name="search" :size="16" class="search-ico" />
       <input
         ref="searchEl"
         :value="search"
@@ -56,42 +61,42 @@ defineExpose({ focusSearch });
     <div class="top-actions">
       <span class="status" :class="status">{{ status || "yüklənir" }}</span>
       <button class="refresh" :disabled="updating" title="Məlumatı yenilə" @click="emit('refresh')">
-        <span aria-hidden="true">{{ updating ? "⏳" : "↻" }}</span>
+        <AppIcon name="refresh" :size="16" :class="{ spin: updating }" />
         <span class="refresh-label">{{ updating ? "Yenilənir" : "Yenilə" }}</span>
       </button>
       <button
-        class="refresh"
+        class="refresh icon-only"
         :title="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'"
         :aria-label="isLight ? 'Qaranlıq rejim' : 'İşıqlı rejim'"
         @click="emit('theme')"
       >
-        {{ isLight ? "🌙" : "☀" }}
+        <AppIcon :name="isLight ? 'moon' : 'sun'" :size="17" />
       </button>
       <button
-        class="refresh"
+        class="refresh icon-only"
         :title="compact ? 'Geniş rejim' : 'Sıx rejim'"
         :aria-label="compact ? 'Geniş rejim' : 'Sıx rejim'"
         :aria-pressed="compact"
         @click="emit('density')"
       >
-        {{ compact ? "▤" : "▥" }}
+        <AppIcon :name="compact ? 'grid' : 'rows'" :size="17" />
       </button>
       <button
-        class="refresh"
+        class="refresh icon-only"
         title="Sinxronizasiya"
         aria-label="Sinxronizasiya"
         @click="emit('sync')"
       >
-        ☁
+        <AppIcon name="cloud" :size="17" />
       </button>
       <button
         v-if="authRequired"
-        class="refresh"
+        class="refresh icon-only"
         title="Çıxış"
         aria-label="Çıxış"
         @click="emit('logout')"
       >
-        ⎋
+        <AppIcon name="logout" :size="17" />
       </button>
     </div>
   </header>

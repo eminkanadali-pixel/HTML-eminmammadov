@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { ApiError, login } from "@/api/client";
+import AppLogo from "@/components/AppLogo.vue";
 
 const emit = defineEmits<{ (e: "done"): void }>();
 const password = ref("");
@@ -33,10 +34,10 @@ async function submit() {
   <div class="login-screen">
     <aside class="login-brand">
       <div class="brand">
-        <span class="logo">ŞK</span>
+        <AppLogo class="logo" />
         <div>
           <b>Şəxsi Köməkçi 2.0</b>
-          <small>Karyera & monitorinq</small>
+          <small>Karyera &amp; monitorinq</small>
         </div>
       </div>
 

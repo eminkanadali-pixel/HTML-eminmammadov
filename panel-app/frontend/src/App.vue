@@ -88,14 +88,14 @@ function go(tab: string) {
 
 const commands = computed<PaletteCommand[]>(() => {
   const list: PaletteCommand[] = tabs.map((tab) => ({
-    label: `${tab.icon} ${tab.label}`,
+    label: tab.label,
     action: () => go(tab.id),
   }));
   list.push(
-    { label: "🔄 Yenilə", action: refresh },
-    { label: "☀/🌙 Tema dəyiş", action: toggleTheme },
+    { label: "Məlumatı yenilə", action: refresh },
+    { label: "Tema dəyiş", action: toggleTheme },
     {
-      label: "🔎 Axtarışa fokus",
+      label: "Axtarışa fokus",
       action: () => nextTick(() => topbar.value?.focusSearch()),
     },
   );
@@ -154,7 +154,7 @@ onUnmounted(() => {
 <template>
   <p v-if="authChecking" class="state boot">Yüklənir…</p>
   <LoginView v-else-if="authRequired && !authed" @done="onLoggedIn" />
-  <div v-else class="app-shell">
+  <div v-else class="app-frame">
     <div class="print-head">
       <b>Şəxsi Köməkçi 2.0 — {{ titleFor(active) }}</b>
       <small>{{ printedAt }} · {{ search ? "axtarış: " + search : "filtrsiz" }}</small>

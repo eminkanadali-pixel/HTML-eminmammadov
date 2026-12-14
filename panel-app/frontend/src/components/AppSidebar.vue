@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Counts } from "@/types";
 import { syncState } from "@/composables/useSync";
+import AppIcon from "@/components/AppIcon.vue";
+import AppLogo from "@/components/AppLogo.vue";
 
 const props = defineProps<{
   tabs: { id: string; label: string; icon: string }[];
@@ -24,54 +26,51 @@ function countFor(id: string): number {
 </script>
 
 <template>
-  <aside class="sidebar">
-    <div class="brand">
-      <span class="logo">ŞK</span>
-      <div>
-        <b>Şəxsi Köməkçi 2.0</b>
-        <small>Karyera & monitorinq</small>
+  <header class="top-dock">
+    <div class="dock-inner">
+      <div class="brand">
+        <AppLogo class="logo" />
+        <div class="brand-text">
+          <b>Şəxsi Köməkçi 2.0</b>
+          <small>Karyera &amp; monitorinq</small>
+        </div>
       </div>
-    </div>
 
-    <span class="sidebar-label">Bölmələr</span>
-    <nav class="tabs" role="tablist" aria-label="Bölmələr">
+      <nav class="tabs" role="tablist" aria-label="Bölmələr">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          class="tab"
+          role="tab"
+          :aria-selected="active === tab.id"
+          :class="{ on: active === tab.id }"
+          @click="emit('go', tab.id)"
+        >
+          <span class="tab-ico" aria-hidden="true"><AppIcon :name="tab.icon" :size="16" /></span>
+          <span class="tab-label">{{ tab.label }}</span>
+          <small v-if="countFor(tab.id)">{{ countFor(tab.id) }}</small>
+        </button>
+      </nav>
+
       <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        class="tab"
-        role="tab"
-        :aria-selected="active === tab.id"
-        :class="{ on: active === tab.id }"
-        @click="emit('go', tab.id)"
+        class="dock-sync"
+        :class="{
+          on: syncState.configured,
+          error: Boolean(syncState.error),
+          busy: syncState.syncing,
+        }"
+        type="button"
+        :title="
+          syncState.configured
+            ? 'Sinxronizasiya açıqdır' + (syncState.lastSync ? ' · ' + syncState.lastSync : '')
+            : 'Cihazlar arası sinxronizasiya'
+        "
+        aria-label="Sinxronizasiya"
+        @click="emit('sync-open')"
       >
-        <span aria-hidden="true">{{ tab.icon }}</span>
-        {{ tab.label }}
-        <small v-if="countFor(tab.id)">{{ countFor(tab.id) }}</small>
+        <AppIcon name="cloud" :size="18" />
+        <span class="sync-dot" aria-hidden="true"></span>
       </button>
-    </nav>
-
-    <button
-      class="sync-card"
-      :class="{ on: syncState.configured, error: Boolean(syncState.error) }"
-      type="button"
-      title="Cihazlar arası sinxronizasiya"
-      @click="emit('sync-open')"
-    >
-      <span class="sync-ico" aria-hidden="true">☁</span>
-      <span class="sync-text">
-        <b>{{ syncState.syncing ? "Sinxronlaşdırılır…" : "Sinxronizasiya" }}</b>
-        <small v-if="syncState.error">Xəta: {{ syncState.error }}</small>
-        <small v-else-if="syncState.configured">
-          Açıq{{ syncState.lastSync ? " · " + syncState.lastSync : "" }}
-        </small>
-        <small v-else>Cihazlar arası eyniləşdirmə</small>
-      </span>
-    </button>
-
-    <div class="sidebar-foot">
-      <span><b>Status:</b> {{ status || "yüklənir" }}</span>
-      <span><b>Data:</b> {{ generatedAt || "—" }}</span>
-      <span>{{ staticMode ? "Statik · GitHub Pages" : "Lokal · parol qorunur" }}</span>
     </div>
-  </aside>
+  </header>
 </template>

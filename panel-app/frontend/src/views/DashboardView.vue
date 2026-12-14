@@ -9,6 +9,7 @@ import {
 } from "@/api/client";
 import { formatDateLong } from "@/lib/dates";
 import { readLocal, writeLocal } from "@/lib/localState";
+import AppIcon from "@/components/AppIcon.vue";
 import { aiState, ensureAiStatus, requestDigest } from "@/composables/useAi";
 import type { Counts, Health } from "@/types";
 
@@ -27,14 +28,14 @@ const digestError = ref("");
 const digestLoading = ref(false);
 
 const cards = [
-  ["jobs_az", "İş · AZ", "💼"],
-  ["jobs_remote", "Remote iş", "🌍"],
-  ["news_az", "Xəbər · AZ", "📰"],
-  ["news_tech", "Texno", "💻"],
-  ["learning", "Öyrənmə", "🎓"],
-  ["places", "Məkanlar", "📍"],
-  ["abroad_jobs", "Xaricdə iş", "✈️"],
-  ["abroad_education", "Xaricdə təhsil", "🏫"],
+  ["jobs_az", "İş · AZ", "briefcase"],
+  ["jobs_remote", "Remote iş", "globe"],
+  ["news_az", "Xəbər · AZ", "newspaper"],
+  ["news_tech", "Texno", "cpu"],
+  ["learning", "Öyrənmə", "graduation"],
+  ["places", "Məkanlar", "pin"],
+  ["abroad_jobs", "Xaricdə iş", "plane"],
+  ["abroad_education", "Xaricdə təhsil", "school"],
 ] as const;
 
 const byDate = computed(() => {
@@ -106,20 +107,27 @@ watch(() => props.dataVersion, load);
           bir panelde.
         </p>
         <div class="hero-actions">
-          <button class="btn-primary" @click="emit('go', 'all')">Bütün elanlar</button>
+          <button class="btn-primary" @click="emit('go', 'all')">
+            <AppIcon name="layers" :size="16" />
+            Bütün elanlar
+          </button>
           <button class="btn-secondary" @click="emit('go', 'abroad_education')">
+            <AppIcon name="school" :size="16" />
             Xaricdə təhsil
           </button>
-          <button class="btn-secondary" @click="emit('go', 'starred')">⭐ Ulduzlar</button>
+          <button class="btn-secondary" @click="emit('go', 'starred')">
+            <AppIcon name="star" :size="16" />
+            Ulduzlar
+          </button>
         </div>
         <div class="hero-meta">
-          <span>📅 {{ today }}</span>
-          <span>🗂 {{ counts.all?.total ?? 0 }} qeyd</span>
-          <span>🔗 Rəsmi mənbələr</span>
+          <span><AppIcon name="calendar" :size="13" /> {{ today }}</span>
+          <span><AppIcon name="layers" :size="13" /> {{ counts.all?.total ?? 0 }} qeyd</span>
+          <span><AppIcon name="link" :size="13" /> Rəsmi mənbələr</span>
         </div>
       </div>
       <div class="health" :class="health?.status">
-        <b>{{ health?.status || "yüklənir" }}</b>
+        <b><AppIcon name="shield" :size="14" /> {{ health?.status || "yüklənir" }}</b>
         <span>DB: {{ health?.database || "—" }}</span>
         <span>Son data: {{ health?.generated_at || "—" }}</span>
         <span>İşlək bölmə: {{ cards.length }}</span>
@@ -128,12 +136,12 @@ watch(() => props.dataVersion, load);
 
     <div class="stat-grid">
       <button v-for="[key, label, icon] in cards" :key="key" class="stat" @click="emit('go', key)">
-        <span class="stat-ico" aria-hidden="true">{{ icon }}</span>
+        <span class="stat-ico" aria-hidden="true"><AppIcon :name="icon" :size="22" /></span>
         <span class="stat-info">
           <b>{{ counts[key]?.total ?? 0 }}</b>
           <small>{{ label }}</small>
         </span>
-        <i class="stat-arrow" aria-hidden="true">↗</i>
+        <i class="stat-arrow" aria-hidden="true"><AppIcon name="arrowUpRight" :size="15" /></i>
       </button>
     </div>
 
@@ -164,7 +172,7 @@ watch(() => props.dataVersion, load);
 
     <div v-if="aiState.available" class="panel ai-panel">
       <div class="panel-head">
-        <h3>✨ AI günlük xülasə</h3>
+        <h3><AppIcon name="sparkles" :size="16" /> AI günlük xülasə</h3>
         <span class="count-pill">{{ aiState.model }}</span>
       </div>
       <p v-if="digestLoading" class="state">AI düşünür… (lokal model, 5–15 san)</p>
@@ -224,12 +232,18 @@ watch(() => props.dataVersion, load);
     <div class="panel">
       <h3>Sürətli keçidlər</h3>
       <div class="quick-links">
-        <button class="btn-primary" @click="emit('go', 'abroad_jobs')">✈️ Xaricdə işlər</button>
-        <button class="btn-secondary" @click="emit('go', 'abroad_education')">
-          🏫 Xaricdə təhsil
+        <button class="btn-primary" @click="emit('go', 'abroad_jobs')">
+          <AppIcon name="plane" :size="16" /> Xaricdə işlər
         </button>
-        <button class="btn-secondary" @click="emit('go', 'applied')">📋 Müraciətlər</button>
-        <button class="btn-secondary" @click="emit('go', 'starred')">⭐ Ulduzlar</button>
+        <button class="btn-secondary" @click="emit('go', 'abroad_education')">
+          <AppIcon name="school" :size="16" /> Xaricdə təhsil
+        </button>
+        <button class="btn-secondary" @click="emit('go', 'applied')">
+          <AppIcon name="clipboard" :size="16" /> Müraciətlər
+        </button>
+        <button class="btn-secondary" @click="emit('go', 'starred')">
+          <AppIcon name="star" :size="16" /> Ulduzlar
+        </button>
       </div>
       <p class="note">
         Xaricdə iş və təhsil bölmələri rəsmi portal/proqram kataloqudur. Fərdi vakansiyalar yalnız

@@ -1,6 +1,5 @@
 /* ============================================================
-   Components: buttons, panels, cards, chips, states, history
-   (Premium Dark)
+   Components — Aurora Bento: buttons, panels, cards, overlays
    ============================================================ */
 
 /* ---------- buttons ---------- */
@@ -8,56 +7,70 @@
 .btn-secondary,
 .secondary,
 .more {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 13px;
+  border-radius: 14px;
   padding: 10px 16px;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 680;
   cursor: pointer;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
   color: var(--ink-soft);
-  transition:
-    transform 0.12s ease,
-    box-shadow 0.16s ease,
-    border-color 0.16s ease,
-    background 0.16s ease,
-    color 0.16s ease,
-    filter 0.16s ease;
+  overflow: hidden;
   text-decoration: none;
   line-height: 1.2;
   white-space: nowrap;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease,
+    filter 0.18s ease;
 }
 .btn-primary {
   background: var(--grad-accent);
   border-color: transparent;
-  color: var(--accent-ink);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.25) inset,
-    0 16px 34px -18px rgba(124, 140, 255, 0.85);
-}
-.btn-primary:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.05);
+  color: #fff;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.28) inset,
-    0 20px 40px -18px rgba(124, 140, 255, 0.95);
+    0 16px 32px -16px rgba(255, 111, 181, 0.75);
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  transition: none;
+  pointer-events: none;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.3) inset,
+    0 22px 40px -16px rgba(255, 111, 181, 0.9);
   text-decoration: none;
 }
-.btn-secondary,
-.secondary {
-  background: var(--surface-2);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+.btn-primary:hover::after {
+  animation: sheen 0.75s ease;
 }
 .btn-secondary:hover,
 .secondary:hover,
 .more:hover {
-  border-color: var(--line-strong);
+  border-color: rgba(196, 170, 255, 0.42);
   color: var(--ink);
   background: var(--surface-3);
+  transform: translateY(-1px);
   text-decoration: none;
 }
 .btn-primary:active,
@@ -73,29 +86,40 @@
 
 /* ---------- panels ---------- */
 .panel {
+  position: relative;
   border: 1px solid var(--line);
   background: var(--grad-panel);
   border-radius: var(--r-lg);
   padding: 22px;
   box-shadow: var(--shadow-1);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.panel:hover {
+  border-color: rgba(196, 170, 255, 0.24);
 }
 .panel h3 {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   margin: 0 0 16px;
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 720;
   letter-spacing: -0.015em;
 }
 .panel h3::before {
   content: "";
-  width: 4px;
-  height: 16px;
-  border-radius: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  transform: rotate(45deg);
   background: var(--grad-accent);
-  box-shadow: 0 0 14px rgba(124, 140, 255, 0.55);
+  box-shadow: 0 0 14px rgba(255, 111, 181, 0.65);
   flex: none;
+}
+.panel-head h3::before {
+  display: none;
 }
 .note {
   color: var(--mut);
@@ -125,55 +149,88 @@
   background: var(--grad-card);
   box-shadow: var(--shadow-1);
   overflow: hidden;
+  animation: rise 0.45s cubic-bezier(0.22, 0.8, 0.25, 1) both;
   transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    transform 0.22s cubic-bezier(0.22, 0.8, 0.25, 1),
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+.cards > .card:nth-child(1) {
+  animation-delay: 0.02s;
+}
+.cards > .card:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.cards > .card:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.cards > .card:nth-child(4) {
+  animation-delay: 0.14s;
+}
+.cards > .card:nth-child(5) {
+  animation-delay: 0.18s;
+}
+.cards > .card:nth-child(6) {
+  animation-delay: 0.22s;
 }
 .card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--accent), rgba(246, 180, 92, 0.7) 45%, transparent 85%);
+  background: linear-gradient(90deg, var(--pink), var(--accent) 48%, var(--cyan) 90%, transparent);
   opacity: 0;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.24s ease;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -120px;
+  bottom: -140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(168, 120, 255, 0.22), transparent 68%);
+  opacity: 0;
+  transition: opacity 0.26s ease;
+  pointer-events: none;
 }
 .card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(124, 140, 255, 0.28);
+  transform: translateY(-5px);
+  border-color: rgba(196, 170, 255, 0.38);
   box-shadow: var(--shadow-2);
 }
-.card:hover::before {
+.card:hover::before,
+.card:hover::after {
   opacity: 1;
 }
 .card.read {
-  opacity: 0.68;
+  opacity: 0.66;
 }
 .card.read:hover {
-  opacity: 0.92;
+  opacity: 0.94;
 }
 .card h3 {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
-  line-height: 1.38;
+  font-weight: 720;
+  line-height: 1.4;
   letter-spacing: -0.02em;
 }
 .card h3 a {
   color: var(--ink);
   text-decoration: none;
-  background-image: linear-gradient(var(--accent), var(--accent));
-  background-size: 0% 1px;
+  background-image: linear-gradient(90deg, var(--pink), var(--accent));
+  background-size: 0% 1.5px;
   background-repeat: no-repeat;
   background-position: 0 100%;
   transition:
-    background-size 0.25s ease,
+    background-size 0.28s ease,
     color 0.2s ease;
 }
 .card h3 a:hover {
   color: var(--accent);
-  background-size: 100% 1px;
+  background-size: 100% 1.5px;
   text-decoration: none;
 }
 .card-top {
@@ -201,7 +258,7 @@
   font-weight: 800;
   font-size: 9.5px;
   background: var(--accent-soft);
-  border: 1px solid rgba(124, 140, 255, 0.24);
+  border: 1px solid rgba(197, 155, 255, 0.28);
   border-radius: 999px;
   padding: 4px 10px;
   line-height: 1;
@@ -213,11 +270,12 @@
   height: 5px;
   border-radius: 50%;
   background: currentColor;
+  box-shadow: 0 0 8px currentColor;
 }
 .kind.education {
-  color: var(--gold);
-  background: var(--gold-soft);
-  border-color: rgba(246, 180, 92, 0.28);
+  color: var(--cyan);
+  background: var(--cyan-soft);
+  border-color: rgba(95, 227, 255, 0.3);
 }
 .new-badge {
   display: inline-flex;
@@ -228,13 +286,13 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1;
-  color: var(--accent-ink);
-  background: var(--grad-accent);
-  box-shadow: 0 6px 16px -10px rgba(124, 140, 255, 0.9);
+  color: #fff;
+  background: linear-gradient(135deg, var(--pink), var(--accent-2));
+  box-shadow: 0 8px 18px -10px rgba(255, 111, 181, 0.9);
 }
 .country {
   border: 1px solid var(--line);
-  background: var(--surface-3);
+  background: color-mix(in srgb, var(--surface-3) 55%, transparent);
   border-radius: 999px;
   padding: 3px 10px;
   font-size: 10px;
@@ -274,7 +332,7 @@
   font-size: 13px;
   line-height: 1.6;
   margin: 0;
-  opacity: 0.88;
+  opacity: 0.9;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -300,11 +358,11 @@
   border-radius: 999px;
   padding: 4px 10px;
   color: var(--ink-soft);
-  background: color-mix(in srgb, var(--surface-3) 70%, transparent);
+  background: color-mix(in srgb, var(--surface-3) 45%, transparent);
   white-space: nowrap;
 }
 .chip.deadline {
-  border-color: rgba(124, 140, 255, 0.4);
+  border-color: rgba(197, 155, 255, 0.4);
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 700;
@@ -321,7 +379,7 @@ body.light .chip.deadline.d-soon {
 }
 .chip.deadline.d-later {
   border-color: var(--line);
-  background: var(--surface-3);
+  background: color-mix(in srgb, var(--surface-3) 55%, transparent);
   color: var(--ink-soft);
   font-weight: 600;
 }
@@ -341,7 +399,7 @@ body.light .chip.deadline.d-soon {
   text-decoration: none;
 }
 .chip.stale {
-  border-color: rgba(246, 180, 92, 0.5);
+  border-color: rgba(255, 196, 107, 0.5);
   background: var(--warn-soft);
   color: var(--warn);
   font-weight: 600;
@@ -363,7 +421,7 @@ body.light .chip.deadline.d-soon {
 }
 .actions > a {
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--accent);
   text-decoration: none;
   display: inline-flex;
@@ -392,7 +450,7 @@ body.light .chip.deadline.d-soon {
   place-items: center;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-3) 45%, transparent);
   color: var(--mut);
   font-size: 16px;
   line-height: 1;
@@ -406,20 +464,20 @@ body.light .chip.deadline.d-soon {
 }
 .star:hover {
   color: var(--gold);
-  border-color: rgba(246, 180, 92, 0.45);
+  border-color: rgba(255, 196, 107, 0.45);
   background: var(--gold-soft);
-  transform: translateY(-1px);
+  transform: translateY(-1px) rotate(-6deg);
 }
 .star.on {
   color: var(--gold);
-  border-color: rgba(246, 180, 92, 0.55);
+  border-color: rgba(255, 196, 107, 0.55);
   background: var(--gold-soft);
-  box-shadow: 0 8px 20px -12px rgba(246, 180, 92, 0.85);
+  box-shadow: 0 8px 20px -12px rgba(255, 196, 107, 0.85);
 }
 .status-btn {
   height: 36px;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-3) 45%, transparent);
   color: var(--mut);
   border-radius: 12px;
   padding: 0 12px;
@@ -438,7 +496,7 @@ body.light .chip.deadline.d-soon {
 }
 .status-btn.on {
   color: var(--accent);
-  border-color: rgba(124, 140, 255, 0.4);
+  border-color: rgba(197, 155, 255, 0.4);
   background: var(--accent-soft);
 }
 
@@ -453,7 +511,7 @@ body.light .chip.deadline.d-soon {
   background: linear-gradient(
     180deg,
     transparent,
-    color-mix(in srgb, var(--surface-2) 70%, transparent)
+    color-mix(in srgb, var(--surface-2) 45%, transparent)
   );
 }
 .state.error {
@@ -510,22 +568,23 @@ body.light .chip.deadline.d-soon {
   display: grid;
   place-items: start center;
   padding-top: 13vh;
-  background: rgba(3, 5, 14, 0.66);
-  backdrop-filter: blur(8px);
-  animation: fade-in 0.16s ease;
+  background: rgba(7, 4, 16, 0.68);
+  backdrop-filter: blur(10px);
+  animation: fadeIn 0.16s ease;
 }
 .palette-box {
   width: min(580px, 92vw);
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-lg);
   padding: 14px;
   box-shadow: var(--shadow-2);
-  animation: pop-in 0.18s ease;
+  backdrop-filter: blur(22px);
+  animation: popIn 0.2s cubic-bezier(0.22, 0.8, 0.25, 1);
 }
 .palette-input {
   width: 100%;
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-3) 55%, transparent);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
@@ -535,8 +594,8 @@ body.light .chip.deadline.d-soon {
   font-size: 14px;
 }
 .palette-input:focus {
-  border-color: rgba(124, 140, 255, 0.5);
-  box-shadow: 0 0 0 4px rgba(124, 140, 255, 0.08);
+  border-color: rgba(197, 155, 255, 0.55);
+  box-shadow: 0 0 0 4px rgba(168, 120, 255, 0.1);
 }
 .palette-item {
   display: flex;
@@ -578,26 +637,27 @@ body.light .chip.deadline.d-soon {
   display: grid;
   place-items: center;
   padding: 22px;
-  background: rgba(3, 5, 14, 0.7);
-  backdrop-filter: blur(10px);
-  animation: fade-in 0.16s ease;
+  background: rgba(7, 4, 16, 0.72);
+  backdrop-filter: blur(12px);
+  animation: fadeIn 0.16s ease;
 }
 .modal {
   position: relative;
   width: min(780px, 96vw);
   max-height: 88vh;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-xl);
   padding: 34px;
   box-shadow: var(--shadow-2);
-  animation: pop-in 0.2s ease;
+  backdrop-filter: blur(22px);
+  animation: popIn 0.22s cubic-bezier(0.22, 0.8, 0.25, 1);
 }
 .modal h2 {
   margin: 14px 0 10px;
   font-size: clamp(24px, 3vw, 32px);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   padding-right: 48px;
 }
 .modal .desc {
@@ -615,7 +675,7 @@ body.light .chip.deadline.d-soon {
   height: 38px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-3) 50%, transparent);
   color: var(--ink-soft);
   cursor: pointer;
   font-size: 14px;
@@ -624,12 +684,14 @@ body.light .chip.deadline.d-soon {
   transition:
     background 0.16s ease,
     color 0.16s ease,
-    border-color 0.16s ease;
+    border-color 0.16s ease,
+    transform 0.16s ease;
 }
 .modal-close:hover {
   background: var(--danger-soft);
   border-color: rgba(251, 139, 139, 0.4);
   color: var(--danger);
+  transform: rotate(90deg);
 }
 .detail-grid {
   display: grid;
@@ -664,10 +726,11 @@ body.light .chip.deadline.d-soon {
 
 /* ---------- login ---------- */
 .login-screen {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   min-height: 100vh;
-  background: var(--bg);
 }
 .login-brand {
   position: relative;
@@ -680,29 +743,58 @@ body.light .chip.deadline.d-soon {
   border-right: 1px solid var(--line);
   overflow: hidden;
 }
+.login-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(70% 70% at 80% 20%, #000 5%, transparent 75%);
+  pointer-events: none;
+}
 .login-brand::after {
   content: "";
   position: absolute;
-  width: 460px;
-  height: 460px;
-  right: -150px;
-  bottom: -170px;
+  width: 520px;
+  height: 520px;
+  right: -180px;
+  bottom: -200px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(124, 140, 255, 0.24), transparent 68%);
-  box-shadow: 0 0 0 60px rgba(246, 180, 92, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: conic-gradient(
+    from 180deg,
+    rgba(255, 111, 181, 0.28),
+    rgba(168, 120, 255, 0.2),
+    rgba(95, 227, 255, 0.22),
+    transparent 75%
+  );
+  filter: blur(2px);
+  animation: spinSlow 30s linear infinite;
 }
-.login-brand .logo {
-  width: 58px;
-  height: 58px;
-  border-radius: 19px;
-  font-size: 19px;
+.login-brand > * {
+  position: relative;
+  z-index: 1;
+}
+.login-brand .brand {
+  padding: 0;
+}
+.login-brand .brand .logo,
+.login-brand .brand .logo .logo-mark {
+  width: 56px;
+  height: 56px;
 }
 .login-brand h1 {
-  font-size: clamp(32px, 4.4vw, 52px);
+  font-size: clamp(32px, 4.4vw, 54px);
   line-height: 1.02;
-  letter-spacing: -0.04em;
-  font-weight: 800;
+  letter-spacing: -0.045em;
+  font-weight: 820;
   max-width: 13ch;
+  background: linear-gradient(105deg, #ffffff 20%, #f0d6ff 55%, #ffd1e7 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .login-brand p {
   color: var(--ink-soft);
@@ -716,8 +808,6 @@ body.light .chip.deadline.d-soon {
   gap: 9px;
   color: var(--mut);
   font-size: 12.5px;
-  position: relative;
-  z-index: 1;
 }
 .login-points span {
   display: flex;
@@ -725,8 +815,8 @@ body.light .chip.deadline.d-soon {
   gap: 9px;
 }
 .login-points span::before {
-  content: "✓";
-  color: var(--accent);
+  content: "✦";
+  color: var(--pink);
   font-weight: 800;
 }
 .login-side {
@@ -739,20 +829,21 @@ body.light .chip.deadline.d-soon {
   display: flex;
   flex-direction: column;
   gap: 13px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(20px);
   border: 1px solid var(--line);
   border-radius: var(--r-xl);
   padding: 34px;
   box-shadow: var(--shadow-2);
+  animation: rise 0.45s ease both;
 }
 .login-box .eyebrow {
   align-self: flex-start;
 }
 .login-box h2 {
   margin: 2px 0 0;
-  font-size: 25px;
-  letter-spacing: -0.03em;
+  font-size: 26px;
+  letter-spacing: -0.035em;
 }
 .login-note {
   margin: 0 0 4px;
@@ -761,7 +852,7 @@ body.light .chip.deadline.d-soon {
 }
 .login-input {
   height: 46px;
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-3) 55%, transparent);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
@@ -773,8 +864,8 @@ body.light .chip.deadline.d-soon {
     box-shadow 0.16s ease;
 }
 .login-input:focus {
-  border-color: rgba(124, 140, 255, 0.55);
-  box-shadow: 0 0 0 4px rgba(124, 140, 255, 0.1);
+  border-color: rgba(197, 155, 255, 0.55);
+  box-shadow: 0 0 0 4px rgba(168, 120, 255, 0.12);
 }
 .login-error {
   margin: 0;
@@ -831,31 +922,15 @@ body.light .chip.deadline.d-soon {
   }
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* ============================================================
-   AI köməkçi (lokal Ollama)
+   AI köməkçi
    ============================================================ */
 .ai-btn {
   height: 36px;
-  border: 1px solid rgba(246, 180, 92, 0.32);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(255, 196, 107, 0.34);
   background: var(--gold-soft);
   color: var(--gold);
   border-radius: 12px;
@@ -871,15 +946,20 @@ body.light .chip.deadline.d-soon {
 .ai-btn:hover,
 .ai-btn.on {
   border-color: var(--gold);
-  background: rgba(246, 180, 92, 0.22);
+  background: rgba(255, 196, 107, 0.24);
   transform: translateY(-1px);
+}
+.ai-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .ai-box {
   margin-top: 10px;
   padding: 14px;
   border-radius: var(--r-sm);
-  border: 1px solid rgba(246, 180, 92, 0.22);
-  background: color-mix(in srgb, var(--surface-3) 78%, transparent);
+  border: 1px solid rgba(255, 196, 107, 0.24);
+  background: color-mix(in srgb, var(--surface-3) 55%, transparent);
 }
 .ai-head {
   display: flex;
@@ -928,14 +1008,14 @@ body.light .chip.deadline.d-soon {
   margin-top: 8px;
 }
 .ai-panel {
-  border-color: rgba(246, 180, 92, 0.26);
+  border-color: rgba(255, 196, 107, 0.28);
   background:
-    radial-gradient(420px 200px at 100% 0%, rgba(246, 180, 92, 0.08), transparent 70%),
+    radial-gradient(420px 200px at 100% 0%, rgba(255, 196, 107, 0.09), transparent 70%),
     var(--grad-panel);
 }
 .ai-panel h3::before {
-  background: linear-gradient(180deg, var(--gold), #d99a45);
-  box-shadow: 0 0 14px rgba(246, 180, 92, 0.5);
+  background: linear-gradient(180deg, var(--gold), #d98a2b);
+  box-shadow: 0 0 14px rgba(255, 196, 107, 0.5);
 }
 
 /* ---------- sync settings modal ---------- */
@@ -967,12 +1047,12 @@ body.light .chip.deadline.d-soon {
   border-radius: 999px;
   border: 1px solid var(--line);
   color: var(--mut);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-3) 50%, transparent);
 }
 .sync-badge.on {
-  color: var(--accent);
-  border-color: rgba(124, 140, 255, 0.35);
-  background: var(--accent-soft);
+  color: var(--cyan);
+  border-color: rgba(95, 227, 255, 0.35);
+  background: var(--cyan-soft);
 }
 .sync-field {
   display: flex;
@@ -992,7 +1072,7 @@ body.light .chip.deadline.d-soon {
   padding: 13px 15px;
   border: 1px dashed var(--line-strong);
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 50%, transparent);
   font-size: 12px;
   color: var(--ink-soft);
   display: grid;
@@ -1012,4 +1092,14 @@ body.light .chip.deadline.d-soon {
 }
 .sync-actions {
   margin-top: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .stat,
+  .hero,
+  .bar {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

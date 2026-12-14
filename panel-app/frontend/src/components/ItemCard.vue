@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Item } from "@/types";
 import { safeUrl } from "@/lib/url";
 import { aiState, askAi } from "@/composables/useAi";
+import AppIcon from "@/components/AppIcon.vue";
 
 const props = defineProps<{ item: Item; starred: boolean; status?: string; read?: boolean }>();
 const emit = defineEmits<{
@@ -12,7 +13,7 @@ const emit = defineEmits<{
 }>();
 
 const labels: Record<string, string> = {
-  "": "📋 Müraciət",
+  "": "Müraciət",
   cv: "CV göndərdim",
   reply: "Cavab gəldi",
   interview: "Müsahibə",
@@ -94,11 +95,11 @@ function openAi() {
     </p>
     <div class="actions">
       <a :href="safeUrl(item.source_url || item.url)" target="_blank" rel="noopener noreferrer">
-        Mənbə ↗
+        Mənbə <AppIcon name="arrowUpRight" :size="13" />
       </a>
       <div class="action-buttons">
         <button v-if="aiState.available" class="ai-btn" :class="{ on: aiOpen }" @click="openAi">
-          ✨ AI
+          <AppIcon name="sparkles" :size="13" /> AI
         </button>
         <button class="status-btn" :class="{ on: status }" @click="emit('cycle-status', item)">
           {{ labels[status || ""] || labels[""] }}
@@ -110,7 +111,7 @@ function openAi() {
     </div>
     <div v-if="aiOpen" class="ai-box">
       <div class="ai-head">
-        <b>✨ AI köməkçi</b>
+        <b><AppIcon name="sparkles" :size="14" /> AI köməkçi</b>
         <small>{{ aiState.model }}</small>
         <button class="ai-close" aria-label="Bağla" @click="aiOpen = false">×</button>
       </div>

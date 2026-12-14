@@ -195,7 +195,7 @@ def run(check_only: bool = False) -> int:
             width=1320,
             height=880,
             min_size=(390, 640),
-            background_color="#070914",
+            background_color="#0a0716",
         )
         webview.start(private_mode=False, storage_path=str(storage))
     except Exception as exc:  # noqa: BLE001

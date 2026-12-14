@@ -1,95 +1,105 @@
 /* ============================================================
-   Şəxsi Köməkçi 2.0 — design tokens & base (Premium Dark)
+   Şəxsi Köməkçi 2.0 — "Aurora" design system
    ============================================================ */
 
 :root {
   /* surfaces */
-  --bg: #070914;
-  --bg-soft: #0b0f1f;
-  --surface: #0d1122;
-  --surface-2: #121833;
-  --surface-3: #182046;
-  --glass: rgba(13, 17, 34, 0.72);
+  --bg: #0a0716;
+  --bg-2: #0e0a20;
+  --surface: #140f2a;
+  --surface-2: #1b1437;
+  --surface-3: #281c4d;
+  --glass: rgba(20, 15, 42, 0.62);
 
   /* ink */
-  --ink: #eef1ff;
-  --ink-soft: #c4ccec;
-  --mut: #8d98c4;
+  --ink: #f6f2ff;
+  --ink-soft: #cec3eb;
+  --mut: #9386b8;
 
   /* lines */
-  --line: rgba(160, 175, 255, 0.13);
-  --line-strong: rgba(160, 175, 255, 0.26);
+  --line: rgba(196, 170, 255, 0.14);
+  --line-strong: rgba(196, 170, 255, 0.3);
 
   /* accents */
-  --accent: #7f9cff;
-  --accent-2: #6c5ce7;
+  --accent: #c59bff;
+  --accent-2: #8b5cf6;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(124, 140, 255, 0.12);
-  --gold: #f6b45c;
-  --gold-soft: rgba(246, 180, 92, 0.13);
+  --accent-soft: rgba(168, 120, 255, 0.14);
+  --pink: #ff6fb5;
+  --pink-soft: rgba(255, 111, 181, 0.14);
+  --cyan: #5fe3ff;
+  --cyan-soft: rgba(95, 227, 255, 0.12);
+  --gold: #ffc46b;
+  --gold-soft: rgba(255, 196, 107, 0.14);
   --danger: #fb8b8b;
   --danger-soft: rgba(251, 139, 139, 0.12);
-  --warn: #f6b45c;
-  --warn-soft: rgba(246, 180, 92, 0.12);
+  --warn: #ffc46b;
+  --warn-soft: rgba(255, 196, 107, 0.12);
 
   /* geometry */
-  --r-xs: 11px;
-  --r-sm: 14px;
-  --r-md: 18px;
-  --r-lg: 22px;
-  --r-xl: 30px;
+  --r-xs: 12px;
+  --r-sm: 16px;
+  --r-md: 20px;
+  --r-lg: 24px;
+  --r-xl: 32px;
   --r: var(--r-md);
 
   /* shadows */
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -30px rgba(0, 0, 0, 0.85);
-  --shadow-2: 0 2px 0 rgba(255, 255, 255, 0.03) inset, 0 34px 80px -38px rgba(0, 0, 0, 0.92);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 50px -32px rgba(0, 0, 0, 0.9);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 40px 90px -40px rgba(0, 0, 0, 0.95);
 
   /* gradients */
+  --grad-accent: linear-gradient(135deg, #ff8ac7 0%, #a878ff 48%, #6d5dfc 100%);
   --grad-hero:
-    radial-gradient(900px 460px at 10% -30%, rgba(124, 140, 255, 0.3), transparent 62%),
-    radial-gradient(720px 420px at 102% 0%, rgba(155, 107, 255, 0.22), transparent 60%),
-    linear-gradient(158deg, #161d45, #080b17 72%);
-  --grad-accent: linear-gradient(135deg, #9db7ff, #6f7bff 55%, #5b45d6);
-  --grad-card: linear-gradient(180deg, rgba(19, 26, 54, 0.94), rgba(11, 14, 32, 0.96));
-  --grad-panel: linear-gradient(180deg, rgba(16, 22, 46, 0.92), rgba(10, 13, 30, 0.92));
+    radial-gradient(760px 420px at 8% -20%, rgba(255, 111, 181, 0.26), transparent 62%),
+    radial-gradient(680px 420px at 96% 6%, rgba(95, 227, 255, 0.16), transparent 60%),
+    radial-gradient(520px 360px at 58% 110%, rgba(139, 92, 246, 0.32), transparent 68%),
+    linear-gradient(155deg, #1b1044 0%, #0d0920 74%);
+  --grad-card: linear-gradient(180deg, rgba(33, 24, 66, 0.82), rgba(16, 12, 36, 0.9));
+  --grad-panel: linear-gradient(180deg, rgba(26, 19, 54, 0.8), rgba(13, 10, 30, 0.86));
 
   color-scheme: dark;
 }
 
 body.light {
-  --bg: #f4f6fb;
-  --bg-soft: #eef2fb;
+  --bg: #f6f2fd;
+  --bg-2: #efe9fb;
   --surface: #ffffff;
-  --surface-2: #f7f9fd;
-  --surface-3: #e8edfa;
-  --glass: rgba(255, 255, 255, 0.8);
+  --surface-2: #f7f4fe;
+  --surface-3: #ece5fb;
+  --glass: rgba(255, 255, 255, 0.82);
 
-  --ink: #10162e;
-  --ink-soft: #272f52;
-  --mut: #6a7396;
+  --ink: #17102b;
+  --ink-soft: #372c57;
+  --mut: #6c6290;
 
-  --line: rgba(28, 35, 90, 0.11);
-  --line-strong: rgba(28, 35, 90, 0.22);
+  --line: rgba(63, 45, 120, 0.12);
+  --line-strong: rgba(63, 45, 120, 0.25);
 
-  --accent: #4f5bd5;
-  --accent-2: #4338ca;
+  --accent: #7c3aed;
+  --accent-2: #6d28d9;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(79, 91, 213, 0.11);
-  --gold: #a85f18;
-  --gold-soft: rgba(168, 95, 24, 0.12);
+  --accent-soft: rgba(124, 58, 237, 0.1);
+  --pink: #db2777;
+  --pink-soft: rgba(219, 39, 119, 0.1);
+  --cyan: #0891b2;
+  --cyan-soft: rgba(8, 145, 178, 0.1);
+  --gold: #b45309;
+  --gold-soft: rgba(180, 83, 9, 0.1);
   --danger: #b42323;
   --danger-soft: rgba(180, 35, 35, 0.1);
   --warn: #a2610a;
   --warn-soft: rgba(162, 97, 10, 0.1);
 
-  --shadow-1: 0 1px 2px rgba(28, 35, 90, 0.05), 0 16px 34px -26px rgba(28, 35, 90, 0.4);
-  --shadow-2: 0 34px 80px -40px rgba(28, 35, 90, 0.5);
+  --shadow-1: 0 1px 2px rgba(31, 20, 70, 0.05), 0 18px 38px -28px rgba(31, 20, 70, 0.35);
+  --shadow-2: 0 36px 84px -42px rgba(31, 20, 70, 0.45);
   --grad-hero:
-    radial-gradient(900px 460px at 10% -30%, rgba(79, 91, 213, 0.14), transparent 62%),
-    radial-gradient(720px 420px at 102% 0%, rgba(168, 95, 24, 0.1), transparent 60%),
-    linear-gradient(158deg, #ffffff, #eef2fc 72%);
-  --grad-card: linear-gradient(180deg, #ffffff, #f8faff);
-  --grad-panel: linear-gradient(180deg, #ffffff, #fafbff);
+    radial-gradient(760px 420px at 8% -20%, rgba(219, 39, 119, 0.14), transparent 62%),
+    radial-gradient(680px 420px at 96% 6%, rgba(8, 145, 178, 0.13), transparent 60%),
+    radial-gradient(520px 360px at 58% 110%, rgba(124, 58, 237, 0.15), transparent 68%),
+    linear-gradient(155deg, #ffffff 0%, #f3edfe 74%);
+  --grad-card: linear-gradient(180deg, #ffffff, #faf8ff);
+  --grad-panel: linear-gradient(180deg, #ffffff, #fbf9ff);
 
   color-scheme: light;
 }
@@ -110,11 +120,7 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(1200px 640px at 6% -12%, rgba(124, 140, 255, 0.17), transparent 62%),
-    radial-gradient(900px 520px at 104% 0%, rgba(155, 107, 255, 0.13), transparent 60%),
-    linear-gradient(180deg, #070914, #080c1c 48%, #05060f);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--ink);
   font-family:
     "Segoe UI Variable Display",
@@ -132,13 +138,61 @@ body {
   font-feature-settings:
     "cv11" 1,
     "ss01" 1;
+  overflow-x: hidden;
+}
+
+/* animasiyalı aurora fonu */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(80px);
+  will-change: transform;
+}
+body::before {
+  width: 560px;
+  height: 560px;
+  left: -160px;
+  top: -200px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 111, 181, 0.42),
+    rgba(168, 120, 255, 0.24) 46%,
+    transparent 72%
+  );
+  opacity: 0.55;
+  animation: auroraA 24s ease-in-out infinite alternate;
+}
+body::after {
+  width: 640px;
+  height: 640px;
+  right: -200px;
+  top: 14%;
+  background: radial-gradient(
+    circle,
+    rgba(95, 227, 255, 0.22),
+    rgba(139, 92, 246, 0.28) 48%,
+    transparent 72%
+  );
+  opacity: 0.5;
+  animation: auroraB 28s ease-in-out infinite alternate;
+}
+body.light::before,
+body.light::after {
+  opacity: 0.45;
+  filter: blur(90px);
 }
 
 body.light {
-  background:
-    radial-gradient(1100px 600px at 6% -12%, rgba(79, 91, 213, 0.09), transparent 62%),
-    linear-gradient(180deg, #f4f6fb, #f1f4fc);
-  background-attachment: fixed;
+  background: linear-gradient(180deg, #f6f2fd, #f1ecfc);
+}
+
+#app {
+  position: relative;
+  z-index: 1;
 }
 
 a {
@@ -161,17 +215,22 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+.app-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
 h1,
 h2,
 h3,
 h4 {
-  font-weight: 760;
-  letter-spacing: -0.028em;
+  font-weight: 780;
+  letter-spacing: -0.03em;
   line-height: 1.12;
   color: var(--ink);
   margin: 0;
 }
-
 h1 {
   font-size: clamp(24px, 2.6vw, 32px);
 }
@@ -181,13 +240,12 @@ h2 {
 h3 {
   font-size: 15px;
 }
-
 p {
   margin: 0;
 }
 
 ::selection {
-  background: rgba(124, 140, 255, 0.3);
+  background: rgba(255, 111, 181, 0.35);
   color: #fff;
 }
 
@@ -205,15 +263,10 @@ p {
   border: 3px solid transparent;
   background-clip: content-box;
 }
-*::-webkit-scrollbar-thumb:hover {
-  background: rgba(160, 175, 255, 0.42);
-  background-clip: content-box;
-}
 *::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* focus */
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -222,30 +275,33 @@ a:focus-visible,
 .tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
-/* utilities */
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--gold);
-  background: var(--gold-soft);
-  border: 1px solid rgba(246, 180, 92, 0.24);
+  color: #fff;
+  background: linear-gradient(120deg, rgba(255, 111, 181, 0.28), rgba(168, 120, 255, 0.3));
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   line-height: 1;
+}
+body.light .eyebrow {
+  color: var(--accent-2);
+  background: var(--accent-soft);
+  border-color: rgba(124, 58, 237, 0.22);
 }
 
 .muted {
   color: var(--mut);
 }
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -285,15 +341,116 @@ body.compact .panel {
   padding: 16px;
 }
 
+/* ============================================================
+   Motion
+   ============================================================ */
+@keyframes auroraA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(90px, 60px, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(30px, 130px, 0) scale(0.96);
+  }
+}
+@keyframes auroraB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-100px, 70px, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-40px, -60px, 0) scale(1.15);
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
     transform: none;
   }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes logoFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+}
+@keyframes pulseDot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 111, 181, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 111, 181, 0);
+  }
+}
+@keyframes sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+@keyframes barGrow {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
