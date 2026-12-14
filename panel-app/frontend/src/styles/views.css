@@ -36,10 +36,10 @@
   width: 430px;
   height: 430px;
   border-radius: 50%;
-  border: 1px solid rgba(232, 197, 106, 0.2);
+  border: 1px solid rgba(246, 180, 92, 0.2);
   box-shadow:
-    0 0 0 46px rgba(62, 224, 161, 0.035),
-    0 0 0 92px rgba(62, 224, 161, 0.02);
+    0 0 0 46px rgba(124, 140, 255, 0.035),
+    0 0 0 92px rgba(124, 140, 255, 0.02);
   pointer-events: none;
 }
 .hero > * {
@@ -134,7 +134,7 @@
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 0 4px rgba(62, 224, 161, 0.16);
+  box-shadow: 0 0 0 4px rgba(124, 140, 255, 0.16);
 }
 .health.degraded b {
   color: var(--danger);
@@ -185,14 +185,14 @@
   width: 170px;
   height: 170px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(62, 224, 161, 0.14), transparent 68%);
+  background: radial-gradient(circle, rgba(124, 140, 255, 0.14), transparent 68%);
   opacity: 0.9;
   transition: transform 0.28s ease;
   pointer-events: none;
 }
 .stat:hover {
   transform: translateY(-3px);
-  border-color: rgba(62, 224, 161, 0.32);
+  border-color: rgba(124, 140, 255, 0.32);
   box-shadow: var(--shadow-2);
 }
 .stat:hover::after {
@@ -315,10 +315,10 @@
   width: 100%;
   max-width: 34px;
   border-radius: 9px 9px 4px 4px;
-  background: linear-gradient(180deg, #63f5c0, var(--accent-2) 68%, #0a6b4a);
+  background: linear-gradient(180deg, #b3c2ff, var(--accent-2) 68%, #3b2fa8);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.25) inset,
-    0 12px 24px -18px rgba(62, 224, 161, 0.95);
+    0 12px 24px -18px rgba(124, 140, 255, 0.95);
   transition:
     filter 0.18s ease,
     transform 0.18s ease;
@@ -410,7 +410,7 @@
   background: var(--accent);
   margin-right: 7px;
   vertical-align: 1px;
-  box-shadow: 0 0 0 3px rgba(62, 224, 161, 0.14);
+  box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.14);
 }
 
 /* ---------- filters ---------- */
@@ -431,7 +431,7 @@
   -webkit-appearance: none;
   height: 38px;
   background-color: var(--surface-2);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238ea7a0' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238d98c4' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   color: var(--ink-soft);
@@ -453,8 +453,8 @@
 }
 .filters select:focus {
   outline: none;
-  border-color: rgba(62, 224, 161, 0.5);
-  box-shadow: 0 0 0 3px rgba(62, 224, 161, 0.08);
+  border-color: rgba(124, 140, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.08);
 }
 .filters .check,
 .filters .toggle {
@@ -508,8 +508,8 @@
     box-shadow 0.16s ease;
 }
 .filters .opp-search:focus {
-  border-color: rgba(62, 224, 161, 0.5);
-  box-shadow: 0 0 0 3px rgba(62, 224, 161, 0.08);
+  border-color: rgba(124, 140, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.08);
 }
 .filters .reset {
   margin-left: auto;

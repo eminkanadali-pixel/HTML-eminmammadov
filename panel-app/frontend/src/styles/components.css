@@ -37,14 +37,14 @@
   color: var(--accent-ink);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.25) inset,
-    0 16px 34px -18px rgba(62, 224, 161, 0.85);
+    0 16px 34px -18px rgba(124, 140, 255, 0.85);
 }
 .btn-primary:hover {
   transform: translateY(-1px);
   filter: brightness(1.05);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.28) inset,
-    0 20px 40px -18px rgba(62, 224, 161, 0.95);
+    0 20px 40px -18px rgba(124, 140, 255, 0.95);
   text-decoration: none;
 }
 .btn-secondary,
@@ -94,7 +94,7 @@
   height: 16px;
   border-radius: 4px;
   background: var(--grad-accent);
-  box-shadow: 0 0 14px rgba(62, 224, 161, 0.55);
+  box-shadow: 0 0 14px rgba(124, 140, 255, 0.55);
   flex: none;
 }
 .note {
@@ -135,13 +135,13 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--accent), rgba(232, 197, 106, 0.7) 45%, transparent 85%);
+  background: linear-gradient(90deg, var(--accent), rgba(246, 180, 92, 0.7) 45%, transparent 85%);
   opacity: 0;
   transition: opacity 0.22s ease;
 }
 .card:hover {
   transform: translateY(-4px);
-  border-color: rgba(62, 224, 161, 0.28);
+  border-color: rgba(124, 140, 255, 0.28);
   box-shadow: var(--shadow-2);
 }
 .card:hover::before {
@@ -201,7 +201,7 @@
   font-weight: 800;
   font-size: 9.5px;
   background: var(--accent-soft);
-  border: 1px solid rgba(62, 224, 161, 0.24);
+  border: 1px solid rgba(124, 140, 255, 0.24);
   border-radius: 999px;
   padding: 4px 10px;
   line-height: 1;
@@ -217,7 +217,7 @@
 .kind.education {
   color: var(--gold);
   background: var(--gold-soft);
-  border-color: rgba(232, 197, 106, 0.28);
+  border-color: rgba(246, 180, 92, 0.28);
 }
 .new-badge {
   display: inline-flex;
@@ -230,7 +230,7 @@
   line-height: 1;
   color: var(--accent-ink);
   background: var(--grad-accent);
-  box-shadow: 0 6px 16px -10px rgba(62, 224, 161, 0.9);
+  box-shadow: 0 6px 16px -10px rgba(124, 140, 255, 0.9);
 }
 .country {
   border: 1px solid var(--line);
@@ -304,7 +304,7 @@
   white-space: nowrap;
 }
 .chip.deadline {
-  border-color: rgba(62, 224, 161, 0.4);
+  border-color: rgba(124, 140, 255, 0.4);
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 700;
@@ -341,7 +341,7 @@ body.light .chip.deadline.d-soon {
   text-decoration: none;
 }
 .chip.stale {
-  border-color: rgba(244, 189, 104, 0.5);
+  border-color: rgba(246, 180, 92, 0.5);
   background: var(--warn-soft);
   color: var(--warn);
   font-weight: 600;
@@ -406,15 +406,15 @@ body.light .chip.deadline.d-soon {
 }
 .star:hover {
   color: var(--gold);
-  border-color: rgba(232, 197, 106, 0.45);
+  border-color: rgba(246, 180, 92, 0.45);
   background: var(--gold-soft);
   transform: translateY(-1px);
 }
 .star.on {
   color: var(--gold);
-  border-color: rgba(232, 197, 106, 0.55);
+  border-color: rgba(246, 180, 92, 0.55);
   background: var(--gold-soft);
-  box-shadow: 0 8px 20px -12px rgba(232, 197, 106, 0.85);
+  box-shadow: 0 8px 20px -12px rgba(246, 180, 92, 0.85);
 }
 .status-btn {
   height: 36px;
@@ -438,7 +438,7 @@ body.light .chip.deadline.d-soon {
 }
 .status-btn.on {
   color: var(--accent);
-  border-color: rgba(62, 224, 161, 0.4);
+  border-color: rgba(124, 140, 255, 0.4);
   background: var(--accent-soft);
 }
 
@@ -510,7 +510,7 @@ body.light .chip.deadline.d-soon {
   display: grid;
   place-items: start center;
   padding-top: 13vh;
-  background: rgba(2, 6, 5, 0.66);
+  background: rgba(3, 5, 14, 0.66);
   backdrop-filter: blur(8px);
   animation: fade-in 0.16s ease;
 }
@@ -535,8 +535,8 @@ body.light .chip.deadline.d-soon {
   font-size: 14px;
 }
 .palette-input:focus {
-  border-color: rgba(62, 224, 161, 0.5);
-  box-shadow: 0 0 0 4px rgba(62, 224, 161, 0.08);
+  border-color: rgba(124, 140, 255, 0.5);
+  box-shadow: 0 0 0 4px rgba(124, 140, 255, 0.08);
 }
 .palette-item {
   display: flex;
@@ -578,7 +578,7 @@ body.light .chip.deadline.d-soon {
   display: grid;
   place-items: center;
   padding: 22px;
-  background: rgba(2, 6, 5, 0.7);
+  background: rgba(3, 5, 14, 0.7);
   backdrop-filter: blur(10px);
   animation: fade-in 0.16s ease;
 }
@@ -688,8 +688,8 @@ body.light .chip.deadline.d-soon {
   right: -150px;
   bottom: -170px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(62, 224, 161, 0.24), transparent 68%);
-  box-shadow: 0 0 0 60px rgba(232, 197, 106, 0.03);
+  background: radial-gradient(circle, rgba(124, 140, 255, 0.24), transparent 68%);
+  box-shadow: 0 0 0 60px rgba(246, 180, 92, 0.03);
 }
 .login-brand .logo {
   width: 58px;
@@ -773,8 +773,8 @@ body.light .chip.deadline.d-soon {
     box-shadow 0.16s ease;
 }
 .login-input:focus {
-  border-color: rgba(62, 224, 161, 0.55);
-  box-shadow: 0 0 0 4px rgba(62, 224, 161, 0.1);
+  border-color: rgba(124, 140, 255, 0.55);
+  box-shadow: 0 0 0 4px rgba(124, 140, 255, 0.1);
 }
 .login-error {
   margin: 0;
@@ -855,7 +855,7 @@ body.light .chip.deadline.d-soon {
    ============================================================ */
 .ai-btn {
   height: 36px;
-  border: 1px solid rgba(232, 197, 106, 0.32);
+  border: 1px solid rgba(246, 180, 92, 0.32);
   background: var(--gold-soft);
   color: var(--gold);
   border-radius: 12px;
@@ -871,14 +871,14 @@ body.light .chip.deadline.d-soon {
 .ai-btn:hover,
 .ai-btn.on {
   border-color: var(--gold);
-  background: rgba(232, 197, 106, 0.22);
+  background: rgba(246, 180, 92, 0.22);
   transform: translateY(-1px);
 }
 .ai-box {
   margin-top: 10px;
   padding: 14px;
   border-radius: var(--r-sm);
-  border: 1px solid rgba(232, 197, 106, 0.22);
+  border: 1px solid rgba(246, 180, 92, 0.22);
   background: color-mix(in srgb, var(--surface-3) 78%, transparent);
 }
 .ai-head {
@@ -928,14 +928,14 @@ body.light .chip.deadline.d-soon {
   margin-top: 8px;
 }
 .ai-panel {
-  border-color: rgba(232, 197, 106, 0.26);
+  border-color: rgba(246, 180, 92, 0.26);
   background:
-    radial-gradient(420px 200px at 100% 0%, rgba(232, 197, 106, 0.08), transparent 70%),
+    radial-gradient(420px 200px at 100% 0%, rgba(246, 180, 92, 0.08), transparent 70%),
     var(--grad-panel);
 }
 .ai-panel h3::before {
-  background: linear-gradient(180deg, var(--gold), #b48f3e);
-  box-shadow: 0 0 14px rgba(232, 197, 106, 0.5);
+  background: linear-gradient(180deg, var(--gold), #d99a45);
+  box-shadow: 0 0 14px rgba(246, 180, 92, 0.5);
 }
 
 /* ---------- sync settings modal ---------- */
@@ -971,7 +971,7 @@ body.light .chip.deadline.d-soon {
 }
 .sync-badge.on {
   color: var(--accent);
-  border-color: rgba(62, 224, 161, 0.35);
+  border-color: rgba(124, 140, 255, 0.35);
   background: var(--accent-soft);
 }
 .sync-field {

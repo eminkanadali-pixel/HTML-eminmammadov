@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 def gradient_fill(size: int) -> Image.Image:
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     px = img.load()
-    stops = [(0.0, (18, 59, 44)), (0.55, (31, 122, 84)), (1.0, (201, 162, 39))]
+    stops = [(0.0, (61, 70, 201)), (0.55, (109, 94, 252)), (1.0, (176, 107, 255))]
     for y in range(size):
         for x in range(size):
             t = (x + y) / (2 * (size - 1))

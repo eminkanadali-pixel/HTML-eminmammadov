@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parents[1]
 OUT = HERE / "public"
-STOPS = [(0.0, (14, 59, 44)), (0.55, (31, 122, 84)), (1.0, (201, 162, 39))]
+STOPS = [(0.0, (61, 70, 201)), (0.55, (109, 94, 252)), (1.0, (176, 107, 255))]
 
 
 def gradient(size: int) -> Image.Image:
