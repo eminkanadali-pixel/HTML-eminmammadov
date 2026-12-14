@@ -21,8 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "panel-app" / "backend"))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from app import repository as repo  # noqa: E402
 from app.config import settings  # noqa: E402
+from app.services import analytics as analytics_service  # noqa: E402
+from app.services import items as items_service  # noqa: E402
+from app.services import opportunities as opportunities_service  # noqa: E402
 from common import LEGACY_JOB_SOURCES, load_config  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -57,7 +59,7 @@ def _public_items(
     job_max_age_days: int = 90,
     content_max_age_days: int = 180,
 ) -> list[dict]:
-    rows = repo.query_items(kind="all", limit=100000)
+    rows = items_service.query_items(kind="all", limit=100000)
     out: list[dict] = []
     for row in rows:
         if row.get("kind") in exclude_kinds:
@@ -122,11 +124,11 @@ def build(out_dir: Path) -> dict[str, int]:
         job_max_age_days=int(cfg.get("job_max_age_days", 90)),
         content_max_age_days=int(cfg.get("content_max_age_days", 180)),
     )
-    opportunities = repo.filter_opportunities()
+    opportunities = opportunities_service.filter_opportunities()
     opp_jobs = [row for row in opportunities if row.get("kind") == "job"]
     opp_edu = [row for row in opportunities if row.get("kind") == "education"]
     counts = _counts(items, opp_jobs, opp_edu)
-    health_data = repo.health()
+    health_data = analytics_service.health()
     generated_at = health_data.get("generated_at") or datetime.now().strftime("%Y-%m-%d %H:%M")
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -145,17 +147,17 @@ def build(out_dir: Path) -> dict[str, int]:
             "ok": True,
             "stats": _stats(items),
             "counts": counts,
-            "runs": repo.run_history(6),
+            "runs": items_service.run_history(6),
         },
         "items.json": {"ok": True, "items": items, "counts": counts},
         "opportunities.json": {
             "ok": True,
             "items": opportunities,
             "total": len(opportunities),
-            "meta": repo.opportunity_meta(),
+            "meta": opportunities_service.opportunity_meta(),
         },
-        "opportunity-health.json": {"ok": True, **repo.opportunity_health()},
-        "meta.json": {"ok": True, **repo.opportunity_meta()},
+        "opportunity-health.json": {"ok": True, **opportunities_service.opportunity_health()},
+        "meta.json": {"ok": True, **opportunities_service.opportunity_meta()},
         "state.json": {"ok": True, "state": {}, "items": []},
         "status-history.json": {"ok": True, "items": []},
     }

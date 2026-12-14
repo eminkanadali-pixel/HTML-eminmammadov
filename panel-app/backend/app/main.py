@@ -22,10 +22,12 @@ from .paths import ROOT
 from .routers import (
     admin_router,
     ai_router,
+    analytics_router,
     auth_router,
     health_router,
     items_router,
     opportunities_router,
+    saved_searches_router,
     state_router,
 )
 from .security import LOGIN_ATTEMPTS, LOGIN_LIMIT, LOGIN_WINDOW  # noqa: F401
@@ -67,9 +69,11 @@ def create_app() -> FastAPI:
     for router in (
         auth_router,
         ai_router,
+        analytics_router,
         health_router,
         items_router,
         opportunities_router,
+        saved_searches_router,
         state_router,
         admin_router,
     ):

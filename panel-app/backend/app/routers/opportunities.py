@@ -2,12 +2,18 @@
 
 from fastapi import APIRouter, HTTPException, Query
 
-from .. import repository as repo
+from ..schemas import (
+    DeadlineReportResponse,
+    MetaResponse,
+    OpportunitiesResponse,
+    OpportunityHealthResponse,
+)
+from ..services import opportunities as opportunities_service
 
 router = APIRouter(prefix="/api", tags=["opportunities"])
 
 
-@router.get("/opportunities")
+@router.get("/opportunities", response_model=OpportunitiesResponse)
 def opportunities(
     kind: str = "",
     q: str = "",
@@ -23,7 +29,7 @@ def opportunities(
 ):
     if kind and kind not in ("job", "education"):
         raise HTTPException(status_code=400, detail="kind job|education olmalıdır")
-    rows = repo.filter_opportunities(
+    rows = opportunities_service.filter_opportunities(
         kind or None,
         q,
         country,
@@ -40,20 +46,20 @@ def opportunities(
         "ok": True,
         "items": rows,
         "total": len(rows),
-        "meta": repo.opportunity_meta(),
+        "meta": opportunities_service.opportunity_meta(),
     }
 
 
-@router.get("/opportunity-health")
+@router.get("/opportunity-health", response_model=OpportunityHealthResponse)
 def opportunity_health():
-    return {"ok": True, **repo.opportunity_health()}
+    return {"ok": True, **opportunities_service.opportunity_health()}
 
 
-@router.get("/deadline-report")
+@router.get("/deadline-report", response_model=DeadlineReportResponse)
 def deadline_report(max_age_days: int = Query(default=30, ge=1, le=365)):
-    return {"ok": True, **repo.deadline_report(max_age_days)}
+    return {"ok": True, **opportunities_service.deadline_report(max_age_days)}
 
 
-@router.get("/meta")
+@router.get("/meta", response_model=MetaResponse)
 def meta():
-    return {"ok": True, **repo.opportunity_meta()}
+    return {"ok": True, **opportunities_service.opportunity_meta()}

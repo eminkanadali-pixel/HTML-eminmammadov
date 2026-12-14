@@ -18,8 +18,9 @@ import time
 
 import httpx
 
-from . import repository as repo
+from .db.connection import state_db_path
 from .errors import ApiError
+from .services import items as items_service
 
 DEFAULT_HOST = "http://127.0.0.1:11434"
 DEFAULT_MODEL = "qwen2.5:3b"
@@ -104,7 +105,7 @@ def _resolve_model() -> str:
 
 
 def _cache_conn() -> sqlite3.Connection:
-    path = repo.state_db()
+    path = state_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, timeout=10)
     conn.row_factory = sqlite3.Row
@@ -272,7 +273,7 @@ def build_digest_prompt(items: list[dict]) -> str:
 
 
 def digest(hours: int = 24, kind: str = "all") -> dict:
-    items = repo.query_items(kind=kind or "all", hours=int(hours), limit=DIGEST_LIMIT)
+    items = items_service.query_items(kind=kind or "all", hours=int(hours), limit=DIGEST_LIMIT)
     if not items:
         raise ApiError("ai_empty", "Xülasə üçün elan tapılmadı", 404)
     signature = "|".join(f"{row.get('uid', '')}:{row.get('title', '')}" for row in items)

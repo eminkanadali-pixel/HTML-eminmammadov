@@ -7,9 +7,9 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from app import repository as repo
 from app.config import Settings, load_settings
 from app.main import app
+from app.services import opportunities as repo
 
 
 class PlatformTests(unittest.TestCase):

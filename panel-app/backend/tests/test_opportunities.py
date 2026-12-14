@@ -3,7 +3,7 @@
 import unittest
 from datetime import date, timedelta
 
-from app import repository as repo
+from app.services import opportunities as repo
 
 
 def _row(**over):

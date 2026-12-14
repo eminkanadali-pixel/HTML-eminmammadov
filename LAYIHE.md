@@ -278,11 +278,11 @@ Qaydalar: `status=archived` və vaxtı keçmiş `deadline` API-dən çıxarılı
 
 | Qat | Alət | Say |
 |---|---|---|
-| Backend | unittest + pytest | **64** |
+| Backend | unittest + pytest | **79** |
 | Frontend | Vitest (lib + hash + komponent + composable) | **43** |
 | E2E | Playwright (desktop + mobile) | **28** |
 | Statik | Ruff, Black, Mypy, ESLint, Prettier, vue-tsc | — |
-| Əhatə | coverage.py (backend, minimum **80%**) | **82%** |
+| Əhatə | coverage.py (backend, minimum **80%**) | **84%** |
 
 ```powershell
 scripts\check.ps1            # hamısı
@@ -294,9 +294,18 @@ cd panel-app\backend; .\.venv\Scripts\python -m unittest discover -s tests -v
 - **pre-commit** quraşdırılıb: Ruff/Black (backend), ESLint/Prettier (frontend), YAML/JSON, whitespace.
 - CI: `.github/workflows/panel-app-ci.yml` (ruff, black, mypy, coverage ≥80%, ESLint, Prettier,
   typecheck, vitest, build, Playwright E2E).
-- **Arxitektura:** `App.vue` yalnız kompozisiya/qoşulmadır; məntiq composable-lardadır:
+- **Frontend arxitekturası:** `App.vue` yalnız kompozisiya/qoşulmadır; məntiq composable-lardadır:
   `usePanelState` (ulduz/status/oxunmuş + server/sync), `useMeta` (counts/health/update),
   `useAuth` (giriş/çıxış), `useSync` (Gist), `useAi` (Ollama), `useTheme`/`useDensity`, `lib/tabs.ts`.
+- **Backend arxitekturası (service layer):**
+  - `app/db/` — `connection.py` (panel.db read-only + app.db state bağlantıları),
+    `migrations.py` (versiyalı SQLite migration-ları: state, indekslər, saved_searches).
+  - `app/services/` — `items`, `opportunities`, `state`, `analytics`, `saved_searches` servisləri;
+    router-lər yalnız HTTP qatıdır, SQL/məntiq servislərdədir.
+  - Bütün endpoint-lərdə Pydantic `response_model` sprxemləri (`schemas.py`); `repository.py`
+    köhnə importlar üçün deprecated uyğunluq qatıdır.
+  - Yeni API-lər: `GET /api/items/{uid}`, `POST /api/state/bulk`, `GET /api/analytics/summary`,
+    `GET /api/sources`, `GET/POST/DELETE /api/saved-searches`.
 - Test izolyasiyası: backend `PANEL_APP_DB`/`PANEL_APP_AUTH_FILE` temp; E2E ayrı backend (8790) +
   ayrı state DB (`backend/tests/.e2e`), real məlumata toxunmur.
 

@@ -4,13 +4,13 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from .. import auth
-from ..schemas import LoginRequest
+from ..schemas import AuthStatusResponse, LoginRequest
 from ..security import login_allowed
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-@router.get("/status")
+@router.get("/status", response_model=AuthStatusResponse)
 def auth_status(request: Request):
     required = auth.auth_required()
     authed = (not required) or auth.valid_session(request.cookies.get(auth.COOKIE_NAME))
