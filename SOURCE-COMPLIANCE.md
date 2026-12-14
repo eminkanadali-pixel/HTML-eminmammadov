@@ -19,12 +19,12 @@
 
 | Mənbə | Növ | Şərtlər | Şəxsi panel | İctimai build | Qeyd |
 |---|---|---|---|---|---|
-| RemoteOK | JSON API | Follow link + mənbə qeydi; loqo icazəsi | ✅ | ✅ | API cavabındakı `legal` sahəsi saxlanılır |
-| Jobicy | JSON API | Kliklənən mənbə linki; 30 req/s; saatda ≤1 | ✅ | ✅ | Linklər kliklənəndir |
-| Remotive | JSON API | Link + mənbə; gündə ≤4; 24 saat gecikmə; signup toplama qadağası | ✅ (6 saat interval) | ❌ | Public üçün ayrıca razılaşma lazımdır |
-| Arbeitnow | JSON API | Kommersiya üçün aylıq haqq | ✅ | ❌ | Public platforma üçün razılaşma |
-| WeWorkRemotely | RSS | `robots.txt` listing-lərə icazə; ToS yoxlanmalı | ✅ | ❌ | ToS əlçatan deyil (403) |
-| jobsearch.az | HTML | `robots.txt` Allow; ictimai ToS linki tapılmadı | ✅ | ❌ | Yazılı icazə/partnyorluq tövsiyə olunur |
+| Kapital Bank (`careers.bir.az` API) | Rəsmi karyera API | Başlıq + rəsmi link; WAF yox | ✅ | ✅ | Şirkətin öz karyera portalı |
+| Azercell (`careers.digitalecosystem.az`) | Rəsmi SuccessFactors səhifəsi | Başlıq + rəsmi link | ✅ | ✅ | Şirkətin öz karyera portalı |
+| Xalq Bank (`xalqbank.az`) | Rəsmi karyera səhifəsi | Başlıq + rəsmi link | ✅ | ✅ | Brendli Glorri linkləri |
+| PAŞA Bank (`careers.pashabank.az`) | Rəsmi karyera səhifəsi | Başlıq + rəsmi link | ✅ | ✅ | Brendli Glorri linkləri |
+| Wolt (`careers.wolt.com`) | Rəsmi karyera səhifəsi | Yalnız Azərbaycan lokasiyaları | ✅ | ✅ | Şirkətin öz saytı |
+| Job board-lar (jobsearch.az, RemoteOK, Remotive, Arbeitnow, Jobicy, WeWorkRemotely) | ❌ deaktiv | Siyasət: yalnız şirkətlərin öz karyera səhifələri | — | — | Köhnə elanlar `db.purge_sources` ilə silinir |
 | Google News RSS | RSS | **Yalnız şəxsi, qeyri-kommersiya feed reader** | ❌ (deaktiv) | ❌ | `enable_google_news` default `false` |
 | AZ nəşriyyat RSS | RSS | Başlıq + link; hər saytın şərtləri fərqli | ✅ | ✅ | Tam mətn saxlanmır |
 | Hacker News (Algolia) | JSON API | Public API | ✅ | ✅ | Texno xəbərləri |
@@ -47,9 +47,12 @@
 
 - `places` şəxsi məkan kataloqudur → ictimai saytda göstərilmir.
 - Google News bütün pipeline-da deaktivdir (şəxsi paneldə də).
-- Arbeitnow/Remotive/WWR/jobsearch.az yalnız şəxsi paneldə qalır.
-- İctimai build `tools/make_site.py` ilə yaradılır; şəxsi `star`, `is_read`,
-  `status`, `score` və şəhər məlumatı çıxarılır.
+- Job board-lar tamamilə deaktivdir: `tools/company_sources.py` yalnız şirkətlərin
+  rəsmi karyera səhifələrindən vakansiya götürür; köhnə board elanları silinir.
+- Köhnəlik: vakansiyalar 90 gün, digər məzmun 180 gündən köhnədirsə silinir (`db.prune_old`).
+- İctimai statik snapshot `panel-app/tools/export_static.py` ilə yaradılır; şəxsi `star`,
+  `is_read`, `status`, `score` çıxarılır, yalnız `COMPANY_SOURCE_NAMES` vakansiyaları qalır.
+- Köhnə `tools/make_site.py` / `Panel.html` (yaşıl legacy frontend) artıq aktiv deyil.
 
 ## 4. Attribution necə işləyir
 

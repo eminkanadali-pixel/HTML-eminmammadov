@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -22,19 +23,50 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from app import repository as repo  # noqa: E402
 from app.config import settings  # noqa: E402
-from common import load_config  # noqa: E402
+from common import LEGACY_JOB_SOURCES, load_config  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "tools"))
+from company_sources import COMPANY_SOURCE_NAMES  # noqa: E402
 
 PERSONAL_FIELDS = ("star", "is_read", "status", "score")
 DEFAULT_OUT = ROOT / "panel-app" / "frontend" / "public" / "api"
 
 
-def _public_items(excluded_sources: set[str], exclude_kinds: set[str]) -> list[dict]:
+def _is_public_job(row: dict, excluded_sources: set[str]) -> bool:
+    kind = str(row.get("kind") or "")
+    source = str(row.get("source") or "")
+    if not kind.startswith("jobs"):
+        return True
+    if source in LEGACY_JOB_SOURCES or source in excluded_sources:
+        return False
+    return source in COMPANY_SOURCE_NAMES
+
+
+def _too_old(row: dict, job_days: int, content_days: int) -> bool:
+    ts = int(row.get("published_ts") or 0)
+    if ts <= 0:
+        return False
+    kind = str(row.get("kind") or "")
+    days = job_days if kind.startswith("jobs") else content_days
+    return ts < time.time() - days * 86400
+
+
+def _public_items(
+    excluded_sources: set[str],
+    exclude_kinds: set[str],
+    job_max_age_days: int = 90,
+    content_max_age_days: int = 180,
+) -> list[dict]:
     rows = repo.query_items(kind="all", limit=100000)
     out: list[dict] = []
     for row in rows:
         if row.get("kind") in exclude_kinds:
             continue
         if row.get("source") in excluded_sources:
+            continue
+        if not _is_public_job(row, excluded_sources):
+            continue
+        if _too_old(row, job_max_age_days, content_max_age_days):
             continue
         item = dict(row)
         for field in PERSONAL_FIELDS:
@@ -84,7 +116,12 @@ def build(out_dir: Path) -> dict[str, int]:
     excluded_sources = {str(s) for s in (cfg.get("public_excluded_sources") or []) if s}
     exclude_kinds = {str(k) for k in (cfg.get("public_exclude_kinds") or []) if k}
 
-    items = _public_items(excluded_sources, exclude_kinds)
+    items = _public_items(
+        excluded_sources,
+        exclude_kinds,
+        job_max_age_days=int(cfg.get("job_max_age_days", 90)),
+        content_max_age_days=int(cfg.get("content_max_age_days", 180)),
+    )
     opportunities = repo.filter_opportunities()
     opp_jobs = [row for row in opportunities if row.get("kind") == "job"]
     opp_edu = [row for row in opportunities if row.get("kind") == "education"]

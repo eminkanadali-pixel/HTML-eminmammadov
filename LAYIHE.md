@@ -427,13 +427,16 @@ panel-app\TUNEL-BASLAT.bat
 |---|---|---|
 | AZ nəşriyyat RSS | ✅ | yalnız başlıq + link (+ qısa sitat) |
 | Hacker News / texno RSS | ✅ | public API / başlıq + link |
-| RemoteOK, Jobicy | ✅ | API attribution + kliklənən mənbə linki |
-| Remotive | ⚠️ məhdud | gündə ≤4 sorğu (`remotive_min_hours=6`), signup qadağası |
-| Arbeitnow | ⚠️ | kommersiya üçün ödənişli razılaşma tələb edir → ictimai build-dən çıxarılıb |
-| jobsearch.az | ⚠️ | ictimai ToS linki yoxdur → yalnız şəxsi paneldə, ictimai build-dən çıxarılıb |
-| WeWorkRemotely | ⚠️ | ToS əlçatan deyil → ictimai build-dən çıxarılıb |
+| Şirkət karyera portalları: Kapital Bank (`careers.bir.az` API), Azercell (`careers.digitalecosystem.az`), Xalq Bank, PAŞA Bank, Wolt (`careers.wolt.com`) | ✅ | yalnız rəsmi karyera səhifələri; başlıq + rəsmi link; tam mətn köçürülmür |
+| İş elanı saytları (jobsearch.az, RemoteOK, Remotive, Arbeitnow, Jobicy, WeWorkRemotely) | ❌ deaktiv | `tools/company_sources.py`; köhnə elanlar bazadan silinir (`db.purge_sources`) |
 | Google News | ❌ deaktiv | yalnız şəxsi, qeyri-kommersiya feed reader |
 | ATS API-ları (Greenhouse/Lever/Ashby) | 🔒 gələcək | yazılı icazə/partner müqaviləsi tələb olunur |
+
+- **Köhnəlik siyasəti:** `job_max_age_days=90` (vakansiyalar), `content_max_age_days=180`
+  (digər məzmun); tarixsiz elanlarda `first_seen` 180 gündən köhnədirsə silinir (`db.prune_old`).
+  Export da eyni qaydaları tətbiq edir; yalnız `COMPANY_SOURCE_NAMES` vakansiyaları ictimai sayta düşür.
+- Köhnə “yaşıl” Panel.html frontend-i geridə qaldı: 8765 serveri, Startup VBS və
+  `SexsiKomekciPaneli-Yenile` taskı söndürüldü; `admin` yeniləyişi artıq `make_site.py` işlətmir.
 
 - Hər kartda “Rəsmi mənbə ↗”; loqolar yalnız icazə ilə (hazırda istifadə olunmur).
 - Xaricdə iş/təhsil kataloqu **rəsmi portal/proqram** səviyyəsindədir, fərdi vakansiya deyil.

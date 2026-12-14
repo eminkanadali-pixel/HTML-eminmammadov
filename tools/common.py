@@ -44,10 +44,16 @@ DEFAULT_CONFIG = {
     "timeout": 25,
     "enable_google_news": False,
     "remotive_min_hours": 6,
+    "job_max_age_days": 90,
+    "content_max_age_days": 180,
     "public_exclude_kinds": ["places"],
     "public_excluded_sources": ["Google News", "Arbeitnow", "Remotive",
                                 "WeWorkRemotely", "jobsearch.az"],
 }
+
+# Köhnə iş elanı aqreqatorları — artıq çəkilmir, bazadan təmizlənir
+LEGACY_JOB_SOURCES = ("RemoteOK", "Arbeitnow", "Remotive", "Jobicy",
+                      "WeWorkRemotely", "jobsearch.az")
 
 SOURCE_HOME = {
     "RemoteOK": "https://remoteok.com/",
@@ -56,6 +62,11 @@ SOURCE_HOME = {
     "Jobicy": "https://jobicy.com/",
     "WeWorkRemotely": "https://weworkremotely.com/",
     "jobsearch.az": "https://www.jobsearch.az/",
+    "Kapital Bank": "https://careers.bir.az/",
+    "Azercell": "https://careers.digitalecosystem.az/Azercell/",
+    "Xalq Bank": "https://www.xalqbank.az/",
+    "PAŞA Bank": "https://careers.pashabank.az/",
+    "Wolt": "https://careers.wolt.com/",
     "Hacker News": "https://news.ycombinator.com/",
     "HN New": "https://news.ycombinator.com/",
     "TechCrunch": "https://techcrunch.com/",
@@ -246,4 +257,3 @@ def robots_allowed(url, timeout=10):
         rp.parse(body.splitlines())
         _ROBOTS_CACHE[base] = rp
     return rp.can_fetch(UA_NAME, url)
-

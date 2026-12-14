@@ -8,9 +8,9 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from common import (clean, dedupe, freshen, home_for, http_get, is_due,
-                    load_config, make_uid, mark_fetched, parse_date,
-                    robots_allowed)
+from common import (clean, dedupe, freshen, home_for, http_get, load_config,
+                    make_uid, parse_date)
+import company_sources
 
 TECH_KW = ["texnologiya", "texnoloji", "süni intellekt", "süni zəka", "rəqəmsal",
            "rəqəmsallaşma", "internet", "onlayn", "kiber", "kiberhücum", "proqram",
@@ -141,93 +141,6 @@ def parse_google_news_az(body, kind, source):
 
 
 
-def parse_jobicy(body, kind, source):
-    out = []
-    try:
-        data = json.loads(body)
-    except Exception:
-        return out
-    for j in data.get("jobs", []):
-        lo, hi = j.get("annualSalaryMin"), j.get("annualSalaryMax")
-        salary = ""
-        if lo or hi:
-            salary = "%s-%s %s" % (lo or "", hi or "", j.get("salaryCurrency") or "")
-        out.append(_mk(kind, source, j.get("jobTitle", ""), j.get("url", ""),
-                       j.get("pubDate", ""), company=j.get("companyName"),
-                       location=j.get("jobGeo"), salary=salary.strip(" -"),
-                       tags=", ".join(j.get("jobIndustry") or [])))
-    return out
-
-
-def parse_remoteok(body, kind, source):
-    out = []
-    try:
-        data = json.loads(body)
-    except Exception:
-        return out
-    if not isinstance(data, list):
-        return out
-    for j in data:
-        if not isinstance(j, dict) or not j.get("position"):
-            continue
-        smin, smax = j.get("salary_min") or 0, j.get("salary_max") or 0
-        salary = ("$%sK-$%sK" % (int(smin // 1000), int(smax // 1000))
-                  if smin and smax else "")
-        out.append(_mk(kind, source, j.get("position", ""), j.get("url", ""),
-                       str(j.get("epoch") or ""), company=j.get("company"),
-                       location=j.get("location"), salary=salary,
-                       tags=", ".join(j.get("tags") or [])[:80]))
-    return out
-
-
-def parse_arbeitnow(body, kind, source):
-    out = []
-    try:
-        data = json.loads(body)
-    except Exception:
-        return out
-    for j in data.get("data", []):
-        out.append(_mk(kind, source, j.get("title", ""), j.get("url", ""),
-                       str(j.get("created_at") or ""), company=j.get("company_name"),
-                       location=("Remote" if j.get("remote") else j.get("location", "")),
-                       tags=", ".join(j.get("tags") or [])[:80]))
-    return out
-
-
-def parse_remotive(body, kind, source):
-    out = []
-    try:
-        data = json.loads(body)
-    except Exception:
-        return out
-    for j in data.get("jobs", []):
-        out.append(_mk(kind, source, j.get("title", ""), j.get("url", ""),
-                       j.get("publication_date", ""), company=j.get("company_name"),
-                       location=j.get("candidate_required_location"),
-                       salary=j.get("salary", ""), tags=j.get("category", "")))
-    return out
-
-
-def parse_jobsearch(body, kind, source):
-    """jobsearch.az - server-side HTML."""
-    out = []
-    block_re = re.compile(
-        r'<a href="(/vacancies/[^"#]+)"\s+class="list__item__text d-block"[^>]*>'
-        r'(.*?)</a>(.{0,900}?)', re.S)
-    for href, inner, tail in block_re.findall(body):
-        m = re.search(r"<h3[^>]*>(.*?)</h3>", inner, re.S)
-        title = clean(m.group(1)) if m else clean(inner)
-        company = clean(re.sub(r"<h3.*?</h3>", " ", inner, flags=re.S))
-        when = ""
-        dm = re.search(r"(Bu gün|Dünən|\d{2}\.\d{2}\.\d{4})", tail)
-        if dm:
-            when = dm.group(1)
-        if title:
-            out.append(_mk(kind, source, title, "https://www.jobsearch.az" + href,
-                           when, company=company or "-"))
-    return out
-
-
 def parse_hn(body, kind, source):
     out = []
     try:
@@ -269,18 +182,6 @@ TECH_NEWS = [
     {"name": "freeCodeCamp", "url": "https://www.freecodecamp.org/news/rss/", "max": 8},
 ]
 
-REMOTE_JOBS = [
-    {"name": "RemoteOK", "type": "remoteok", "url": "https://remoteok.com/api", "max": 45},
-    {"name": "Arbeitnow", "type": "arbeitnow",
-     "url": "https://www.arbeitnow.com/api/job-board-api?page=%d", "pages": 3, "max": 60},
-    {"name": "Remotive", "type": "remotive",
-     "url": "https://remotive.com/api/remote-jobs?limit=200", "max": 30},
-    {"name": "Jobicy", "type": "jobicy",
-     "url": "https://jobicy.com/api/v2/remote-jobs?count=50", "max": 40},
-    {"name": "WeWorkRemotely", "type": "rss",
-     "url": "https://weworkremotely.com/categories/remote-programming-jobs.rss", "max": 25},
-]
-
 LEARNING_QUERIES = ["təlim", "kurs", "ixtisasartırma"]
 
 
@@ -308,30 +209,6 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
     def hn(url, name):
         return freshen(parse_hn(http_get(url, timeout), "news_tech", name), 168, 25)
 
-    def remote(src):
-        typ = src.get("type", "rss")
-        if typ == "remotive" and not is_due(src["name"],
-                                            cfg.get("remotive_min_hours", 6)):
-            log("  Remotive       : interval gozlenilir (API limiti)")
-            return []
-        if typ == "arbeitnow":
-            out = []
-            for p in range(1, int(src.get("pages", 1)) + 1):
-                out.extend(parse_arbeitnow(http_get(src["url"] % p, timeout),
-                                           "jobs_remote", src["name"])[:src["max"] // 3])
-            mark_fetched(src["name"])
-            return out
-        parser = {"remoteok": parse_remoteok, "remotive": parse_remotive,
-                  "jobicy": parse_jobicy}.get(typ, parse_rss)
-        body = http_get(src["url"], timeout)
-        out = freshen(parser(body, "jobs_remote", src["name"]), 720, src["max"])
-        mark_fetched(src["name"])
-        return out
-
-    def jobsearch(page):
-        url = "https://www.jobsearch.az/vacancies" + ("?page=%d" % page if page > 1 else "")
-        return parse_jobsearch(http_get(url, timeout), "jobs_az", "jobsearch.az")
-
     plan = []
     errors = []
     for s in AZ_NEWS:
@@ -350,20 +227,16 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
     plan.append(("tech", "HNNew", lambda: hn(
         "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=30", "HN New")))
 
-    if robots_allowed("https://www.jobsearch.az/vacancies", timeout=min(timeout, 15)):
-        for p in (1, 2, 3):
-            plan.append(("jobs_az", "jobsearch s%d" % p, lambda p=p: jobsearch(p)))
-    else:
-        errors.append("jobsearch.az: robots.txt icaze vermir ve ya yoxlanmadi")
-
-    for s in REMOTE_JOBS:
-        plan.append(("jobs", s["name"], lambda s=s: remote(s)))
+    # Vakansiyalar yalnız şirkətlərin öz rəsmi karyera portallarından
+    log("  Is elani saytlari: deaktiv (yalniz sirket karyera sehifeleri)")
+    for label, fetcher in company_sources.COMPANY_FETCHERS:
+        plan.append(("company", label, lambda fetcher=fetcher: fetcher(timeout)))
 
     if cfg.get("enable_google_news", False):
         for q in LEARNING_QUERIES:
             plan.append(("learn", "Kurs:" + q, lambda q=q: gnews(q, "14d", "learning", 720, 20)))
 
-    buckets = {"az": [], "tech": [], "jobs_az": [], "jobs": [], "learn": []}
+    buckets = {"az": [], "tech": [], "company": [], "learn": []}
 
     with cf.ThreadPoolExecutor(max_workers=10) as ex:
         futs = {}
@@ -399,13 +272,9 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
     items.extend(tech)
     log("  Beynelxalq     : %d" % len(tech))
 
-    jobs_az = dedupe(buckets["jobs_az"])
-    items.extend(jobs_az)
-    log("  Yerli vakansiya: %d" % len(jobs_az))
-
-    jobs = dedupe(buckets["jobs"])
-    items.extend(jobs)
-    log("  Remote is      : %d" % len(jobs))
+    company_jobs = dedupe(buckets["company"])
+    items.extend(company_jobs)
+    log("  Sirket vakansiyasi: %d" % len(company_jobs))
 
     learn = freshen(dedupe(buckets["learn"]), 720, 40)
     items.extend(learn)
@@ -456,4 +325,3 @@ def load_catalogs():
                 "uid": make_uid(kind, prefix + "|" + name),
             })
     return out
-

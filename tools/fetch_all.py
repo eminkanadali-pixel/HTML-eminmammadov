@@ -12,7 +12,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from common import load_config  # noqa: E402
+from common import LEGACY_JOB_SOURCES, load_config  # noqa: E402
 from db import DB  # noqa: E402
 from sources import fetch_all_sources  # noqa: E402
 
@@ -54,7 +54,12 @@ def main():
         unique.append(it)
 
     added, updated = db.upsert_many(unique)
+    purged_boards = db.purge_sources(LEGACY_JOB_SOURCES)
     pruned = db.prune(days=45)
+    pruned_old = db.prune_old(
+        job_max_age_days=int(cfg.get("job_max_age_days", 90)),
+        content_max_age_days=int(cfg.get("content_max_age_days", 180)),
+    )
 
     # snapshot (oflayn panel ucun)
     snapshot = {
@@ -84,6 +89,9 @@ def main():
     print("  yeni           : %d" % added)
     print("  yenilendi      : %d" % updated)
     print("  silindi(kohne) : %d" % max(pruned, 0))
+    print("  silindi(yas)   : %d" % max(pruned_old, 0))
+    if purged_boards:
+        print("  temizlendi(elan saytlari): %d" % purged_boards)
     print("  baza            : %s" % ", ".join(
         "%s=%d" % (k, v["total"]) for k, v in sorted(db.counts().items())))
     print("  sure           : %.1f san" % (time.time() - t0))

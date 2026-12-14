@@ -137,6 +137,39 @@ class DB:
         self.conn.commit()
         return cur.rowcount
 
+    def prune_old(self, job_max_age_days=90, content_max_age_days=180):
+        """Çox köhnə elanları sil (ulduzdan asılı olmayaraq).
+
+        Vakansiyalar `job_max_age_days`, digər məzmun `content_max_age_days`
+        gündən köhnədirsə silinir. Tarixsiz (published_ts=0) elanlarda
+        `first_seen` nəzərə alınır.
+        """
+        now = datetime.now()
+        job_ts = int((now - timedelta(days=int(job_max_age_days))).timestamp())
+        all_ts = int((now - timedelta(days=int(content_max_age_days))).timestamp())
+        old_seen = (now - timedelta(days=int(content_max_age_days))).strftime("%Y-%m-%d %H:%M")
+        cur1 = self.conn.execute(
+            "DELETE FROM items WHERE kind LIKE 'jobs%' AND published_ts > 0 AND published_ts < ?",
+            (job_ts,))
+        cur2 = self.conn.execute(
+            "DELETE FROM items WHERE published_ts > 0 AND published_ts < ?", (all_ts,))
+        cur3 = self.conn.execute(
+            "DELETE FROM items WHERE published_ts = 0 AND COALESCE(NULLIF(first_seen,''),'') <> ''"
+            " AND first_seen < ?",
+            (old_seen,))
+        self.conn.commit()
+        return (cur1.rowcount or 0) + (cur2.rowcount or 0) + (cur3.rowcount or 0)
+
+    def purge_sources(self, sources):
+        """Siyahıdakı mənbələrin bütün elanlarını bazadan silir."""
+        names = [str(s) for s in (sources or []) if s]
+        if not names:
+            return 0
+        cur = self.conn.execute(
+            "DELETE FROM items WHERE source IN (%s)" % ",".join("?" * len(names)), names)
+        self.conn.commit()
+        return cur.rowcount
+
 
     # ---------- oxuma ----------
     def query(self, kind=None, q=None, hours=None, only_new=False, only_star=False,

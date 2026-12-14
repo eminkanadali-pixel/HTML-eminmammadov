@@ -55,7 +55,7 @@ def run_update() -> dict:
     env["PYTHONUTF8"] = "1"
     outputs: list[str] = []
     try:
-        for script in ("fetch_all.py", "make_dashboard.py", "make_site.py"):
+        for script in ("fetch_all.py", "make_dashboard.py"):
             path = TOOLS / script
             if not path.exists():
                 return {
