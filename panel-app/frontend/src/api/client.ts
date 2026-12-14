@@ -138,3 +138,52 @@ export async function runUpdate(): Promise<{
     headers: { "X-Panel-Action": "update" },
   });
 }
+
+export type AiStatus = {
+  ok: boolean;
+  available: boolean;
+  model: string;
+  models: string[];
+  host?: string;
+};
+
+export type AiAnalyzePayload = {
+  mode?: "summary" | "apply";
+  kind?: string;
+  title: string;
+  company?: string;
+  source?: string;
+  location?: string;
+  salary?: string;
+  tags?: string;
+  description?: string;
+};
+
+export type AiTextResult = {
+  ok: boolean;
+  text: string;
+  model?: string;
+  cached?: boolean;
+  ts?: string;
+  items?: number;
+};
+
+export async function getAiStatus(): Promise<AiStatus> {
+  return request<AiStatus>("/api/ai/status", { timeoutMs: 6_000 });
+}
+
+export async function aiAnalyze(payload: AiAnalyzePayload): Promise<AiTextResult> {
+  return request<AiTextResult>("/api/ai/analyze", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    timeoutMs: 120_000,
+  });
+}
+
+export async function aiDigest(hours = 24): Promise<AiTextResult> {
+  return request<AiTextResult>("/api/ai/digest", {
+    method: "POST",
+    body: JSON.stringify({ hours, kind: "all" }),
+    timeoutMs: 120_000,
+  });
+}

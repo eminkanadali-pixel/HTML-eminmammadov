@@ -8,7 +8,11 @@ import {
   type StatRow,
 } from "@/api/client";
 import { formatDateLong } from "@/lib/dates";
+import { readLocal, writeLocal } from "@/lib/localState";
+import { aiState, ensureAiStatus, requestDigest } from "@/composables/useAi";
 import type { Counts, Health } from "@/types";
+
+const DIGEST_KEY = "panel2_ai_digest_v1";
 
 const props = defineProps<{ counts: Counts; health: Health | null; dataVersion: number }>();
 const emit = defineEmits<{ (e: "go", tab: string): void }>();
@@ -17,6 +21,10 @@ const stats = ref<StatRow[]>([]);
 const runs = ref<RunRow[]>([]);
 const loading = ref(false);
 const oppHealth = ref<OpportunityHealth | null>(null);
+const digestText = ref("");
+const digestTs = ref("");
+const digestError = ref("");
+const digestLoading = ref(false);
 
 const cards = [
   ["jobs_az", "İş · AZ", "💼"],
@@ -56,7 +64,34 @@ async function load() {
   }
 }
 
-onMounted(load);
+function loadSavedDigest() {
+  const saved = readLocal<{ text?: string; ts?: string } | null>(DIGEST_KEY, null);
+  if (saved?.text) {
+    digestText.value = saved.text;
+    digestTs.value = saved.ts || "";
+  }
+}
+
+async function loadDigest() {
+  digestLoading.value = true;
+  digestError.value = "";
+  try {
+    const res = await requestDigest(24);
+    digestText.value = res.text || "";
+    digestTs.value = res.ts || "";
+    writeLocal(DIGEST_KEY, { text: digestText.value, ts: digestTs.value });
+  } catch (cause) {
+    digestError.value = cause instanceof Error ? cause.message : "AI xətası";
+  } finally {
+    digestLoading.value = false;
+  }
+}
+
+onMounted(() => {
+  loadSavedDigest();
+  ensureAiStatus();
+  load();
+});
 watch(() => props.dataVersion, load);
 </script>
 
@@ -122,6 +157,23 @@ watch(() => props.dataVersion, load);
         >
       </div>
       <p class="note">Son yoxlama: {{ oppHealth.last_checked || "—" }}</p>
+    </div>
+
+    <div v-if="aiState.available" class="panel ai-panel">
+      <div class="panel-head">
+        <h3>✨ AI günlük xülasə</h3>
+        <span class="count-pill">{{ aiState.model }}</span>
+      </div>
+      <p v-if="digestLoading" class="state">AI düşünür… (lokal model, 5–15 san)</p>
+      <p v-else-if="digestError" class="state error">{{ digestError }}</p>
+      <p v-else-if="digestText" class="ai-digest">{{ digestText }}</p>
+      <p v-else class="note">Son 24 saatın elanlarını qısa xülasə etmək üçün düyməni basın.</p>
+      <div class="ai-actions">
+        <button class="btn-secondary" :disabled="digestLoading" @click="loadDigest">
+          {{ digestLoading ? "Hazırlanır…" : digestText ? "Yenidən yarat" : "Xülasə yarat" }}
+        </button>
+        <span v-if="digestTs" class="note">Son xülasə: {{ digestTs }}</span>
+      </div>
     </div>
 
     <div class="dashboard-grid">

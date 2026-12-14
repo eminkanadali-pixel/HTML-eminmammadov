@@ -21,6 +21,7 @@ from .middleware import BodyLimitMiddleware, RequestContextMiddleware, configure
 from .paths import ROOT
 from .routers import (
     admin_router,
+    ai_router,
     auth_router,
     health_router,
     items_router,
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
 
     for router in (
         auth_router,
+        ai_router,
         health_router,
         items_router,
         opportunities_router,

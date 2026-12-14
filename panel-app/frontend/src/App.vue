@@ -23,6 +23,7 @@ import type { Counts, Health, Item, PaletteCommand } from "@/types";
 import { formatDateLong } from "@/lib/dates";
 import { readLocal, STORAGE_KEYS, writeLocal } from "@/lib/localState";
 import { STATIC_MODE } from "@/api/static";
+import { ensureAiStatus } from "@/composables/useAi";
 import { useHashRoute } from "@/composables/useHashRoute";
 import { useDensity, useTheme } from "@/composables/useUi";
 
@@ -268,6 +269,7 @@ async function loadMeta() {
 async function bootstrap() {
   loadStars();
   loadLocalMarks();
+  ensureAiStatus();
   await loadMeta();
   await syncState();
 }

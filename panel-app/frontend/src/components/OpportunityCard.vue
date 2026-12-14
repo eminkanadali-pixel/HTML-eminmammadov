@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { Opportunity } from "@/types";
 import { fundingLabel } from "@/lib/filter";
 import { deadlineInfo, isDeadlineStale } from "@/lib/dates";
 import { safeUrl } from "@/lib/url";
+import { aiState, askAi } from "@/composables/useAi";
 
 const props = defineProps<{ item: Opportunity; starred: boolean }>();
 const emit = defineEmits<{
@@ -13,6 +14,58 @@ const emit = defineEmits<{
 
 const deadline = computed(() => deadlineInfo(props.item.deadline));
 const stale = computed(() => isDeadlineStale(props.item.deadline_checked));
+
+const aiOpen = ref(false);
+const aiLoading = ref(false);
+const aiMode = ref<"summary" | "apply">("summary");
+const aiText = ref("");
+const aiError = ref("");
+
+function aiPayload(mode: "summary" | "apply") {
+  const item = props.item;
+  const location = [item.country, item.city].filter(Boolean).join(" · ");
+  const tags = [
+    ...item.levels,
+    fundingLabel(item.funding_type),
+    item.category || "",
+    item.employment_type || "",
+    item.language || "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return {
+    mode,
+    kind: item.kind,
+    title: item.title,
+    company: item.organization,
+    source: item.source_name,
+    location,
+    tags,
+    description: (item.description || "").slice(0, 1400),
+  };
+}
+
+async function runAi(mode: "summary" | "apply") {
+  aiMode.value = mode;
+  aiOpen.value = true;
+  aiLoading.value = true;
+  aiError.value = "";
+  aiText.value = "";
+  try {
+    const res = await askAi(aiPayload(mode));
+    aiText.value = res.text || "";
+    if (!aiText.value) aiError.value = "AI boş cavab qaytardı";
+  } catch (cause) {
+    aiError.value = cause instanceof Error ? cause.message : "AI xətası";
+  } finally {
+    aiLoading.value = false;
+  }
+}
+
+function openAi() {
+  if (aiOpen.value) aiOpen.value = false;
+  else runAi("summary");
+}
 </script>
 
 <template>
@@ -60,9 +113,34 @@ const stale = computed(() => isDeadlineStale(props.item.deadline_checked));
         Rəsmi mənbə ↗
       </a>
       <div class="action-buttons">
+        <button v-if="aiState.available" class="ai-btn" :class="{ on: aiOpen }" @click="openAi">
+          ✨ AI
+        </button>
         <button class="secondary" @click="emit('open', item)">Ətraflı</button>
         <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
           {{ starred ? "★" : "☆" }}
+        </button>
+      </div>
+    </div>
+    <div v-if="aiOpen" class="ai-box">
+      <div class="ai-head">
+        <b>✨ AI köməkçi</b>
+        <small>{{ aiState.model }}</small>
+        <button class="ai-close" aria-label="Bağla" @click="aiOpen = false">×</button>
+      </div>
+      <p v-if="aiLoading" class="ai-loading">AI düşünür… (lokal model, 5–15 san)</p>
+      <p v-else-if="aiError" class="ai-error">{{ aiError }}</p>
+      <p v-else class="ai-text">{{ aiText }}</p>
+      <div v-if="!aiLoading" class="ai-actions">
+        <button class="secondary" @click="runAi('summary')">Xülasə</button>
+        <button class="secondary" @click="runAi('apply')">
+          {{
+            aiMode === "apply"
+              ? "Mətni yenilə ✓"
+              : item.kind === "job"
+                ? "Müraciət mətni"
+                : "Motivasiya mətni"
+          }}
         </button>
       </div>
     </div>

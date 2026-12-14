@@ -148,6 +148,13 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
         error: "Statik rejim: məlumatlar avtomatik yenilənir (hər 2 saat)",
       };
       break;
+    case "ai/status":
+      result = { ok: true, available: false, model: "", models: [] };
+      break;
+    case "ai/analyze":
+    case "ai/digest":
+      result = { ok: false, text: "", error: "AI yalnız lokal proqramda işləyir" };
+      break;
     default:
       throw new Error(`Statik API: naməlum endpoint /api/${route}`);
   }

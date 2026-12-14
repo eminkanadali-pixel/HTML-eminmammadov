@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
 import type { Item } from "@/types";
 import { safeUrl } from "@/lib/url";
+import { aiState, askAi } from "@/composables/useAi";
 
-defineProps<{ item: Item; starred: boolean; status?: string; read?: boolean }>();
+const props = defineProps<{ item: Item; starred: boolean; status?: string; read?: boolean }>();
 const emit = defineEmits<{
   (e: "toggle-star", item: Item): void;
   (e: "cycle-status", item: Item): void;
@@ -26,6 +28,44 @@ const kindLabels: Record<string, string> = {
   places: "Məkan",
   all: "Bütün",
 };
+
+const aiOpen = ref(false);
+const aiLoading = ref(false);
+const aiMode = ref<"summary" | "apply">("summary");
+const aiText = ref("");
+const aiError = ref("");
+const isJob = computed(() => props.item.kind.startsWith("jobs") || props.item.kind === "job");
+
+async function runAi(mode: "summary" | "apply") {
+  aiMode.value = mode;
+  aiOpen.value = true;
+  aiLoading.value = true;
+  aiError.value = "";
+  aiText.value = "";
+  try {
+    const res = await askAi({
+      mode,
+      kind: props.item.kind,
+      title: props.item.title,
+      company: props.item.company || props.item.source || "",
+      source: props.item.source || "",
+      location: props.item.location || "",
+      salary: props.item.salary || "",
+      tags: props.item.tags || "",
+    });
+    aiText.value = res.text || "";
+    if (!aiText.value) aiError.value = "AI boş cavab qaytardı";
+  } catch (cause) {
+    aiError.value = cause instanceof Error ? cause.message : "AI xətası";
+  } finally {
+    aiLoading.value = false;
+  }
+}
+
+function openAi() {
+  if (aiOpen.value) aiOpen.value = false;
+  else runAi("summary");
+}
 </script>
 
 <template>
@@ -54,11 +94,30 @@ const kindLabels: Record<string, string> = {
         Mənbə ↗
       </a>
       <div class="action-buttons">
+        <button v-if="aiState.available" class="ai-btn" :class="{ on: aiOpen }" @click="openAi">
+          ✨ AI
+        </button>
         <button class="status-btn" :class="{ on: status }" @click="emit('cycle-status', item)">
           {{ labels[status || ""] || labels[""] }}
         </button>
         <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
           {{ starred ? "★" : "☆" }}
+        </button>
+      </div>
+    </div>
+    <div v-if="aiOpen" class="ai-box">
+      <div class="ai-head">
+        <b>✨ AI köməkçi</b>
+        <small>{{ aiState.model }}</small>
+        <button class="ai-close" aria-label="Bağla" @click="aiOpen = false">×</button>
+      </div>
+      <p v-if="aiLoading" class="ai-loading">AI düşünür… (lokal model, 5–15 san)</p>
+      <p v-else-if="aiError" class="ai-error">{{ aiError }}</p>
+      <p v-else class="ai-text">{{ aiText }}</p>
+      <div v-if="!aiLoading" class="ai-actions">
+        <button class="secondary" @click="runAi('summary')">Xülasə</button>
+        <button v-if="isJob" class="secondary" @click="runAi('apply')">
+          {{ aiMode === "apply" ? "Müraciət mətni ✓" : "Müraciət mətni" }}
         </button>
       </div>
     </div>

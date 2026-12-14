@@ -21,6 +21,31 @@ class StateUpdate(BaseModel):
     item: dict[str, Any] | None = None
 
 
+class AiAnalyzeRequest(BaseModel):
+    """Elan/vakansiyanın AI təhlili və ya müraciət mətni."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    mode: Literal["summary", "apply"] = "summary"
+    kind: str = Field(default="", max_length=40)
+    title: str = Field(min_length=1, max_length=300)
+    company: str = Field(default="", max_length=200)
+    source: str = Field(default="", max_length=120)
+    location: str = Field(default="", max_length=120)
+    salary: str = Field(default="", max_length=120)
+    tags: str = Field(default="", max_length=300)
+    description: str = Field(default="", max_length=1400)
+
+
+class AiDigestRequest(BaseModel):
+    """Son elanların qısa AI xülasəsi."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    hours: int = Field(default=24, ge=1, le=24 * 30)
+    kind: str = Field(default="all", max_length=40)
+
+
 class HealthResponse(BaseModel):
     status: str
     service: str
