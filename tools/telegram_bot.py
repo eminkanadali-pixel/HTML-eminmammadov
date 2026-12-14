@@ -129,8 +129,13 @@ def cmd_help():
 
 
 def handle(db, text):
-    parts = (text or "").strip().split(maxsplit=1)
-    command = parts[0].lower().split("@")[0] if parts else ""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    if not raw.startswith("/"):
+        return "Salam! 👋 Axtarış üçün <code>/search söz</code> yaz.\n\n" + cmd_help()
+    parts = raw.split(maxsplit=1)
+    command = parts[0].lower().split("@")[0]
     arg = parts[1].strip() if len(parts) > 1 else ""
     if command in ("/start", "/help"):
         return cmd_help()
@@ -144,7 +149,7 @@ def handle(db, text):
         return cmd_keywords()
     if command == "/digest":
         return cmd_digest()
-    return None
+    return "Əmr tanınmadı.\n\n" + cmd_help()
 
 
 def save_state(offset):
@@ -206,6 +211,15 @@ def main():
     finally:
         db.close()
     save_state(offset)
+    # Emal olunmuş mesajları Telegram tərəfində təsdiqlə (digər pollerlərin təkrarı olmasın)
+    try:
+        api(
+            token,
+            "getUpdates",
+            {"offset": offset, "timeout": 0, "allowed_updates": json.dumps(["message"])},
+        )
+    except Exception:  # noqa: BLE001
+        pass
     print("Bot: %d cavab göndərildi (offset=%d)" % (replied, offset))
     return 0
 
