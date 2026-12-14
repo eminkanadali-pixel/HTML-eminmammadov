@@ -1,0 +1,53 @@
+name: Telegram bot
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-bot
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore panel data (read-only)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/panel.db
+            data/live.json
+          key: panel-data-bot-${{ github.run_id }}
+          restore-keys: |
+            panel-data-
+
+      - name: Restore bot offset
+        uses: actions/cache@v4
+        with:
+          path: data/tg_bot_state.json
+          key: tg-bot-state-${{ github.run_id }}
+          restore-keys: |
+            tg-bot-state-
+
+      - name: Poll Telegram updates
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_KEYWORDS: ${{ vars.TELEGRAM_KEYWORDS }}
+        run: |
+          mkdir -p data
+          [ -f data/tg_bot_state.json ] || echo '{}' > data/tg_bot_state.json
+          python tools/telegram_bot.py

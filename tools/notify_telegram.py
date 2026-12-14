@@ -8,6 +8,7 @@
 """
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.error
@@ -23,6 +24,9 @@ DATA_DIR = os.path.join(ROOT_DIR, "data")
 LIVE_PATH = os.path.join(DATA_DIR, "live.json")
 TG_PATH = os.path.join(DATA_DIR, "telegram.json")
 LAST_PATH = os.path.join(DATA_DIR, "tg_last.json")
+CFG_PATH = os.path.join(DATA_DIR, "notify_config.json")
+SECTIONS = ("jobs_az", "jobs_remote", "news_az", "news_tech", "learning", "places")
+MATCH_FIELDS = ("title", "company", "tags", "location", "source", "kind")
 
 MANUAL = """
 Telegram qurasdirilmasi:
@@ -35,7 +39,7 @@ def load_json(path, default=None):
     if not os.path.exists(path):
         return default
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             return json.load(f)
     except Exception:
         return default
@@ -62,20 +66,66 @@ def esc(text):
             .replace(">", "&gt;"))
 
 
+def get_keywords():
+    """Açar sözlər: env TELEGRAM_KEYWORDS və ya data/notify_config.json."""
+    raw = os.environ.get("TELEGRAM_KEYWORDS", "").strip()
+    if not raw:
+        cfg = load_json(CFG_PATH, {}) or {}
+        kws = cfg.get("keywords") if isinstance(cfg, dict) else None
+        if isinstance(kws, list):
+            return [str(k).strip() for k in kws if str(k).strip()]
+        if isinstance(kws, str):
+            raw = kws
+    if not raw:
+        return []
+    return [k.strip() for k in raw.split(",") if k.strip()]
+
+
+def matches_keywords(item, keywords):
+    if not keywords:
+        return True
+    blob = " ".join(str(item.get(field) or "") for field in MATCH_FIELDS).lower()
+    for keyword in keywords:
+        needle = keyword.strip().lower()
+        if not needle:
+            continue
+        if len(needle) <= 3:
+            pattern = r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(needle)
+            if re.search(pattern, blob):
+                return True
+        elif needle in blob:
+            return True
+    return False
+
+
+def count_new_matches(live, keywords):
+    if not keywords:
+        counts = live.get("counts") or {}
+        return sum((v or {}).get("new", 0) for v in counts.values())
+    total = 0
+    for section in SECTIONS:
+        for item in live.get(section) or []:
+            if item.get("is_new") and matches_keywords(item, keywords):
+                total += 1
+    return total
+
+
 def _sep():
     return chr(0x2500) * 16
-def build_digest(live):
+def build_digest(live, keywords=None):
     lines = []
     city = live.get("city") or "-"
     counts = live.get("counts") or {}
     total = sum((v or {}).get("total", 0) for v in counts.values())
-    new_total = sum((v or {}).get("new", 0) for v in counts.values())
+    new_total = count_new_matches(live, keywords)
     lines.append("<b>SEXSI KOMEKCI PANELI</b>")
     lines.append("%s | %s" % (esc(city), esc(live.get("generated_at", "-"))))
     lines.append("Baza: <b>%d</b> elan | YENI: <b>%d</b>" % (total, new_total))
+    if keywords:
+        lines.append("Filtr: <i>%s</i>" % esc(", ".join(keywords)))
 
     def block(title, rows, n, sub_key):
-        rows = rows or []
+        rows = [x for x in (rows or []) if matches_keywords(x, keywords or [])]
         if not rows:
             return
         picked = [x for x in rows if x.get("is_new")][:n]
@@ -161,7 +211,7 @@ def main():
         if live is None:
             print("live.json yoxdur - fetch_all.py isledin")
             return 1
-        print(build_digest(live))
+        print(build_digest(live, get_keywords() or None))
         return 0
 
     if not token:
@@ -223,20 +273,27 @@ def main():
         print("live.json yoxdur - fetch_all.py isledin")
         return 1
 
+    keywords = get_keywords()
+
     if "--test" in args:
         text = ("<b>Test mesaji</b>\nPanel isleyir. Son yenilenme: %s"
                 % esc(live.get("generated_at", "-")))
     else:
-        counts = live.get("counts") or {}
-        new_total = sum((v or {}).get("new", 0) for v in counts.values())
         today = datetime.now().strftime("%Y-%m-%d")
         last = load_json(LAST_PATH, {}) or {}
         daily_due = last.get("date") != today
-        if new_total == 0 and not daily_due and "--force" not in args:
-            print("Yeni elan yoxdur, gunluk xulase artiq gonderilib.")
-            return 0
-        text = build_digest(live)
-        if new_total == 0:
+        new_total = count_new_matches(live, keywords)
+        if keywords:
+            # Açar söz filtri aktivdirsə: yalnız uyğun YENİ elan olanda göndər
+            if new_total == 0 and "--force" not in args:
+                print("Açar sözlərə uyğun yeni elan yoxdur.")
+                return 0
+        else:
+            if new_total == 0 and not daily_due and "--force" not in args:
+                print("Yeni elan yoxdur, gunluk xulase artiq gonderilib.")
+                return 0
+        text = build_digest(live, keywords or None)
+        if new_total == 0 and not keywords:
             text = "<b>Gundelik xulase</b> (yeni elan yoxdur)\n\n" + text
 
     res = api(token, "sendMessage", {

@@ -73,7 +73,7 @@ def run_update() -> dict:
                     "error": (proc.stderr or proc.stdout)[-800:],
                     "output": "\n".join(outputs)[-2000:],
                 }
-        for script in ("notify_telegram.py", "notify_deadlines.py"):
+        for script in ("notify_telegram.py", "notify_deadlines.py", "telegram_bot.py"):
             path = TOOLS / script
             if not path.exists():
                 continue

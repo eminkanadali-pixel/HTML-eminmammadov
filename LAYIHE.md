@@ -386,6 +386,15 @@ panel-app\TUNEL-BASLAT.bat
 - GitHub Actions `deploy-pages.yml` hər cloud yeniləməsindən sonra Telegram bildirişi göndərir:
   repo secret-ləri `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID` lazımdır; dedup faylları cache-dədir.
 - Token/chat lokalda `data\telegram.json`-dadır (git-ə düşmür).
+- **Açar söz filtri:** `data\notify_config.json` (`{"keywords": [...]}`) və ya env
+  `TELEGRAM_KEYWORDS`; buludda GitHub repo variable `TELEGRAM_KEYWORDS`. Filtr aktivdirsə yalnız
+  uyğun YENİ elan olanda bildiriş gəlir (4 hərfdən qısa sözlər söz sərhədi ilə yoxlanılır;
+  `remote` kateqoriya adına görə də uyğun gəlir).
+- **Bot əmrləri** (`tools\telegram_bot.py`, yalnız `chat_id`-ə cavab verir):
+  `/latest`, `/search <söz>`, `/deadlines`, `/digest`, `/keywords`, `/help`.
+  Buludda `.github/workflows/telegram-bot.yml` hər 10 dəqiqədə `getUpdates` yoxlayır
+  (data cache-dən `panel.db`, `live.json` oxunur, offset `data/tg_bot_state.json`-da saxlanılır);
+  lokal paneldə “Yenilə” düyməsi də botu bir dəfə işlədir.
 
 ### Cihazlar arası sinxronizasiya (GitHub Gist)
 
