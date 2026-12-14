@@ -6,6 +6,7 @@ import tempfile
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from .paths import ROOT
 
@@ -19,7 +20,7 @@ def create_backup(out_dir=None, data_dir=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
     zip_path = out_dir / f"panel-app-backup-{ts}.zip"
-    manifest = {
+    manifest: dict[str, Any] = {
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "source": str(data_dir),
         "files": [],

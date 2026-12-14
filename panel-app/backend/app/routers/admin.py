@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import TypedDict
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -34,8 +35,14 @@ def python_executable() -> str:
     return sys.executable
 
 
+class UpdateState(TypedDict):
+    running: bool
+    last_started: float
+    last_finished: str
+
+
 UPDATE_LOCK = threading.Lock()
-UPDATE_STATE = {"running": False, "last_started": 0.0, "last_finished": ""}
+UPDATE_STATE: UpdateState = {"running": False, "last_started": 0.0, "last_finished": ""}
 
 
 def run_update() -> dict:

@@ -30,9 +30,13 @@ if (-not (Test-Path -LiteralPath $py)) { throw ".venv tapilmadi: $py" }
 
 Push-Location $backend
 try {
-  Step "Ruff" { & (Join-Path $backend ".venv\Scripts\ruff.exe") check app tests }
-  Step "Black" { & (Join-Path $backend ".venv\Scripts\black.exe") --check app tests }
-  Step "Backend tests" { & $py -X utf8 -m unittest discover -s tests }
+  Step "Ruff" { & $py -m ruff check app tests }
+  Step "Black" { & $py -m black --check app tests }
+  Step "Mypy" { & $py -m mypy }
+  Step "Backend tests" {
+    & $py -X utf8 -m coverage run --source=app -m unittest discover -s tests
+    if ($LASTEXITCODE -eq 0) { & $py -m coverage report }
+  }
 } finally {
   Pop-Location
 }

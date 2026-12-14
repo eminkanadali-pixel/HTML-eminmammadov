@@ -278,10 +278,11 @@ Qaydalar: `status=archived` və vaxtı keçmiş `deadline` API-dən çıxarılı
 
 | Qat | Alət | Say |
 |---|---|---|
-| Backend | unittest + pytest | **49** |
-| Frontend | Vitest (lib + hash + komponent) | **24** |
+| Backend | unittest + pytest | **64** |
+| Frontend | Vitest (lib + hash + komponent + composable) | **43** |
 | E2E | Playwright (desktop + mobile) | **28** |
-| Statik | Ruff, Black, ESLint, Prettier, vue-tsc | — |
+| Statik | Ruff, Black, Mypy, ESLint, Prettier, vue-tsc | — |
+| Əhatə | coverage.py (backend, minimum **80%**) | **82%** |
 
 ```powershell
 scripts\check.ps1            # hamısı
@@ -291,7 +292,11 @@ cd panel-app\backend; .\.venv\Scripts\python -m unittest discover -s tests -v
 ```
 
 - **pre-commit** quraşdırılıb: Ruff/Black (backend), ESLint/Prettier (frontend), YAML/JSON, whitespace.
-- CI faylı: `.github/workflows/panel-app-ci.yml` (repo remote olmadığı üçün hələ işləməyib).
+- CI: `.github/workflows/panel-app-ci.yml` (ruff, black, mypy, coverage ≥80%, ESLint, Prettier,
+  typecheck, vitest, build, Playwright E2E).
+- **Arxitektura:** `App.vue` yalnız kompozisiya/qoşulmadır; məntiq composable-lardadır:
+  `usePanelState` (ulduz/status/oxunmuş + server/sync), `useMeta` (counts/health/update),
+  `useAuth` (giriş/çıxış), `useSync` (Gist), `useAi` (Ollama), `useTheme`/`useDensity`, `lib/tabs.ts`.
 - Test izolyasiyası: backend `PANEL_APP_DB`/`PANEL_APP_AUTH_FILE` temp; E2E ayrı backend (8790) +
   ayrı state DB (`backend/tests/.e2e`), real məlumata toxunmur.
 

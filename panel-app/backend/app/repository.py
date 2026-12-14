@@ -364,10 +364,10 @@ def _state_conn():
     return conn
 
 
-def load_state():
+def load_state() -> dict[str, dict[str, str]]:
     conn = _state_conn()
     try:
-        out = {}
+        out: dict[str, dict[str, str]] = {}
         for r in conn.execute("SELECT uid, field, value FROM state"):
             out.setdefault(r["uid"], {})[r["field"]] = r["value"]
         return out
@@ -438,7 +438,7 @@ def set_state(uid, field, value, item=None):
         conn.close()
 
 
-def status_history(limit=50):
+def status_history(limit=50) -> list[dict[str, object]]:
     conn = _state_conn()
     try:
         rows = conn.execute(
@@ -446,11 +446,13 @@ def status_history(limit=50):
             "WHERE field='status' ORDER BY id DESC LIMIT ?",
             (int(limit),),
         ).fetchall()
-        out = []
+        out: list[dict[str, object]] = []
         for r in rows:
-            item = {}
+            item: dict[str, object] = {}
             try:
-                item = json.loads(r["item_json"]) if r["item_json"] else {}
+                loaded = json.loads(r["item_json"]) if r["item_json"] else {}
+                if isinstance(loaded, dict):
+                    item = loaded
             except Exception:
                 item = {}
             out.append(
