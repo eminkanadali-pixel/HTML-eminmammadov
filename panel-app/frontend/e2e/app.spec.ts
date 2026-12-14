@@ -46,7 +46,12 @@ test("status and history", async ({ page, request }) => {
   const card = page.locator(".card").first();
   const uid = await card.getAttribute("data-uid");
   expect(uid).toBeTruthy();
-  await card.locator(".status-btn").click();
+  await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().includes("/api/state") && res.request().method() === "POST",
+    ),
+    card.locator(".status-btn").click(),
+  ]);
   await page.locator(".tab", { hasText: "Müraciət" }).click();
   await expect(page.locator(".card").first()).toBeVisible();
   await expect(page.getByText("Status tarixçəsi")).toBeVisible();
