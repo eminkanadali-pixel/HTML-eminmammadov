@@ -16,6 +16,8 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 30000,
   fullyParallel: false,
+  // desktop + mobile layihələri eyni test backend-ini (DB) paylaşır — paralel qaçışda yarış olmasın
+  workers: 1,
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",

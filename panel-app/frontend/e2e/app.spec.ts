@@ -48,12 +48,17 @@ test("status and history", async ({ page, request }) => {
   expect(uid).toBeTruthy();
   await Promise.all([
     page.waitForResponse(
-      (res) => res.url().includes("/api/state") && res.request().method() === "POST",
+      (res) =>
+        res.url().includes("/api/state") &&
+        res.request().method() === "POST" &&
+        res.ok() &&
+        (res.request().postData() || "").includes('"field":"status"'),
     ),
     card.locator(".status-btn").click(),
   ]);
+  await expect(card.locator(".status-btn")).toHaveClass(/on/);
   await page.locator(".tab", { hasText: "Müraciət" }).click();
-  await expect(page.locator(".card").first()).toBeVisible();
+  await expect(page.locator(".card").first()).toBeVisible({ timeout: 8000 });
   await expect(page.getByText("Status tarixçəsi")).toBeVisible();
   if (uid) await resetState(request, uid);
 });
