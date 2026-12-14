@@ -387,6 +387,17 @@ panel-app\TUNEL-BASLAT.bat
   repo secret-ləri `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID` lazımdır; dedup faylları cache-dədir.
 - Token/chat lokalda `data\telegram.json`-dadır (git-ə düşmür).
 
+### Cihazlar arası sinxronizasiya (GitHub Gist)
+
+- Frontend `src/composables/useSync.ts` + `SyncSettings.vue` (☁ düyməsi / sidebar kartı).
+- Ulduz, status və oxunmuşlar Gizli Gist faylında (`panel-state.json`) saxlanılır; hər giriş
+  `{ts, ...}` timestamp ilə birləşdirilir (yeni qalib gəlir, silmə tombstone ilə).
+- Token yalnız cihazın `localStorage`-ında saxlanılır; GitHub **classic** token, yalnız `gist`
+  scope. İlk cihaz Gist ID-ni avtomatik yaradır, digər cihazlara eyni token + Gist ID verilir.
+- Backend CSP `connect-src` siyahısına `https://api.github.com` əlavə edilib.
+- Avtomatik sinxron: açılışda, yerli dəyişiklikdən 1.5 san sonra, hər 60 san və `online` /
+  `visibilitychange` hadisələrində.
+
 ## 12. Yedəkləmə və bərpa
 
 - `panel-app\YEDEK-AL.bat` → `Desktop\YEDEKLER\panel-app-backup-<tarix>.zip`

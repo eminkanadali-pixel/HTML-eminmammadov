@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import AppSidebar from "@/components/AppSidebar.vue";
 import AppTopbar from "@/components/AppTopbar.vue";
 import CommandPalette from "@/components/CommandPalette.vue";
+import SyncSettings from "@/components/SyncSettings.vue";
 import DashboardView from "@/views/DashboardView.vue";
 import ItemsView from "@/views/ItemsView.vue";
 import LoginView from "@/views/LoginView.vue";
@@ -24,6 +25,7 @@ import { formatDateLong } from "@/lib/dates";
 import { readLocal, STORAGE_KEYS, writeLocal } from "@/lib/localState";
 import { STATIC_MODE } from "@/api/static";
 import { ensureAiStatus } from "@/composables/useAi";
+import { bindSync, markSyncDirty, syncNow } from "@/composables/useSync";
 import { useHashRoute } from "@/composables/useHashRoute";
 import { useDensity, useTheme } from "@/composables/useUi";
 
@@ -64,6 +66,7 @@ const dataVersion = ref(0);
 const updating = ref(false);
 const updateMsg = ref("");
 const paletteOpen = ref(false);
+const syncOpen = ref(false);
 const authRequired = ref(false);
 const authed = ref(true);
 const authChecking = ref(true);
@@ -146,6 +149,45 @@ async function syncState() {
   }
 }
 
+function applySyncedState(next: {
+  stars: Record<string, StarEntry>;
+  statuses: Record<string, string>;
+  reads: Record<string, string>;
+  prev: {
+    stars: Record<string, StarEntry>;
+    statuses: Record<string, string>;
+    reads: Record<string, string>;
+  };
+}) {
+  stars.value = next.stars;
+  statuses.value = next.statuses;
+  reads.value = next.reads;
+  saveStars();
+  saveStatuses();
+  saveReads();
+  for (const [uid, value] of Object.entries(next.statuses)) {
+    if (next.prev.statuses[uid] !== value) postState(uid, "status", value).catch(() => {});
+  }
+  for (const uid of Object.keys(next.prev.statuses)) {
+    if (!(uid in next.statuses)) postState(uid, "status", "").catch(() => {});
+  }
+  for (const uid of Object.keys(next.reads)) {
+    if (next.prev.reads[uid] !== next.reads[uid]) postState(uid, "read", "1").catch(() => {});
+  }
+  for (const uid of Object.keys(next.prev.reads)) {
+    if (!(uid in next.reads)) postState(uid, "read", "0").catch(() => {});
+  }
+  for (const [uid, item] of Object.entries(next.stars)) {
+    if (!(uid in next.prev.stars)) postState(uid, "star", "1", item).catch(() => {});
+  }
+  for (const uid of Object.keys(next.prev.stars)) {
+    if (!(uid in next.stars)) postState(uid, "star", "0").catch(() => {});
+  }
+  dataVersion.value += 1;
+}
+
+bindSync({ stars, statuses, reads, apply: applySyncedState });
+
 function toggleStar(item: StarEntry) {
   const key = keyOf(item);
   const on = !stars.value[key];
@@ -153,6 +195,7 @@ function toggleStar(item: StarEntry) {
   else delete stars.value[key];
   stars.value = { ...stars.value };
   saveStars();
+  markSyncDirty("stars", key);
   postState(key, "star", on ? "1" : "0", on ? item : undefined).catch(() => {});
 }
 
@@ -168,6 +211,7 @@ function cycleStatus(item: Item) {
     statuses.value = copy;
   }
   saveStatuses();
+  markSyncDirty("statuses", item.uid);
   postState(item.uid, "status", next, item).catch(() => {});
   dataVersion.value += 1;
   loadMeta();
@@ -177,6 +221,7 @@ function markRead(item: Item) {
   if (reads.value[item.uid]) return;
   reads.value = { ...reads.value, [item.uid]: "1" };
   saveReads();
+  markSyncDirty("reads", item.uid);
   postState(item.uid, "read", "1").catch(() => {});
 }
 
@@ -184,6 +229,7 @@ function markAllRead(items: Item[]) {
   const next = { ...reads.value };
   for (const item of items) {
     next[item.uid] = "1";
+    markSyncDirty("reads", item.uid);
     postState(item.uid, "read", "1").catch(() => {});
   }
   reads.value = next;
@@ -272,6 +318,7 @@ async function bootstrap() {
   ensureAiStatus();
   await loadMeta();
   await syncState();
+  void syncNow().catch(() => {});
 }
 
 async function init() {
@@ -334,6 +381,7 @@ onUnmounted(() => {
       :generated-at="health?.generated_at"
       :static-mode="STATIC_MODE"
       @go="go"
+      @sync-open="syncOpen = true"
     />
 
     <div class="content">
@@ -352,6 +400,7 @@ onUnmounted(() => {
         @theme="toggleTheme"
         @density="toggleDensity"
         @logout="doLogout"
+        @sync="syncOpen = true"
       />
 
       <p v-if="apiError" class="banner error" role="alert">
@@ -435,5 +484,7 @@ onUnmounted(() => {
       @close="paletteOpen = false"
       @run="runPalette"
     />
+
+    <SyncSettings :open="syncOpen" @close="syncOpen = false" />
   </div>
 </template>

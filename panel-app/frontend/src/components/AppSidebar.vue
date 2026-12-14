@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Counts } from "@/types";
+import { syncState } from "@/composables/useSync";
 
 const props = defineProps<{
   tabs: { id: string; label: string; icon: string }[];
@@ -11,7 +12,10 @@ const props = defineProps<{
   staticMode?: boolean;
 }>();
 
-const emit = defineEmits<{ (e: "go", id: string): void }>();
+const emit = defineEmits<{
+  (e: "go", id: string): void;
+  (e: "sync-open"): void;
+}>();
 
 function countFor(id: string): number {
   if (id === "starred") return props.starredCount;
@@ -45,6 +49,24 @@ function countFor(id: string): number {
         <small v-if="countFor(tab.id)">{{ countFor(tab.id) }}</small>
       </button>
     </nav>
+
+    <button
+      class="sync-card"
+      :class="{ on: syncState.configured, error: Boolean(syncState.error) }"
+      type="button"
+      title="Cihazlar arası sinxronizasiya"
+      @click="emit('sync-open')"
+    >
+      <span class="sync-ico" aria-hidden="true">☁</span>
+      <span class="sync-text">
+        <b>{{ syncState.syncing ? "Sinxronlaşdırılır…" : "Sinxronizasiya" }}</b>
+        <small v-if="syncState.error">Xəta: {{ syncState.error }}</small>
+        <small v-else-if="syncState.configured">
+          Açıq{{ syncState.lastSync ? " · " + syncState.lastSync : "" }}
+        </small>
+        <small v-else>Cihazlar arası eyniləşdirmə</small>
+      </span>
+    </button>
 
     <div class="sidebar-foot">
       <span><b>Status:</b> {{ status || "yüklənir" }}</span>

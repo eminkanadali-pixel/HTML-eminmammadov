@@ -26,7 +26,7 @@ CSP = (
     "img-src 'self' data:; "
     "style-src 'self' 'unsafe-inline'; "
     "script-src 'self'; "
-    "connect-src 'self' http://127.0.0.1:8780 http://localhost:8780; "
+    "connect-src 'self' http://127.0.0.1:8780 http://localhost:8780 https://api.github.com; "
     "base-uri 'self'; "
     "form-action 'self'; "
     "frame-ancestors 'none'"

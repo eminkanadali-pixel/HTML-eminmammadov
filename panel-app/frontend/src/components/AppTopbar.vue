@@ -18,6 +18,7 @@ const emit = defineEmits<{
   (e: "theme"): void;
   (e: "density"): void;
   (e: "logout"): void;
+  (e: "sync"): void;
 }>();
 
 const searchEl = ref<HTMLInputElement | null>(null);
@@ -74,6 +75,14 @@ defineExpose({ focusSearch });
         @click="emit('density')"
       >
         {{ compact ? "▤" : "▥" }}
+      </button>
+      <button
+        class="refresh"
+        title="Sinxronizasiya"
+        aria-label="Sinxronizasiya"
+        @click="emit('sync')"
+      >
+        ☁
       </button>
       <button
         v-if="authRequired"

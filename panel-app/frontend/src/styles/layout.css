@@ -590,3 +590,76 @@ body {
     }
   }
 }
+
+/* ---------- sync card (sidebar) ---------- */
+.sync-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+.sync-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  transform: translateY(-1px);
+}
+.sync-card.on {
+  border-color: rgba(62, 224, 161, 0.32);
+  background: linear-gradient(100deg, var(--accent-soft), rgba(62, 224, 161, 0.02));
+}
+.sync-card.error {
+  border-color: rgba(251, 139, 139, 0.35);
+}
+.sync-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  flex: none;
+}
+.sync-card.on .sync-ico {
+  border-color: rgba(62, 224, 161, 0.35);
+  background: rgba(62, 224, 161, 0.14);
+}
+.sync-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.sync-text b {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.sync-text small {
+  font-size: 10px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+.sync-card.error .sync-text small {
+  color: var(--danger);
+}
+@media (max-width: 900px) {
+  .sync-card {
+    display: none;
+  }
+}
