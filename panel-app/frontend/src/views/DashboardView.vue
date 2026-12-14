@@ -128,9 +128,12 @@ watch(() => props.dataVersion, load);
 
     <div class="stat-grid">
       <button v-for="[key, label, icon] in cards" :key="key" class="stat" @click="emit('go', key)">
-        <span aria-hidden="true">{{ icon }}</span>
-        <b>{{ counts[key]?.total ?? 0 }}</b>
-        <small>{{ label }}</small>
+        <span class="stat-ico" aria-hidden="true">{{ icon }}</span>
+        <span class="stat-info">
+          <b>{{ counts[key]?.total ?? 0 }}</b>
+          <small>{{ label }}</small>
+        </span>
+        <i class="stat-arrow" aria-hidden="true">↗</i>
       </button>
     </div>
 

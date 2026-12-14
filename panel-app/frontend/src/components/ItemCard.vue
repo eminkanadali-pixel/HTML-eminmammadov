@@ -71,7 +71,10 @@ function openAi() {
 <template>
   <article class="card item-card" :data-uid="item.uid" :class="{ read: read }">
     <div class="card-top">
-      <span class="kind">{{ kindLabels[item.kind] || item.kind.replace("_", " ") }}</span>
+      <div class="card-tags">
+        <span class="kind">{{ kindLabels[item.kind] || item.kind.replace("_", " ") }}</span>
+        <span v-if="item.is_new" class="new-badge">YENİ</span>
+      </div>
       <span class="date">{{ item.published || "—" }}</span>
     </div>
     <h3>

@@ -1,79 +1,80 @@
 /* ============================================================
-   Şəxsi Köməkçi 2.0 — design tokens & base
+   Şəxsi Köməkçi 2.0 — design tokens & base (Premium Dark)
    ============================================================ */
 
 :root {
   /* surfaces */
-  --bg: #050908;
-  --bg-soft: #080f0d;
-  --surface: #0c1512;
-  --surface-2: #101c18;
-  --surface-3: #15241f;
-  --glass: rgba(18, 32, 27, 0.72);
+  --bg: #060a09;
+  --bg-soft: #0a1210;
+  --surface: #0d1714;
+  --surface-2: #122019;
+  --surface-3: #182b23;
+  --glass: rgba(13, 24, 20, 0.72);
 
   /* ink */
-  --ink: #e9f3ef;
-  --ink-soft: #c6d7d0;
-  --mut: #8aa39a;
+  --ink: #eef6f2;
+  --ink-soft: #c3d5cd;
+  --mut: #8ea7a0;
 
   /* lines */
-  --line: rgba(150, 184, 171, 0.16);
-  --line-strong: rgba(150, 184, 171, 0.3);
+  --line: rgba(160, 196, 182, 0.13);
+  --line-strong: rgba(160, 196, 182, 0.26);
 
   /* accents */
-  --accent: #34d399;
-  --accent-2: #0f9d6c;
-  --accent-ink: #04140d;
-  --accent-soft: rgba(52, 211, 153, 0.14);
-  --gold: #e8c66d;
-  --gold-soft: rgba(232, 198, 109, 0.14);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.12);
-  --warn: #f3b95c;
-  --warn-soft: rgba(243, 185, 92, 0.12);
+  --accent: #3ee0a1;
+  --accent-2: #17a673;
+  --accent-ink: #03130d;
+  --accent-soft: rgba(62, 224, 161, 0.12);
+  --gold: #e8c56a;
+  --gold-soft: rgba(232, 197, 106, 0.13);
+  --danger: #fb8b8b;
+  --danger-soft: rgba(251, 139, 139, 0.12);
+  --warn: #f4bd68;
+  --warn-soft: rgba(244, 189, 104, 0.12);
 
   /* geometry */
-  --r-xs: 10px;
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 20px;
-  --r-xl: 26px;
+  --r-xs: 11px;
+  --r-sm: 14px;
+  --r-md: 18px;
+  --r-lg: 22px;
+  --r-xl: 30px;
   --r: var(--r-md);
 
   /* shadows */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 24px -16px rgba(0, 0, 0, 0.6);
-  --shadow-2: 0 30px 70px -32px rgba(0, 0, 0, 0.8);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -30px rgba(0, 0, 0, 0.85);
+  --shadow-2: 0 2px 0 rgba(255, 255, 255, 0.03) inset, 0 34px 80px -38px rgba(0, 0, 0, 0.92);
 
   /* gradients */
   --grad-hero:
-    radial-gradient(900px 420px at 12% -30%, rgba(52, 211, 153, 0.2), transparent 62%),
-    radial-gradient(700px 380px at 100% 0%, rgba(232, 198, 109, 0.12), transparent 58%),
-    linear-gradient(160deg, #0d1714, #070d0b 70%);
-  --grad-accent: linear-gradient(135deg, #3ee6a5, #0f9d6c 60%, #0b7a55);
-  --grad-card: linear-gradient(180deg, var(--surface), var(--surface-2));
+    radial-gradient(900px 460px at 10% -30%, rgba(62, 224, 161, 0.2), transparent 62%),
+    radial-gradient(720px 420px at 102% 0%, rgba(232, 197, 106, 0.13), transparent 60%),
+    linear-gradient(158deg, #10221c, #07100d 72%);
+  --grad-accent: linear-gradient(135deg, #5ff2bc, #22bf87 55%, #0d8c62);
+  --grad-card: linear-gradient(180deg, rgba(19, 34, 28, 0.94), rgba(11, 21, 17, 0.96));
+  --grad-panel: linear-gradient(180deg, rgba(15, 27, 23, 0.92), rgba(10, 19, 16, 0.92));
 
   color-scheme: dark;
 }
 
 body.light {
-  --bg: #f3f7f5;
-  --bg-soft: #eef4f0;
+  --bg: #f2f7f4;
+  --bg-soft: #eaf2ee;
   --surface: #ffffff;
-  --surface-2: #f6faf8;
-  --surface-3: #edf4f0;
-  --glass: rgba(255, 255, 255, 0.78);
+  --surface-2: #f4f9f6;
+  --surface-3: #eaf3ee;
+  --glass: rgba(255, 255, 255, 0.8);
 
   --ink: #0b1a14;
   --ink-soft: #223a31;
   --mut: #5b7268;
 
-  --line: rgba(12, 40, 29, 0.12);
+  --line: rgba(12, 40, 29, 0.11);
   --line-strong: rgba(12, 40, 29, 0.22);
 
   --accent: #0d8a5e;
   --accent-2: #0a6c49;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(13, 138, 94, 0.12);
+  --accent-soft: rgba(13, 138, 94, 0.11);
   --gold: #9a7220;
   --gold-soft: rgba(154, 114, 32, 0.12);
   --danger: #b42323;
@@ -81,13 +82,14 @@ body.light {
   --warn: #a2610a;
   --warn-soft: rgba(162, 97, 10, 0.1);
 
-  --shadow-1: 0 1px 2px rgba(12, 40, 29, 0.05), 0 14px 30px -22px rgba(12, 40, 29, 0.35);
-  --shadow-2: 0 30px 70px -34px rgba(12, 40, 29, 0.45);
+  --shadow-1: 0 1px 2px rgba(12, 40, 29, 0.05), 0 16px 34px -26px rgba(12, 40, 29, 0.4);
+  --shadow-2: 0 34px 80px -40px rgba(12, 40, 29, 0.5);
   --grad-hero:
-    radial-gradient(900px 420px at 12% -30%, rgba(13, 138, 94, 0.14), transparent 62%),
-    radial-gradient(700px 380px at 100% 0%, rgba(154, 114, 32, 0.1), transparent 58%),
-    linear-gradient(160deg, #ffffff, #f0f7f3 70%);
-  --grad-card: linear-gradient(180deg, #ffffff, #f7fbf9);
+    radial-gradient(900px 460px at 10% -30%, rgba(13, 138, 94, 0.14), transparent 62%),
+    radial-gradient(720px 420px at 102% 0%, rgba(154, 114, 32, 0.1), transparent 60%),
+    linear-gradient(158deg, #ffffff, #eef6f1 72%);
+  --grad-card: linear-gradient(180deg, #ffffff, #f8fbf9);
+  --grad-panel: linear-gradient(180deg, #ffffff, #f7fbf9);
 
   color-scheme: light;
 }
@@ -109,10 +111,13 @@ html {
 
 body {
   background:
-    radial-gradient(1100px 520px at 8% -12%, rgba(52, 211, 153, 0.08), transparent 60%),
-    radial-gradient(900px 460px at 100% 0%, rgba(232, 198, 109, 0.05), transparent 60%), var(--bg);
+    radial-gradient(1200px 640px at 6% -12%, rgba(62, 224, 161, 0.11), transparent 62%),
+    radial-gradient(900px 520px at 104% 0%, rgba(232, 197, 106, 0.06), transparent 60%),
+    linear-gradient(180deg, #060a09, #070d0b 48%, #050807);
+  background-attachment: fixed;
   color: var(--ink);
   font-family:
+    "Segoe UI Variable Display",
     "Segoe UI Variable",
     "Segoe UI",
     system-ui,
@@ -120,14 +125,20 @@ body {
     "Inter",
     Arial,
     sans-serif;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-feature-settings:
+    "cv11" 1,
+    "ss01" 1;
 }
 
 body.light {
-  background: var(--bg);
+  background:
+    radial-gradient(1100px 600px at 6% -12%, rgba(13, 138, 94, 0.09), transparent 62%),
+    linear-gradient(180deg, #f2f7f4, #eef5f1);
+  background-attachment: fixed;
 }
 
 a {
@@ -154,23 +165,21 @@ h1,
 h2,
 h3,
 h4 {
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-weight: 760;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
   color: var(--ink);
+  margin: 0;
 }
 
 h1 {
   font-size: clamp(24px, 2.6vw, 32px);
-  margin: 0;
 }
 h2 {
-  font-size: clamp(20px, 2.2vw, 26px);
-  margin: 0;
+  font-size: clamp(22px, 2.4vw, 30px);
 }
 h3 {
-  font-size: 16px;
-  margin: 0;
+  font-size: 15px;
 }
 
 p {
@@ -178,7 +187,8 @@ p {
 }
 
 ::selection {
-  background: rgba(52, 211, 153, 0.32);
+  background: rgba(62, 224, 161, 0.3);
+  color: #fff;
 }
 
 * {
@@ -195,6 +205,10 @@ p {
   border: 3px solid transparent;
   background-clip: content-box;
 }
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(160, 196, 182, 0.42);
+  background-clip: content-box;
+}
 *::-webkit-scrollbar-track {
   background: transparent;
 }
@@ -208,17 +222,24 @@ a:focus-visible,
 .tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 /* utilities */
 .eyebrow {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--gold);
+  background: var(--gold-soft);
+  border: 1px solid rgba(232, 197, 106, 0.24);
+  border-radius: 999px;
+  padding: 6px 12px;
+  line-height: 1;
 }
 
 .muted {
@@ -245,11 +266,11 @@ body.compact .cards {
   gap: 10px;
 }
 body.compact .card {
-  padding: 13px 14px;
+  padding: 14px 15px;
   gap: 7px;
 }
 body.compact .card h3 {
-  font-size: 14px;
+  font-size: 14.5px;
 }
 body.compact .desc {
   display: -webkit-box;
@@ -262,6 +283,17 @@ body.compact .chips {
 }
 body.compact .panel {
   padding: 16px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -40,14 +40,17 @@ defineExpose({ focusSearch });
       <small>{{ subtitle }}</small>
     </div>
 
-    <input
-      ref="searchEl"
-      :value="search"
-      class="search"
-      placeholder="Axtar… (Ctrl+K, /)"
-      aria-label="Elanlarda axtarış"
-      @input="onSearch"
-    />
+    <div class="search-wrap">
+      <input
+        ref="searchEl"
+        :value="search"
+        class="search"
+        placeholder="Axtar… (Ctrl+K, /)"
+        aria-label="Elanlarda axtarış"
+        @input="onSearch"
+      />
+      <span class="search-hint" aria-hidden="true">Ctrl K</span>
+    </div>
 
     <div class="top-actions">
       <span class="status" :class="status">{{ status || "yüklənir" }}</span>
