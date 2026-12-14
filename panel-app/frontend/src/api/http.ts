@@ -25,6 +25,8 @@ export class ApiError extends Error {
   }
 }
 
+import { STATIC_MODE, staticRequest } from "@/api/static";
+
 export type RequestOptions = RequestInit & { timeoutMs?: number };
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -60,6 +62,9 @@ async function parseError(response: Response): Promise<ApiError> {
 }
 
 export async function request<T>(path: string, init: RequestOptions = {}): Promise<T> {
+  if (STATIC_MODE && path.startsWith("/api/")) {
+    return staticRequest<T>(path, init);
+  }
   const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

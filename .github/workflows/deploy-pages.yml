@@ -1,0 +1,93 @@
+name: Deploy site (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Bakı vaxtı ilə 08:00–22:00 arası hər 2 saatdır (UTC 04:00–18:00)
+    - cron: "0 4-18/2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: panel-app/frontend/package-lock.json
+
+      - name: Restore data cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/panel.db
+            data/live.json
+            data/source_state.json
+          key: panel-data-${{ github.run_id }}
+          restore-keys: |
+            panel-data-
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Prepare data config
+        run: |
+          mkdir -p data
+          if [ ! -f data/config.json ]; then cp data/config.example.json data/config.json; fi
+          if [ ! -f data/learning.json ]; then touch data/learning.json; fi
+
+      - name: Fetch sources
+        run: python tools/fetch_all.py
+
+      - name: Export static snapshot
+        run: python panel-app/tools/export_static.py
+
+      - name: Build frontend
+        working-directory: panel-app/frontend
+        env:
+          VITE_STATIC_API: "1"
+          VITE_BASE: "./"
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: panel-app/frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

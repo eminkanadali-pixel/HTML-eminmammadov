@@ -5,6 +5,7 @@ import vue from "@vitejs/plugin-vue";
 const apiTarget = process.env.VITE_API_TARGET || "http://127.0.0.1:8780";
 
 export default defineConfig({
+  base: process.env.VITE_BASE || "/",
   plugins: [vue()],
   resolve: {
     alias: {

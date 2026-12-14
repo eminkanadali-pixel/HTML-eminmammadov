@@ -8,7 +8,11 @@
 data/*
 !data/config.example.json
 !data/telegram.example.json
+!data/learning.json
 !data/.gitkeep
+
+# --- statik API snapshot (build zamanı generasiya olunur) ---
+/panel-app/frontend/public/api/
 
 # --- generasiya olunan panellər ---
 /Panel.html

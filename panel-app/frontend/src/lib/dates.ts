@@ -6,6 +6,38 @@ export type DeadlineInfo = {
 
 const DAY_MS = 86400000;
 
+const AZ_MONTHS = [
+  "yanvar",
+  "fevral",
+  "mart",
+  "aprel",
+  "may",
+  "iyun",
+  "iyul",
+  "avqust",
+  "sentyabr",
+  "oktyabr",
+  "noyabr",
+  "dekabr",
+];
+
+/**
+ * "13 dekabr 2026" formatı. Brauzerin ICU/locale dəstəyindən asılı deyil
+ * (bəzi brauzerlərdə `toLocaleDateString("az-AZ")` → "2026 M12 13" verir).
+ */
+export function formatDateLong(value: Date | string = new Date()): string {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return "";
+    return `${value.getDate()} ${AZ_MONTHS[value.getMonth()]} ${value.getFullYear()}`;
+  }
+  const raw = (value || "").trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (!match) return raw;
+  const month = Number(match[2]) - 1;
+  if (month < 0 || month > 11) return raw;
+  return `${Number(match[3])} ${AZ_MONTHS[month]} ${match[1]}`;
+}
+
 /** Deadline nişanı üçün təhlükəsiz hesablama; uydurma tarix yaratmır. */
 export function deadlineInfo(deadline: string | undefined, now: Date = new Date()): DeadlineInfo {
   const raw = (deadline || "").trim();

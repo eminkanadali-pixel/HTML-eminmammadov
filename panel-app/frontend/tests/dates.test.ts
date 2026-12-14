@@ -1,7 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { daysSince, deadlineInfo, isDeadlineStale } from "@/lib/dates";
+import { daysSince, deadlineInfo, formatDateLong, isDeadlineStale } from "@/lib/dates";
 
 const now = new Date(2026, 5, 10); // 2026-06-10 local
+
+describe("formatDateLong", () => {
+  it("formats a Date with Azerbaijani month names", () => {
+    expect(formatDateLong(now)).toBe("10 iyun 2026");
+    expect(formatDateLong(new Date(2026, 11, 13))).toBe("13 dekabr 2026");
+  });
+
+  it("formats ISO strings without relying on browser locale", () => {
+    expect(formatDateLong("2027-01-06")).toBe("6 yanvar 2027");
+    expect(formatDateLong("2026-12-13 18:19")).toBe("13 dekabr 2026");
+  });
+
+  it("returns empty or raw text for invalid input", () => {
+    expect(formatDateLong("")).toBe("");
+    expect(formatDateLong("Varies")).toBe("Varies");
+    expect(formatDateLong(new Date("not-a-date"))).toBe("");
+  });
+});
 
 describe("deadlineInfo", () => {
   it("handles empty and Varies", () => {

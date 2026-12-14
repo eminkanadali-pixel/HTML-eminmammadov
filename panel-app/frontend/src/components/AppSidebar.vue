@@ -8,6 +8,7 @@ const props = defineProps<{
   starredCount: number;
   status?: string;
   generatedAt?: string;
+  staticMode?: boolean;
 }>();
 
 const emit = defineEmits<{ (e: "go", id: string): void }>();
@@ -48,7 +49,7 @@ function countFor(id: string): number {
     <div class="sidebar-foot">
       <span><b>Status:</b> {{ status || "yüklənir" }}</span>
       <span><b>Data:</b> {{ generatedAt || "—" }}</span>
-      <span>Lokal · parol qorunur</span>
+      <span>{{ staticMode ? "Statik · GitHub Pages" : "Lokal · parol qorunur" }}</span>
     </div>
   </aside>
 </template>

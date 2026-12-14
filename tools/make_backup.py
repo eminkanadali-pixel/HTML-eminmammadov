@@ -35,7 +35,12 @@ def main():
                         ignore=shutil.ignore_patterns(
                             "__pycache__", "*.pyc", "update.log",
                             ".git", ".tools", "YEDEKLER",
-                            "*.db-wal", "*.db-shm"))
+                            "*.db-wal", "*.db-shm",
+                            # agir / generasiya olunan qovluqlar (yedeye dusmesin)
+                            ".venv", "venv", "node_modules", "dist",
+                            ".ruff_cache", ".pytest_cache", ".vite",
+                            "test-results", "playwright-report",
+                            "*.tsbuildinfo", ".eslintcache"))
 
         # tokenləri çıxar
         tg = os.path.join(stage, "data", "telegram.json")

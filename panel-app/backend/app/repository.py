@@ -260,14 +260,6 @@ def filter_opportunities(
             r.get("title", ""),
         ),
     )
-    return sorted(
-        rows,
-        key=lambda r: (
-            not r.get("featured", False),
-            r.get("country", ""),
-            r.get("title", ""),
-        ),
-    )
 
 
 def opportunity_health():

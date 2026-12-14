@@ -23,11 +23,13 @@ def health():
 @router.get("/counts")
 def counts():
     data = repo.counts()
+    items_total = sum(v.get("total", 0) for v in data.values())
     jobs = repo.filter_opportunities("job")
     education = repo.filter_opportunities("education")
     data["abroad_jobs"] = {"total": len(jobs), "new": 0}
     data["abroad_education"] = {"total": len(education), "new": 0}
-    data["all"] = {"total": sum(v.get("total", 0) for v in data.values()), "new": 0}
+    # "all" yalnız elan siyahısını (items) göstərir; kataloq ayrıca sayılır.
+    data["all"] = {"total": items_total, "new": 0}
     state = repo.load_state()
     data["applied"] = {"total": sum(1 for v in state.values() if v.get("status")), "new": 0}
     return {

@@ -20,10 +20,11 @@ import {
   type StarEntry,
 } from "@/api/client";
 import type { Counts, Health, Item, PaletteCommand } from "@/types";
+import { formatDateLong } from "@/lib/dates";
+import { readLocal, STORAGE_KEYS, writeLocal } from "@/lib/localState";
+import { STATIC_MODE } from "@/api/static";
 import { useHashRoute } from "@/composables/useHashRoute";
 import { useDensity, useTheme } from "@/composables/useUi";
-
-const STORAGE_KEY = "panel2_stars_v1";
 
 const tabs = [
   { id: "home", label: "Ana", icon: "⌂" },
@@ -66,7 +67,7 @@ const authRequired = ref(false);
 const authed = ref(true);
 const authChecking = ref(true);
 const topbar = ref<{ focusSearch: () => void } | null>(null);
-const printedAt = ref(new Date().toLocaleDateString("az-AZ"));
+const printedAt = ref(formatDateLong(new Date()));
 
 const { isLight, init: initTheme, toggle: toggleTheme } = useTheme();
 const { density, init: initDensity, toggle: toggleDensity } = useDensity();
@@ -90,16 +91,24 @@ function keyOf(item: StarEntry): string {
 }
 
 function loadStars() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    stars.value = raw ? (JSON.parse(raw) as Record<string, StarEntry>) : {};
-  } catch {
-    stars.value = {};
-  }
+  stars.value = readLocal<Record<string, StarEntry>>(STORAGE_KEYS.stars, {});
+}
+
+function loadLocalMarks() {
+  statuses.value = readLocal<Record<string, string>>(STORAGE_KEYS.statuses, {});
+  reads.value = readLocal<Record<string, string>>(STORAGE_KEYS.reads, {});
 }
 
 function saveStars() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(stars.value));
+  writeLocal(STORAGE_KEYS.stars, stars.value);
+}
+
+function saveStatuses() {
+  writeLocal(STORAGE_KEYS.statuses, statuses.value);
+}
+
+function saveReads() {
+  writeLocal(STORAGE_KEYS.reads, reads.value);
 }
 
 async function syncState() {
@@ -115,14 +124,20 @@ async function syncState() {
         postState(key, "star", "1", item).catch(() => {});
       }
     }
-    const nextStatuses: Record<string, string> = {};
-    const nextReads: Record<string, string> = {};
+    const localStatuses = readLocal<Record<string, string>>(STORAGE_KEYS.statuses, {});
+    const localReads = readLocal<Record<string, string>>(STORAGE_KEYS.reads, {});
+    const nextStatuses: Record<string, string> = { ...localStatuses };
+    const nextReads: Record<string, string> = { ...localReads };
     for (const [uid, fields] of Object.entries(server.state || {})) {
       if (fields.status) nextStatuses[uid] = fields.status;
+      else delete nextStatuses[uid];
       if (fields.read === "1") nextReads[uid] = "1";
+      else delete nextReads[uid];
     }
     statuses.value = nextStatuses;
     reads.value = nextReads;
+    saveStatuses();
+    saveReads();
     stars.value = map;
     saveStars();
   } catch {
@@ -151,6 +166,7 @@ function cycleStatus(item: Item) {
     delete copy[item.uid];
     statuses.value = copy;
   }
+  saveStatuses();
   postState(item.uid, "status", next, item).catch(() => {});
   dataVersion.value += 1;
   loadMeta();
@@ -159,6 +175,7 @@ function cycleStatus(item: Item) {
 function markRead(item: Item) {
   if (reads.value[item.uid]) return;
   reads.value = { ...reads.value, [item.uid]: "1" };
+  saveReads();
   postState(item.uid, "read", "1").catch(() => {});
 }
 
@@ -169,6 +186,7 @@ function markAllRead(items: Item[]) {
     postState(item.uid, "read", "1").catch(() => {});
   }
   reads.value = next;
+  saveReads();
 }
 
 async function refresh() {
@@ -249,6 +267,7 @@ async function loadMeta() {
 
 async function bootstrap() {
   loadStars();
+  loadLocalMarks();
   await loadMeta();
   await syncState();
 }
@@ -285,7 +304,7 @@ async function doLogout() {
 onMounted(() => {
   initTheme();
   initDensity();
-  printedAt.value = new Date().toLocaleDateString("az-AZ");
+  printedAt.value = formatDateLong(new Date());
   document.addEventListener("keydown", onKeydown);
   init();
 });
@@ -311,6 +330,7 @@ onUnmounted(() => {
       :starred-count="starList.length"
       :status="health?.status"
       :generated-at="health?.generated_at"
+      :static-mode="STATIC_MODE"
       @go="go"
     />
 

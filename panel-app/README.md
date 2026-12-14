@@ -1,7 +1,7 @@
 # Şəxsi Köməkçi 2.0 — Panel App
 
 Bu qovluq mövcud `Panel.html`-in **paralel** modern versiyasıdır.
-Köhnə panel (`Sexsi-Komekci\Panel.html` və `server.py`) toxunulmadan qalır.
+Köhnə panel (`HTML eminmammadov\Panel.html` və `server.py`) toxunulmadan qalır.
 
 ## Stack
 
@@ -14,13 +14,13 @@ Köhnə panel (`Sexsi-Komekci\Panel.html` və `server.py`) toxunulmadan qalır.
 
 ```powershell
 # 1) Backend (port 8780)
-cd C:\Users\Emin\Desktop\Sexsi-Komekci\panel-app\backend
+cd C:\Users\Emin\Desktop\HTML eminmammadov\panel-app\backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 .\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8780
 
 # 2) Frontend (port 5173)
-cd C:\Users\Emin\Desktop\Sexsi-Komekci\panel-app\frontend
+cd C:\Users\Emin\Desktop\HTML eminmammadov\panel-app\frontend
 npm install
 npm run dev
 ```

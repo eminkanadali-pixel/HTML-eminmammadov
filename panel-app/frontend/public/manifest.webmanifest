@@ -3,21 +3,21 @@
   "short_name": "Köməkçi",
   "description": "Vakansiyalar, xaricdə iş və təhsil imkanları, xəbərlər — şəxsi panel.",
   "lang": "az",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0b0f0e",
   "theme_color": "#0b0f0e",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/icon.svg",
+      "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"

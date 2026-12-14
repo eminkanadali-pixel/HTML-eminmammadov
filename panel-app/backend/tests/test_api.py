@@ -35,6 +35,9 @@ class PanelApiTests(unittest.TestCase):
         self.assertIn("jobs_az", counts)
         self.assertGreaterEqual(counts["abroad_jobs"]["total"], 5)
         self.assertGreaterEqual(counts["abroad_education"]["total"], 10)
+        catalog_keys = ("abroad_jobs", "abroad_education", "applied", "all")
+        items_total = sum(v["total"] for k, v in counts.items() if k not in catalog_keys)
+        self.assertEqual(counts["all"]["total"], items_total)
 
     def test_items(self):
         r = client.get("/api/items?kind=jobs_az&limit=5")

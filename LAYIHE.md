@@ -20,7 +20,7 @@
 ## 1. Qovluq strukturu (sayt faylları necə saxlanılır)
 
 ```
-Sexsi-Komekci/
+HTML eminmammadov/            ← Desktop\HTML eminmammadov (əvvəl: Layihə-şəxsi köməkçi)
 ├─ LAYIHE.md                  ← bu sənəd (tək mənbə)
 ├─ OXU-MENI.md                ← köhnə HTML panelin qısa təlimatı
 ├─ Panel.html                 ← köhnə şəxsi panel (statik, 305 KB)
@@ -94,7 +94,7 @@ Sexsi-Komekci/
 ### Gündəlik
 
 ```powershell
-cd C:\Users\Emin\Desktop\Sexsi-Komekci
+cd C:\Users\Emin\Desktop\HTML eminmammadov
 scripts\dev.ps1              # bir proses: http://127.0.0.1:8780
 scripts\dev.ps1 -Dev         # + Vite: http://localhost:5173
 ```
@@ -335,10 +335,26 @@ panel-app\TUNEL-BASLAT.bat
 - `000/502` görünərsə gözləyin; bağlamaq: Ctrl+C. Arxa planda qalıbsa:
   `Stop-Process -Name cloudflared -Force`.
 
+### GitHub Pages — noutbuk açmadan (statik rejim, 0 ₼)
+
+- `.github/workflows/deploy-pages.yml` — hər 2 saatda (Bakı vaxtı 08:00–22:00) və
+  `main`-ə push zamanı: `tools/fetch_all.py` → `panel-app/tools/export_static.py` →
+  `VITE_STATIC_API=1 VITE_BASE=./ npm run build` → GitHub Pages.
+- Ünvan: `https://<istifadeci>.github.io/<repo>/` (pulsuz HTTPS subdomen, domen almaq lazım deyil).
+- Frontend `src/api/static.ts`: `/api/*` sorğularını `api/*.json` fayllarından oxuyur;
+  ulduz/oxunmuş/status `localStorage`-da saxlanılır (statik saytda backend yoxdur).
+- `panel-app/tools/export_static.py` ictimai snapshot yazır: `star`, `is_read`, `status`,
+  `score` çıxarılır; `public_excluded_sources` və `public_exclude_kinds` tətbiq olunur.
+- Data `data/panel.db` GitHub-a commit olunmur: Actions `actions/cache` ilə saxlayır,
+  `learning.json` isə repoda açıq kataloq kimi izlənir.
+- Telefondan idarə: GitHub app/web və ya `github.dev` → faylı redaktə/commit → avtomatik deploy.
+- Lokal rejim (`127.0.0.1:8780`) əvvəlki kimidir: `VITE_STATIC_API` verilmədikdə API işləyir.
+
 ### Variant müqayisəsi
 
 | Variant | Sabit ünvan | Telefon | Noutbuk lazım | İctimai | Xərc |
 |---|---|---|---|---|---|
+| GitHub Pages (statik) | ✅ | ✅ | **Xeyr** | ✅ | 0 |
 | Tailscale | ✅ | ✅ | Bəli | ❌ | 0 |
 | Cloudflare named + domen | ✅ | ✅ | Bəli | ✅ | ~$10/il |
 | Quick tunnel | ❌ | ✅ | Bəli | ✅ | 0 |

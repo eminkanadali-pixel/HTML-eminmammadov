@@ -7,6 +7,7 @@ import {
   type RunRow,
   type StatRow,
 } from "@/api/client";
+import { formatDateLong } from "@/lib/dates";
 import type { Counts, Health } from "@/types";
 
 const props = defineProps<{ counts: Counts; health: Health | null; dataVersion: number }>();
@@ -37,11 +38,7 @@ const byDate = computed(() => {
 });
 const maxDay = computed(() => Math.max(1, ...byDate.value.map(([, n]) => n)));
 const chartTotal = computed(() => byDate.value.reduce((sum, [, n]) => sum + n, 0));
-const today = new Date().toLocaleDateString("az-AZ", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+const today = formatDateLong(new Date());
 
 async function load() {
   loading.value = true;

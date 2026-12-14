@@ -8,7 +8,7 @@
 
 ## 🆕 v2.1 — Stage 0/1 (təhlükəsizlik, məxfilik, hüquqi uyğunluq)
 
-- **Git + backup:** repo `main` budağında; tam yedək `YEDEKLER\Sexsi-Komekci-FULL-*.zip`.
+- **Git + backup:** repo `main` budağında; tam yedək `YEDEKLER\Layihə-şəxsi köməkçi-FULL-*.zip`.
   `git log --oneline` ilə tarixçəyə baxın.
 - **Testlər:** `run-tests.bat` və ya `python -m unittest discover -s tests -v`
   (30 test: parserlər, DB, public sanitizer, server təhlükəsizliyi).
@@ -170,13 +170,13 @@ Qeyd: köhnə sənədlərdə adı çəkilən `Panel-Server.vbs` faylı bu layih�
 ## 📂 Fayl strukturu
 
 ```
-Sexsi-Komekci\
+Layihə-şəxsi köməkçi\
 ├─ 1-BASLA-PANEL.bat · 2-YENILE.bat · 3-TELEGRAM-QURASDIR.bat
 ├─ 4-YEDEK-AL.bat · 5-SERVER-TELEFON.bat · OXU-MENI.md
 ├─ run-tests.bat · requirements.txt · .gitignore · SOURCE-COMPLIANCE.md
 ├─ Panel.html                     ← panel (oflayn da açılır)
-├─ Sexsi-Komekci-Paneli.docx      ← çap/arxiv (A–F bölmələri)
-├─ Sexsi-Komekci-Paneli-Sahsi.docx ← şəxsi qeydlər (toxunulmur)
+├─ Layihə-şəxsi köməkçi-Paneli.docx      ← çap/arxiv (A–F bölmələri)
+├─ Layihə-şəxsi köməkçi-Paneli-Sahsi.docx ← şəxsi qeydlər (toxunulmur)
 ├─ data\
 │   ├─ panel.db        ← SQLite baza (əsas məlumat)
 │   ├─ live.json       ← panel snapshot
@@ -215,7 +215,7 @@ Sexsi-Komekci\
 - [ ] Telegram test mesajı gəlir
 - [ ] Word faylında A–F bölmələri doludur
 
-**Xatırlatma:** şəxsi qeydləri yalnız `Sexsi-Komekci-Paneli-Sahsi.docx`-ə yazın.
+**Xatırlatma:** şəxsi qeydləri yalnız `Layihə-şəxsi köməkçi-Paneli-Sahsi.docx`-ə yazın.
 
 
 ---

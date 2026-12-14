@@ -80,6 +80,12 @@
   flex-direction: column;
   gap: 3px;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tab {
   display: flex;
@@ -387,6 +393,7 @@ footer {
   .tabs {
     flex-direction: row;
     overflow-x: auto;
+    overflow-y: hidden;
     gap: 6px;
     padding-bottom: 4px;
     scrollbar-width: none;
