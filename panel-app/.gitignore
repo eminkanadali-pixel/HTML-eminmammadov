@@ -9,6 +9,7 @@ __pycache__/
 .env.*
 data/state.json
 data/*.db
+data/webview/
 .pytest_cache/
 test-results/
 playwright-report/

@@ -17,7 +17,8 @@ import secrets
 import time
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[2] / "data"
+from .paths import APP_DATA as DATA
+
 CRED_FILE = DATA / "auth.json"
 SECRET_FILE = DATA / "session_secret"
 

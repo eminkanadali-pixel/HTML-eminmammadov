@@ -11,11 +11,29 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 
 from ..config import settings
+from ..paths import ROOT
 
 router = APIRouter(prefix="/api", tags=["admin"])
 
-ROOT = Path(__file__).resolve().parents[4]
 TOOLS = ROOT / "tools"
+
+
+def python_executable() -> str:
+    """Yeniləmə skriptlərini işlədən Python interpretatoru.
+
+    Frozen `.exe`-də `sys.executable` proqramın özüdür; ona görə layihə venv-i
+    və ya `PANEL_PYTHON` istifadə olunur.
+    """
+    if getattr(sys, "frozen", False):
+        override = os.environ.get("PANEL_PYTHON", "").strip()
+        if override and Path(override).exists():
+            return override
+        venv_py = ROOT / "panel-app" / "backend" / ".venv" / "Scripts" / "python.exe"
+        if venv_py.exists():
+            return str(venv_py)
+    return sys.executable
+
+
 UPDATE_LOCK = threading.Lock()
 UPDATE_STATE = {"running": False, "last_started": 0.0, "last_finished": ""}
 
@@ -39,7 +57,7 @@ def run_update() -> dict:
                     "output": "\n".join(outputs)[-2000:],
                 }
             proc = subprocess.run(
-                [sys.executable, str(path)],
+                [python_executable(), str(path)],
                 cwd=str(ROOT),
                 capture_output=True,
                 text=True,

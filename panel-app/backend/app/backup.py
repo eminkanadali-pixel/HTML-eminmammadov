@@ -7,7 +7,8 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+from .paths import ROOT
+
 APP_DATA = ROOT / "panel-app" / "data"
 DEFAULT_OUT = ROOT.parent / "YEDEKLER"
 

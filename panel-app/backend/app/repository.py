@@ -6,10 +6,10 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+from .paths import APP_DATA, ROOT
+
 OLD_DB = ROOT / "data" / "panel.db"
 LIVE = ROOT / "data" / "live.json"
-APP_DATA = ROOT / "panel-app" / "data"
 OPPORTUNITIES = APP_DATA / "opportunities.json"
 OPPORTUNITIES_DIR = APP_DATA / "opportunities"
 

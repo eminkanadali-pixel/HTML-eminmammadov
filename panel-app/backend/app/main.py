@@ -9,8 +9,6 @@ Struktur:
   routers/       — health, items, opportunities, state, auth, admin
 """
 
-from pathlib import Path
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -20,6 +18,7 @@ from . import auth
 from .config import settings
 from .errors import install_error_handlers
 from .middleware import BodyLimitMiddleware, RequestContextMiddleware, configure_logging
+from .paths import ROOT
 from .routers import (
     admin_router,
     auth_router,
@@ -28,9 +27,8 @@ from .routers import (
     opportunities_router,
     state_router,
 )
-from .security import LOGIN_ATTEMPTS, LOGIN_LIMIT, LOGIN_WINDOW  # noqa: F401  (testlər üçün)
+from .security import LOGIN_ATTEMPTS, LOGIN_LIMIT, LOGIN_WINDOW  # noqa: F401
 
-ROOT = Path(__file__).resolve().parents[3]
 DIST = ROOT / "panel-app" / "frontend" / "dist"
 
 

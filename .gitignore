@@ -14,6 +14,10 @@ data/*
 # --- statik API snapshot (build zamanı generasiya olunur) ---
 /panel-app/frontend/public/api/
 
+# --- masaüstü tətbiq (PyInstaller) build nəticələri ---
+/panel-app/desktop/build/
+/panel-app/desktop/dist/
+
 # --- generasiya olunan panellər ---
 /Panel.html
 /deploy/index.html

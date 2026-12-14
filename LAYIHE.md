@@ -360,7 +360,23 @@ panel-app\TUNEL-BASLAT.bat
 | Quick tunnel | ❌ | ✅ | Bəli | ✅ | 0 |
 | VPS | ✅ | ✅ | **Xeyr** | ✅ | ~$5/ay |
 
-## 11. Yedəkləmə və bərpa
+## 11. Masaüstü tətbiq (.exe, pywebview + PyInstaller)
+
+- Mənbə: `panel-app\desktop\launcher.py` — lokal FastAPI-ni öz içində işlədir (boş port
+  8795-dən başlayaraq), frontend `dist`-i WebView2 pəncərəsində açır.
+- Frozen rejim üçün backend kökü `PANEL_ROOT` env ilə verilir (`backend/app/paths.py`);
+  `admin.python_executable()` yeniləmə skriptlərini layihə venv-i ilə işlədir.
+- Build: `powershell -ExecutionPolicy Bypass -File panel-app\desktop\build.ps1`
+  → `panel-app\desktop\dist\SexsiKomekci\SexsiKomekci.exe` (folder ~50 MB, exe ~10 MB).
+- Yoxlama: `SexsiKomekci.exe --check` (pəncərəsiz server testi; log:
+  `panel-app\data\desktop.log`).
+- Masaüstü qısayolu: `Şəxsi Köməkçi 2.0.lnk` → exe. Proqram internet/GitHub olmadan
+  işləyir; internet yalnız "Yenilə" düyməsi üçün lazımdır (lokal venv Python tələb olunur).
+- Sessiya və localStorage `panel-app\data\webview\` altında saxlanılır.
+- Exe-i layihə qovluğundan kənara köçürsən, yanına `data\`, `panel-app\frontend\dist\`
+  qovluqları da lazımdır (tam portativlik üçün `PANEL_ROOT` göstərilməlidir).
+
+## 12. Yedəkləmə və bərpa
 
 - `panel-app\YEDEK-AL.bat` → `Desktop\YEDEKLER\panel-app-backup-<tarix>.zip`
   (SQLite `backup()` + `opportunities/*.json` + `manifest.json`, ZIP bütövlüyü yoxlanılır).
