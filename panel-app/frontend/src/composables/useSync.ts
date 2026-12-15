@@ -1,4 +1,4 @@
-import { reactive, type Ref } from "vue";
+﻿import { reactive, type Ref } from "vue";
 import type { StarEntry } from "@/api/client";
 import { readLocal, STORAGE_KEYS, writeLocal } from "@/lib/localState";
 
@@ -17,23 +17,27 @@ export type SyncPayload = {
   stars: Record<string, StarSync>;
   statuses: Record<string, ValueSync>;
   reads: Record<string, ValueSync>;
+  archived?: Record<string, ValueSync>;
 };
 export type SyncMeta = {
   stars: Record<string, number>;
   statuses: Record<string, number>;
   reads: Record<string, number>;
+  archived: Record<string, number>;
 };
 
 type SyncSnapshot = {
   stars: Record<string, StarEntry>;
   statuses: Record<string, string>;
   reads: Record<string, string>;
+  archived: Record<string, boolean>;
 };
 
 type SyncBound = {
   stars: Ref<Record<string, StarEntry>>;
   statuses: Ref<Record<string, string>>;
   reads: Ref<Record<string, string>>;
+  archived: Ref<Record<string, boolean>>;
   apply: (next: SyncSnapshot & { prev: SyncSnapshot }) => void;
 };
 
@@ -51,7 +55,14 @@ let poll: ReturnType<typeof setInterval> | null = null;
 let inflight: Promise<void> | null = null;
 
 function emptyPayload(): SyncPayload {
-  return { version: 1, updated: new Date().toISOString(), stars: {}, statuses: {}, reads: {} };
+  return {
+    version: 1,
+    updated: new Date().toISOString(),
+    stars: {},
+    statuses: {},
+    reads: {},
+    archived: {},
+  };
 }
 
 function normalizePayload(raw: Partial<SyncPayload> | null | undefined): SyncPayload {
@@ -62,6 +73,7 @@ function normalizePayload(raw: Partial<SyncPayload> | null | undefined): SyncPay
     stars: src.stars && typeof src.stars === "object" ? src.stars : {},
     statuses: src.statuses && typeof src.statuses === "object" ? src.statuses : {},
     reads: src.reads && typeof src.reads === "object" ? src.reads : {},
+    archived: src.archived && typeof src.archived === "object" ? src.archived : {},
   };
 }
 
@@ -71,6 +83,7 @@ export function loadSyncMeta(): SyncMeta {
     stars: raw?.stars && typeof raw.stars === "object" ? raw.stars : {},
     statuses: raw?.statuses && typeof raw.statuses === "object" ? raw.statuses : {},
     reads: raw?.reads && typeof raw.reads === "object" ? raw.reads : {},
+    archived: raw?.archived && typeof raw.archived === "object" ? raw.archived : {},
   };
 }
 
@@ -165,6 +178,7 @@ function buildLocalPayload(): SyncPayload {
   const stars: Record<string, StarSync> = {};
   const statuses: Record<string, ValueSync> = {};
   const reads: Record<string, ValueSync> = {};
+  const archived: Record<string, ValueSync> = {};
 
   for (const [uid, item] of Object.entries(bound.stars.value)) {
     stars[uid] = { ts: meta.stars[uid] || 1, item };
@@ -184,7 +198,13 @@ function buildLocalPayload(): SyncPayload {
   for (const [uid, ts] of Object.entries(meta.reads)) {
     if (!(uid in reads)) reads[uid] = { ts, value: "" };
   }
-  return { version: 1, updated: new Date().toISOString(), stars, statuses, reads };
+  for (const uid of Object.keys(bound.archived.value)) {
+    archived[uid] = { ts: meta.archived[uid] || 1, value: "1" };
+  }
+  for (const [uid, ts] of Object.entries(meta.archived)) {
+    if (!(uid in archived)) archived[uid] = { ts, value: "" };
+  }
+  return { version: 1, updated: new Date().toISOString(), stars, statuses, reads, archived };
 }
 
 function mergeSection<T extends { ts: number }>(
@@ -208,6 +228,7 @@ export function mergePayloads(local: SyncPayload, remote: SyncPayload): SyncPayl
     stars: mergeSection(local.stars, remote.stars),
     statuses: mergeSection(local.statuses, remote.statuses),
     reads: mergeSection(local.reads, remote.reads),
+    archived: mergeSection(local.archived || {}, remote.archived || {}),
   };
 }
 
@@ -216,6 +237,7 @@ function mapsSignature(payload: SyncPayload): string {
     stars: payload.stars,
     statuses: payload.statuses,
     reads: payload.reads,
+    archived: payload.archived || {},
   });
 }
 
@@ -225,9 +247,10 @@ function applyPayload(merged: SyncPayload) {
     stars: { ...bound.stars.value },
     statuses: { ...bound.statuses.value },
     reads: { ...bound.reads.value },
+    archived: { ...bound.archived.value },
   };
-  const next: SyncSnapshot = { stars: {}, statuses: {}, reads: {} };
-  const meta: SyncMeta = { stars: {}, statuses: {}, reads: {} };
+  const next: SyncSnapshot = { stars: {}, statuses: {}, reads: {}, archived: {} };
+  const meta: SyncMeta = { stars: {}, statuses: {}, reads: {}, archived: {} };
 
   for (const [uid, entry] of Object.entries(merged.stars)) {
     meta.stars[uid] = entry.ts;
@@ -240,6 +263,10 @@ function applyPayload(merged: SyncPayload) {
   for (const [uid, entry] of Object.entries(merged.reads)) {
     meta.reads[uid] = entry.ts;
     if (entry.value === "1") next.reads[uid] = "1";
+  }
+  for (const [uid, entry] of Object.entries(merged.archived || {})) {
+    meta.archived[uid] = entry.ts;
+    if (entry.value === "1") next.archived[uid] = true;
   }
   saveSyncMeta(meta);
   bound.apply({ ...next, prev });

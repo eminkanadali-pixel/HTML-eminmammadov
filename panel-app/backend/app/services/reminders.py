@@ -104,6 +104,21 @@ def update_reminder(
     return get_reminder(reminder_id)
 
 
+def snooze_reminder(reminder_id: int, minutes: int = 60) -> dict[str, Any] | None:
+    """Xatırlatmanı verilən dəqiqə qədər təxirə salır (5 dəq – 30 gün)."""
+    try:
+        mins = int(minutes)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("minutes") from exc
+    if mins < 5 or mins > 43200:
+        raise ValueError("minutes")
+    existing = get_reminder(reminder_id)
+    if existing is None:
+        return None
+    due = (datetime.now() + timedelta(minutes=mins)).strftime("%Y-%m-%d %H:%M")
+    return update_reminder(reminder_id, due_at=due, done=False)
+
+
 def delete_reminder(reminder_id: int) -> bool:
     with state_connection() as conn:
         cursor = conn.execute("DELETE FROM reminders WHERE id = ?", (int(reminder_id),))

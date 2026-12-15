@@ -39,6 +39,17 @@ def create_backup(out_dir=None, data_dir=None):
                 src.close()
                 dst.close()
             manifest["files"].append("app.db")
+        items_db = data_dir.parent.parent / "data" / "panel.db"
+        if items_db.exists():
+            src = sqlite3.connect(items_db)
+            dst = sqlite3.connect(stage / "panel.db")
+            try:
+                with dst:
+                    src.backup(dst)
+            finally:
+                src.close()
+                dst.close()
+            manifest["files"].append("panel.db")
         opp = data_dir / "opportunities"
         if opp.exists():
             (stage / "opportunities").mkdir()

@@ -7,12 +7,13 @@ import json
 import re
 import urllib.parse
 import xml.etree.ElementTree as ET
+from datetime import datetime
 
 from common import (clean, dedupe, freshen, home_for, http_get, load_config,
                     make_uid, parse_date)
 import company_sources
 import news_filter
-import tap_az
+import source_registry
 
 TECH_KW = ["texnologiya", "texnoloji", "süni intellekt", "süni zəka", "rəqəmsal",
            "rəqəmsallaşma", "internet", "onlayn", "kiber", "kiberhücum", "proqram",
@@ -194,7 +195,7 @@ def _gnews_url(query, window="7d"):
 
 
 
-def fetch_all_sources(timeout=25, log=print, cfg=None):
+def fetch_all_sources(timeout=25, log=print, cfg=None, telemetry=None):
     """Butun menbeleri PARALEL cekir. Qaytarir: (items, errors)."""
     import concurrent.futures as cf
 
@@ -229,11 +230,13 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
     plan.append(("tech", "HNNew", lambda: hn(
         "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=30", "HN New")))
 
+    for bucket, label, fetcher in source_registry.build_plan(timeout, cfg, getter=http_get):
+        plan.append((bucket, label, fetcher))
+
     # Vakansiyalar yalnız şirkətlərin öz rəsmi karyera portallarından
     log("  Is elani saytlari: deaktiv (yalniz sirket karyera sehifeleri)")
     for label, fetcher in company_sources.COMPANY_FETCHERS:
         plan.append(("company", label, lambda fetcher=fetcher: fetcher(timeout)))
-    plan.append(("company", "Tap.az", lambda: tap_az.fetch_tap(timeout, cfg)))
 
     if cfg.get("enable_google_news", False):
         for q in LEARNING_QUERIES:
@@ -241,39 +244,84 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
 
     buckets = {"az": [], "tech": [], "company": [], "learn": []}
 
+    def _execute(fn):
+        import time as _time
+        started_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        t0 = _time.perf_counter()
+        try:
+            result = fn() or []
+            return {
+                "ok": True,
+                "items": result,
+                "error": "",
+                "error_type": "",
+                "http_status": None,
+                "started": started_at,
+                "finished": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "duration_ms": int((_time.perf_counter() - t0) * 1000),
+            }
+        except Exception as exc:  # noqa: BLE001
+            status = getattr(exc, "code", None)
+            if status is None:
+                response = getattr(exc, "response", None)
+                status = getattr(response, "status_code", None)
+            try:
+                http_status = int(status) if status is not None else None
+            except (TypeError, ValueError):
+                http_status = None
+            return {
+                "ok": False,
+                "items": [],
+                "error": str(exc)[:200],
+                "error_type": type(exc).__name__,
+                "http_status": http_status,
+                "started": started_at,
+                "finished": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "duration_ms": int((_time.perf_counter() - t0) * 1000),
+            }
+
     with cf.ThreadPoolExecutor(max_workers=10) as ex:
         futs = {}
         for bucket, label, fn in plan:
-            futs[ex.submit(fn)] = (bucket, label)
+            futs[ex.submit(_execute, fn)] = (bucket, label)
         for fut in cf.as_completed(futs):
             bucket, label = futs[fut]
-            try:
-                res = fut.result()
-            except Exception as e:
-                errors.append("%s: %s %s" % (label, type(e).__name__, str(e)[:80]))
+            res = fut.result()
+            if telemetry is not None:
+                telemetry[label] = {
+                    "source": label,
+                    "ok": bool(res["ok"]),
+                    "items_found": len(res["items"]),
+                    "error": res["error"],
+                    "http_status": res["http_status"],
+                    "duration_ms": res["duration_ms"],
+                    "started": res["started"],
+                    "finished": res["finished"],
+                }
+            if not res["ok"]:
+                errors.append("%s: %s %s" % (label, res["error_type"], res["error"][:80]))
                 continue
-            if res:
-                buckets[bucket].extend(res)
+            if res["items"]:
+                buckets[bucket].extend(res["items"])
 
     items = []
     az_raw = dedupe(buckets["az"])
-    az = news_filter.filter_news(az_raw, "news_az", per_source=10, limit=70)
+    az = news_filter.filter_news(
+        az_raw, "news_az", per_source=10, limit=70,
+        blacklist=cfg.get("blacklist_keywords") or [],
+        boost_keywords=cfg.get("boost_keywords") or [],
+    )
     items.extend(az)
     log("  AZ xeber       : %d (filtr: %d)" % (len(az), len(az_raw) - len(az)))
 
-    tech_az = []
-    for it in az:
-        if is_tech(it["title"]):
-            copy = dict(it)
-            copy["kind"] = "news_tech"
-            copy["uid"] = make_uid("news_tech", it["url"])
-            copy["source"] = it["source"] + " (AZ)"
-            tech_az.append(copy)
-    items.extend(tech_az)
-    log("  AZ texno       : %d" % len(tech_az))
+    # Eyni AZ xəbəri news_tech kimi təkrar əlavə edilmir (news_az/news_tech dublikatı yox).
 
     tech_raw = dedupe(buckets["tech"])
-    tech = news_filter.filter_news(tech_raw, "news_tech", per_source=10, limit=60)
+    tech = news_filter.filter_news(
+        tech_raw, "news_tech", per_source=10, limit=60,
+        blacklist=cfg.get("blacklist_keywords") or [],
+        boost_keywords=cfg.get("boost_keywords") or [],
+    )
     items.extend(tech)
     log("  Beynelxalq     : %d (filtr: %d)" % (len(tech), len(tech_raw) - len(tech)))
 

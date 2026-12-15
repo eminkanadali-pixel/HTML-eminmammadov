@@ -2,9 +2,9 @@
   <svg class="logo-mark" viewBox="0 0 48 48" role="img" aria-label="Şəxsi Köməkçi loqosu">
     <defs>
       <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#4338ca" />
-        <stop offset="0.5" stop-color="#7c3aed" />
-        <stop offset="1" stop-color="#ec4899" />
+        <stop offset="0" stop-color="var(--violet)" />
+        <stop offset="0.5" stop-color="var(--ac)" />
+        <stop offset="1" stop-color="var(--ac2)" />
       </linearGradient>
       <radialGradient id="brandGlow" cx="0.28" cy="0.18" r="0.85">
         <stop offset="0" stop-color="#ffffff" stop-opacity="0.42" />
@@ -39,7 +39,7 @@
       <path d="M24 8.5 27.6 24H20.4Z" fill="url(#needleLight)" />
       <path d="M24 39.5 20.4 24h7.2Z" fill="rgba(255,255,255,0.42)" />
     </g>
-    <circle cx="24" cy="24" r="2.5" fill="#3b2a91" />
-    <circle cx="24" cy="24" r="1.1" fill="#ffd166" />
+    <circle cx="24" cy="24" r="2.5" fill="var(--ac-ink)" />
+    <circle cx="24" cy="24" r="1.1" fill="#ffffff" />
   </svg>
 </template>

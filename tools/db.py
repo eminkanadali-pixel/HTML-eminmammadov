@@ -84,11 +84,49 @@ class DB:
             ("company_url", "TEXT DEFAULT ''"),
             ("deadline", "TEXT DEFAULT ''"),
             ("employment_type", "TEXT DEFAULT ''"),
+            ("hidden", "INTEGER DEFAULT 0"),
+            ("archive_source", "TEXT DEFAULT ''"),
+            ("closed", "INTEGER DEFAULT 0"),
+            ("closed_at", "TEXT DEFAULT ''"),
         )
         for name, ddl in extra_cols:
             if name not in cols:
                 self.conn.execute("ALTER TABLE items ADD COLUMN %s %s" % (name, ddl))
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_source ON items(source)")
+        try:
+            self.conn.execute(
+                "CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5("
+                "uid UNINDEXED, title, company, tags, description, source, "
+                "tokenize='unicode61')"
+            )
+            item_count = self.conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
+            fts_count = self.conn.execute("SELECT COUNT(*) FROM items_fts").fetchone()[0]
+            if item_count and not fts_count:
+                self.conn.execute(
+                    "INSERT INTO items_fts(uid,title,company,tags,description,source) "
+                    "SELECT uid, COALESCE(title,''), COALESCE(company,''), COALESCE(tags,''), "
+                    "COALESCE(description,''), COALESCE(source,'') FROM items"
+                )
+            self.conn.execute(
+                "CREATE TRIGGER IF NOT EXISTS items_fts_ai AFTER INSERT ON items BEGIN "
+                "INSERT INTO items_fts(uid,title,company,tags,description,source) VALUES "
+                "(new.uid, COALESCE(new.title,''), COALESCE(new.company,''), "
+                "COALESCE(new.tags,''), COALESCE(new.description,''), COALESCE(new.source,'')); END"
+            )
+            self.conn.execute(
+                "CREATE TRIGGER IF NOT EXISTS items_fts_ad AFTER DELETE ON items BEGIN "
+                "DELETE FROM items_fts WHERE uid = old.uid; END"
+            )
+            self.conn.execute(
+                "CREATE TRIGGER IF NOT EXISTS items_fts_au AFTER UPDATE OF "
+                "title, company, tags, description, source ON items BEGIN "
+                "DELETE FROM items_fts WHERE uid = old.uid; "
+                "INSERT INTO items_fts(uid,title,company,tags,description,source) VALUES "
+                "(new.uid, COALESCE(new.title,''), COALESCE(new.company,''), "
+                "COALESCE(new.tags,''), COALESCE(new.description,''), COALESCE(new.source,'')); END"
+            )
+        except sqlite3.OperationalError:
+            pass
         self.conn.commit()
         return self
 
@@ -113,7 +151,8 @@ class DB:
                     " company=COALESCE(NULLIF(?,''),company), description=COALESCE(NULLIF(?,''),description),"
                     " contact=COALESCE(NULLIF(?,''),contact), company_url=COALESCE(NULLIF(?,''),company_url),"
                     " deadline=COALESCE(NULLIF(?,''),deadline),"
-                    " employment_type=COALESCE(NULLIF(?,''),employment_type)"
+                    " employment_type=COALESCE(NULLIF(?,''),employment_type),"
+                    " closed=0, closed_at=''"
                     " WHERE uid=?",
                     (now, it.get("score", 0), it.get("salary", ""), it.get("location", ""),
                      it.get("tags", ""), (it.get("image") or ""),
@@ -158,6 +197,7 @@ class DB:
         cutoff = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
         cur = self.conn.execute(
             "DELETE FROM items WHERE COALESCE(NULLIF(last_seen,''), first_seen) < ?"
+            " AND COALESCE(hidden,0)=0"
             " AND uid NOT IN (SELECT uid FROM state WHERE field='star' AND value='1')",
             (cutoff,))
         self.conn.commit()
@@ -175,12 +215,15 @@ class DB:
         all_ts = int((now - timedelta(days=int(content_max_age_days))).timestamp())
         old_seen = (now - timedelta(days=int(content_max_age_days))).strftime("%Y-%m-%d %H:%M")
         cur1 = self.conn.execute(
-            "DELETE FROM items WHERE kind LIKE 'jobs%' AND published_ts > 0 AND published_ts < ?",
+            "DELETE FROM items WHERE kind LIKE 'jobs%' AND COALESCE(hidden,0)=0 "
+            "AND published_ts > 0 AND published_ts < ?",
             (job_ts,))
         cur2 = self.conn.execute(
-            "DELETE FROM items WHERE published_ts > 0 AND published_ts < ?", (all_ts,))
+            "DELETE FROM items WHERE COALESCE(hidden,0)=0 AND published_ts > 0 AND published_ts < ?",
+            (all_ts,))
         cur3 = self.conn.execute(
-            "DELETE FROM items WHERE published_ts = 0 AND COALESCE(NULLIF(first_seen,''),'') <> ''"
+            "DELETE FROM items WHERE COALESCE(hidden,0)=0 "
+            "AND published_ts = 0 AND COALESCE(NULLIF(first_seen,''),'') <> ''"
             " AND first_seen < ?",
             (old_seen,))
         self.conn.commit()
@@ -267,6 +310,50 @@ class DB:
     def run_history(self, limit=10):
         return [dict(r) for r in self.conn.execute(
             "SELECT * FROM runs ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()]
+
+    def log_source_runs(self, runs):
+        """Mənbə yoxlamalarının nəticələrini app.db -> source_runs cədvəlinə yazır."""
+        if not runs:
+            return 0
+        path = os.path.join(ROOT, "panel-app", "data", "app.db")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        conn = sqlite3.connect(path, timeout=10)
+        try:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS source_runs ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, "
+                "started TEXT NOT NULL, finished TEXT NOT NULL, ok INTEGER NOT NULL DEFAULT 0, "
+                "items_found INTEGER NOT NULL DEFAULT 0, items_new INTEGER NOT NULL DEFAULT 0, "
+                "http_status INTEGER, error TEXT NOT NULL DEFAULT \'\', "
+                "duration_ms INTEGER NOT NULL DEFAULT 0)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_source_runs_source "
+                "ON source_runs(source, id DESC)"
+            )
+            rows = [
+                (
+                    str(r.get("source") or ""),
+                    str(r.get("started") or ""),
+                    str(r.get("finished") or ""),
+                    1 if r.get("ok") else 0,
+                    int(r.get("items_found") or 0),
+                    int(r.get("items_new") or 0),
+                    r.get("http_status"),
+                    str(r.get("error") or "")[:400],
+                    int(r.get("duration_ms") or 0),
+                )
+                for r in runs
+            ]
+            conn.executemany(
+                "INSERT INTO source_runs (source, started, finished, ok, items_found, "
+                "items_new, http_status, error, duration_ms) VALUES (?,?,?,?,?,?,?,?,?)",
+                rows,
+            )
+            conn.commit()
+            return len(rows)
+        finally:
+            conn.close()
 
     def close(self):
         try:

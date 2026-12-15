@@ -39,7 +39,7 @@ COMPANY_HOMES = {
 }
 COMPANY_SOURCE_NAMES = tuple(COMPANY_HOMES.keys())
 # İctimai statik sayta buraxılan vakansiya mənbələri (rəsmi şirkət portalları + Tap.az)
-PUBLIC_JOB_SOURCES = COMPANY_SOURCE_NAMES + ("Tap.az",)
+PUBLIC_JOB_SOURCES = COMPANY_SOURCE_NAMES
 COMPANY_WEBSITES = {
     "Azercell": "https://www.azercell.com/",
     "Kapital Bank": "https://www.kapitalbank.az/",

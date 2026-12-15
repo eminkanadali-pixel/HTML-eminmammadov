@@ -132,6 +132,10 @@ withDefaults(
     <template v-else-if="name === 'check'">
       <path d="m5 12.5 4.5 4.5L19 7" />
     </template>
+    <template v-else-if="name === 'bell'">
+      <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+      <path d="M13.7 20a2 2 0 0 1-3.4 0" />
+    </template>
     <template v-else-if="name === 'clock'">
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3.5 2" />
@@ -221,6 +225,12 @@ withDefaults(
     </template>
     <template v-else-if="name === 'plus'">
       <path d="M12 5v14M5 12h14" />
+    </template>
+    <template v-else-if="name === 'play'">
+      <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />
+    </template>
+    <template v-else-if="name === 'pause'">
+      <path d="M8.5 5v14M15.5 5v14" />
     </template>
     <template v-else>
       <circle cx="12" cy="12" r="7" />

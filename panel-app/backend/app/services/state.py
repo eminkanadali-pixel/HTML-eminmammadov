@@ -8,7 +8,7 @@ from typing import Any
 
 from ..db.connection import state_connection
 
-VALID_FIELDS = ("star", "read", "status")
+VALID_FIELDS = ("star", "read", "status", "archived")
 MAX_VALUE_LEN = 100
 
 

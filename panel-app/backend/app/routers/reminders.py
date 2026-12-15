@@ -3,7 +3,13 @@
 from fastapi import APIRouter
 
 from ..errors import ApiError
-from ..schemas import ReminderCreate, ReminderResponse, RemindersResponse, ReminderUpdate
+from ..schemas import (
+    ReminderCreate,
+    ReminderResponse,
+    ReminderSnooze,
+    RemindersResponse,
+    ReminderUpdate,
+)
 from ..services import reminders as reminders_service
 
 router = APIRouter(prefix="/api", tags=["reminders"])
@@ -49,3 +55,15 @@ def delete_reminder(reminder_id: int):
     if not reminders_service.delete_reminder(reminder_id):
         raise ApiError("not_found", "Xatırlatma tapılmadı", 404)
     return {"ok": True}
+
+
+@router.post("/reminders/{reminder_id}/snooze", response_model=ReminderResponse)
+def snooze_reminder(reminder_id: int, payload: ReminderSnooze | None = None):
+    minutes = payload.minutes if payload else 60
+    try:
+        reminder = reminders_service.snooze_reminder(reminder_id, minutes)
+    except ValueError as exc:
+        raise ApiError("invalid_reminder", "Təxirə salma vaxtı düzgün deyil", 422) from exc
+    if reminder is None:
+        raise ApiError("not_found", "Xatırlatma tapılmadı", 404)
+    return {"ok": True, "item": reminder}

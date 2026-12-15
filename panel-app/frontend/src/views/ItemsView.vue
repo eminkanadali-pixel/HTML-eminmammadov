@@ -10,7 +10,8 @@ import BaseButton from "@/components/ui/BaseButton.vue";
 import { STATIC_MODE } from "@/api/static";
 import {
   deleteSavedSearch,
-  getItems,
+  getItemFacets,
+  getItemsPage,
   getSavedSearches,
   getStatusHistory,
   saveSavedSearch,
@@ -51,7 +52,6 @@ const emit = defineEmits<{
 
 const settings = useSettings();
 const isStatic = STATIC_MODE;
-const archivedIds = computed(() => props.archivedIds || new Set<string>());
 
 const initial = readHashQuery();
 const validViews: ItemsViewMode[] = ["cards", "table", "compact"];
@@ -71,8 +71,13 @@ const STATUS_LABELS: Record<string, string> = {
 
 const items = ref<Item[]>([]);
 const loading = ref(false);
-const loadingMore = ref(false);
 const error = ref("");
+const total = ref(0);
+const facets = ref<{ companies: string[]; locations: string[]; sources: string[] }>({
+  companies: [],
+  locations: [],
+  sources: [],
+});
 const hours = ref(Number(initial.get("hours") || 0) || 0);
 const onlyNew = ref(initial.get("new") === "1");
 const onlyUnread = ref(initial.get("unread") === "1");
@@ -111,62 +116,18 @@ function statusOf(item: Item): string {
   return props.statuses[item.uid] || item.status || "";
 }
 
-function matchesDeadline(item: Item, value: string): boolean {
-  if (!value) return true;
-  const info = itemDeadlineInfo(item.deadline);
-  if (value === "none") return info.days === null;
-  if (value === "expired") return info.tone === "expired";
-  if (info.days === null) return false;
-  return info.days >= 0 && info.days <= Number(value);
-}
+const visible = computed(() => items.value);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)));
 
-const filtered = computed(() => {
-  let list = [...items.value];
-  if (archivedIds.value.size) list = list.filter((item) => !archivedIds.value.has(item.uid));
-  if (onlyUnread.value) list = list.filter((item) => !props.readIds.has(item.uid));
-  if (companyFilter.value) {
-    const needle = companyFilter.value.toLowerCase();
-    list = list.filter((item) => (item.company || "").toLowerCase() === needle);
-  }
-  if (cityFilter.value) {
-    const needle = cityFilter.value.toLowerCase();
-    list = list.filter((item) => (item.location || "").toLowerCase().includes(needle));
-  }
-  if (sourceFilter.value) list = list.filter((item) => (item.source || "") === sourceFilter.value);
-  if (statusFilter.value === "__none__") list = list.filter((item) => !statusOf(item));
-  else if (statusFilter.value) list = list.filter((item) => statusOf(item) === statusFilter.value);
-  if (deadlineFilter.value)
-    list = list.filter((item) => matchesDeadline(item, deadlineFilter.value));
-  if (sort.value === "score") list.sort((a, b) => (b.score || 0) - (a.score || 0));
-  return list;
-});
-
-const visible = computed(() => filtered.value);
-
-const companyOptions = computed(() =>
-  [...new Set(items.value.map((item) => item.company || "").filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b),
-  ),
+const companyOptions = computed(() => facets.value.companies);
+const cityOptions = computed(() => facets.value.locations);
+const sourceOptions = computed(() => facets.value.sources);
+const statusOptions = computed(() =>
+  ["preparing", "cv", "reply", "interview", "offer", "no"].map((value) => ({
+    value,
+    label: STATUS_LABELS[value] || value,
+  })),
 );
-const cityOptions = computed(() =>
-  [...new Set(items.value.map((item) => item.location || "").filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b),
-  ),
-);
-const sourceOptions = computed(() =>
-  [...new Set(items.value.map((item) => item.source || "").filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b),
-  ),
-);
-const statusOptions = computed(() => {
-  const present = new Set<string>();
-  for (const item of items.value) {
-    const value = statusOf(item);
-    if (value) present.add(value);
-  }
-  if (statusFilter.value) present.add(statusFilter.value);
-  return [...present].sort().map((value) => ({ value, label: STATUS_LABELS[value] || value }));
-});
 
 type ChipDef = { key: string; label: string; clear: () => void };
 const activeChips = computed<ChipDef[]>(() => {
@@ -286,35 +247,66 @@ function syncUrl() {
 }
 
 async function load(reset = true) {
+  if (!reset) return;
   loading.value = true;
   error.value = "";
-  const requestLimit = reset ? Math.min(500, Math.max(pageSize, page.value * pageSize)) : pageSize;
-  const requestOffset = reset ? 0 : items.value.length;
+  const offset = (Math.max(1, page.value) - 1) * pageSize;
   try {
-    const rows = await getItems(props.kind, props.q, {
+    const data = await getItemsPage(props.kind, props.q, {
       hours: hours.value,
       onlyNew: onlyNew.value,
+      onlyUnread: onlyUnread.value,
       statusOnly: props.statusOnly,
-      limit: requestLimit,
-      offset: requestOffset,
+      sort: sort.value === "score" ? "score" : "new",
+      company: companyFilter.value,
+      location: cityFilter.value,
+      source: sourceFilter.value,
+      statusValue: statusFilter.value,
+      deadline: deadlineFilter.value,
+      includeClosed: (() => {
+        try {
+          return localStorage.getItem("panel2_show_closed_v1") === "1";
+        } catch {
+          return false;
+        }
+      })(),
+      limit: pageSize,
+      offset,
     });
-    items.value = reset ? rows : items.value.concat(rows);
-    hasMore.value = rows.length === requestLimit || (!reset && rows.length === pageSize);
-    if (reset) {
-      page.value = Math.max(1, Math.ceil(items.value.length / pageSize));
-      if (selectedItemUid.value) {
-        const found = items.value.find((item) => item.uid === selectedItemUid.value);
-        if (found) drawerItem.value = found;
-      }
+    items.value = data.items;
+    total.value = data.total;
+    hasMore.value = data.has_more;
+    if (items.value.length === 0 && page.value > 1 && data.total > 0) {
+      page.value = Math.max(1, Math.ceil(data.total / pageSize));
+      loading.value = false;
+      void load(true);
+      return;
+    }
+    if (selectedItemUid.value) {
+      const found = items.value.find((item) => item.uid === selectedItemUid.value);
+      if (found) drawerItem.value = found;
     }
     void nextTick(() => syncUrl());
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "API xətası";
-    if (reset) items.value = [];
+    items.value = [];
+    total.value = 0;
     hasMore.value = false;
   } finally {
     loading.value = false;
-    loadingMore.value = false;
+  }
+}
+
+async function loadFacets() {
+  try {
+    const data = await getItemFacets(props.kind, props.q, hours.value);
+    facets.value = {
+      companies: data.companies || [],
+      locations: data.locations || [],
+      sources: data.sources || [],
+    };
+  } catch {
+    facets.value = { companies: [], locations: [], sources: [] };
   }
 }
 
@@ -327,10 +319,11 @@ async function loadHistory() {
   }
 }
 
-function loadMore() {
-  if (!hasMore.value || loadingMore.value) return;
-  loadingMore.value = true;
-  void load(false);
+function goPage(delta: number) {
+  const next = Math.min(totalPages.value, Math.max(1, page.value + delta));
+  if (next === page.value) return;
+  page.value = next;
+  void load(true);
 }
 
 function openItem(item: Item) {
@@ -612,6 +605,7 @@ function onUrlChange() {
 
 onMounted(() => {
   void load(true);
+  void loadFacets();
   void loadHistory();
   void loadPresets();
   document.addEventListener("keydown", onKeydown);
@@ -634,13 +628,11 @@ watch(
     searchTimer = setTimeout(() => void load(true), 250);
   },
 );
-watch([hours, onlyNew], () => {
-  if (!applyingUrl) void load(true);
-});
 watch(
   () => props.dataVersion,
   () => {
     void load(true);
+    void loadFacets();
   },
 );
 watch(
@@ -649,19 +641,22 @@ watch(
     sort,
     onlyNew,
     onlyUnread,
-    viewMode,
     companyFilter,
     cityFilter,
     sourceFilter,
     statusFilter,
     deadlineFilter,
-    page,
-    selectedItemUid,
   ],
   () => {
-    if (!applyingUrl) syncUrl();
+    if (applyingUrl) return;
+    page.value = 1;
+    void load(true);
+    void loadFacets();
   },
 );
+watch([viewMode, page, selectedItemUid], () => {
+  if (!applyingUrl) syncUrl();
+});
 watch(visible, (list) => {
   if (focusedIndex.value >= list.length) focusedIndex.value = list.length - 1;
   if (selectedIds.value.size) {
@@ -680,7 +675,7 @@ watch(visible, (list) => {
         <h2>{{ title }}</h2>
       </div>
       <div class="section-head-right">
-        <span class="count-pill">{{ visible.length }} nəticə</span>
+        <span class="count-pill">{{ total }} nəticə</span>
         <div class="view-switch" role="group" aria-label="Görünüş rejimi">
           <button
             v-for="option in viewOptions"
@@ -991,10 +986,14 @@ watch(visible, (list) => {
         </VirtualList>
       </div>
 
-      <div v-if="hasMore" class="more-wrap">
-        <button class="more" :disabled="loadingMore" @click="loadMore">
-          {{ loadingMore ? "Yüklənir…" : "Daha çox yüklə ↓" }}
-        </button>
+      <div v-if="totalPages > 1" class="more-wrap pagination">
+        <BaseButton size="sm" :disabled="page <= 1 || loading" @click="goPage(-1)">
+          ← Əvvəlki
+        </BaseButton>
+        <span class="note">Səhifə {{ page }} / {{ totalPages }} · {{ total }} nəticə</span>
+        <BaseButton size="sm" :disabled="!hasMore || loading" @click="goPage(1)">
+          Növbəti →
+        </BaseButton>
       </div>
     </template>
 

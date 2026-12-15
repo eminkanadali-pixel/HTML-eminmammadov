@@ -127,9 +127,26 @@ const list = computed(() => reminders.value.slice(0, 6));
           Əlavə et
         </BaseButton>
       </div>
-      <p v-if="loading" class="note">Yüklənir…</p>
-      <p v-else-if="error" class="state error">{{ error }}</p>
-      <p v-else-if="!list.length" class="note">Aktiv xatırlatma yoxdur.</p>
+      <div v-if="loading" class="ws-skel" aria-busy="true">
+        <span class="sr-only">Xatırlatmalar yüklənir…</span>
+        <div v-for="n in 2" :key="n" class="ws-skel-row">
+          <div class="sk sk-check"></div>
+          <div class="ws-skel-col">
+            <div class="sk sk-line w70"></div>
+            <div class="sk sk-line w40"></div>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="error" class="widget-error" role="alert">
+        <AppIcon name="cloud" :size="22" />
+        <p>{{ error }}</p>
+        <BaseButton size="sm" icon="refresh" @click="load">Yenidən cəhd et</BaseButton>
+      </div>
+      <div v-else-if="!list.length" class="widget-empty">
+        <AppIcon name="bell" :size="24" />
+        <b>Aktiv xatırlatma yoxdur</b>
+        <p>Yuxarıdakı formdan yeni xatırlatma əlavə edə bilərsiniz.</p>
+      </div>
       <ul v-else class="reminder-list">
         <li v-for="reminder in list" :key="reminder.id" class="reminder-row">
           <button

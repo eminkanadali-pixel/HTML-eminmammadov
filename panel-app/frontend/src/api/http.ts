@@ -61,6 +61,30 @@ async function parseError(response: Response): Promise<ApiError> {
   );
 }
 
+export async function requestText(path: string, init: RequestOptions = {}): Promise<string> {
+  if (STATIC_MODE && path.startsWith("/api/")) {
+    throw new ApiError(404, "static_unavailable", "Statik rejimdə mətn cavabı yoxdur");
+  }
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const headers = new Headers(rest.headers);
+  headers.set("Accept", "text/calendar, text/plain");
+  headers.set("X-Request-ID", newRequestId());
+  try {
+    const response = await fetch(path, {
+      ...rest,
+      headers,
+      credentials: "same-origin",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw await parseError(response);
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function request<T>(path: string, init: RequestOptions = {}): Promise<T> {
   if (STATIC_MODE && path.startsWith("/api/")) {
     return staticRequest<T>(path, init);

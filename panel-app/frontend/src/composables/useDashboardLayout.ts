@@ -6,16 +6,23 @@ export type WidgetConfig = { id: string; size: WidgetSize; visible: boolean };
 const KEY = "panel2_dashboard_widgets_v1";
 
 export const WIDGET_CATALOG: { id: string; title: string; defaultSize: WidgetSize }[] = [
+  { id: "radar", title: "Son tarixlər radarı", defaultSize: "half" },
+  { id: "liveFeed", title: "Canlı axın", defaultSize: "half" },
+  { id: "pipeline", title: "Müraciət boru xətti", defaultSize: "third" },
+  { id: "today", title: "Bu gün", defaultSize: "third" },
+  { id: "calendar", title: "Təqvim", defaultSize: "third" },
   { id: "focus", title: "Bu gün nə etməliyəm?", defaultSize: "half" },
   { id: "deadlines", title: "Yaxınlaşan son tarixlər", defaultSize: "half" },
   { id: "funnel", title: "Müraciət hunisi", defaultSize: "third" },
   { id: "newItems", title: "Yeni elanlar", defaultSize: "third" },
   { id: "reminders", title: "Xatırlatmalar", defaultSize: "third" },
-  { id: "sources", title: "Mənbə sağlamlığı", defaultSize: "half" },
+  { id: "rates", title: "CBAR valyuta məzənnələri", defaultSize: "half" },
+  { id: "sources", title: "Mənbə statistikası", defaultSize: "half" },
+  { id: "sourceHealth", title: "Mənbə sağlamlığı", defaultSize: "half" },
   { id: "activity", title: "Həftəlik aktivlik", defaultSize: "half" },
   { id: "recommendations", title: "Sənə uyğun vakansiyalar", defaultSize: "half" },
   { id: "companies", title: "Şirkət kataloqu", defaultSize: "half" },
-  { id: "ai", title: "AI günlük xülasə", defaultSize: "half" },
+  { id: "dailySummary", title: "Gündəlik xülasə", defaultSize: "half" },
   { id: "runs", title: "Son yenilənmələr", defaultSize: "half" },
   { id: "quick", title: "Sürətli keçidlər", defaultSize: "full" },
 ];
@@ -48,6 +55,7 @@ function read(): WidgetConfig[] {
       });
     }
     for (const extra of parsed) {
+      if (extra.id === "ai") continue;
       if (!WIDGET_CATALOG.some((item) => item.id === extra.id)) result.push(extra);
     }
     return result;

@@ -50,6 +50,8 @@ export function useSettings() {
   function applyAnimations() {
     try {
       document.body.classList.toggle("no-motion", !animations.value);
+      if (animations.value) document.documentElement.removeAttribute("data-motion");
+      else document.documentElement.setAttribute("data-motion", "off");
     } catch {
       // document əlçatmazsa susdurulur
     }

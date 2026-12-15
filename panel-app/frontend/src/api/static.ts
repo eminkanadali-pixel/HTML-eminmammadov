@@ -42,24 +42,143 @@ async function mergedItems(): Promise<LocalItem[]> {
   }));
 }
 
-async function staticItems(
-  params: URLSearchParams,
-): Promise<{ ok: boolean; items: Item[]; counts: Counts }> {
+async function staticItems(params: URLSearchParams): Promise<{
+  ok: boolean;
+  items: Item[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+  page: number;
+  page_size: number;
+  counts: Counts;
+}> {
   const [rows, countsData] = await Promise.all([
     mergedItems(),
     loadJson<{ counts: Counts }>("counts.json").catch(() => ({ counts: {} as Counts })),
   ]);
+  const archivedMap = readLocal<Record<string, boolean>>("panel2_archived_v1", {});
   const kind = params.get("kind") || "all";
   const q = (params.get("q") || "").toLowerCase();
   const hours = Number(params.get("hours") || 0);
   const onlyNew = params.get("new") === "true";
   const onlyStar = params.get("star") === "true";
   const onlyStatus = params.get("status") === "true";
+  const onlyUnread = params.get("unread") === "true";
+  const statusValue = (params.get("status_value") || "").toLowerCase();
+  const company = (params.get("company") || "").toLowerCase();
+  const location = (params.get("location") || "").toLowerCase();
+  const source = params.get("source") || "";
+  const deadline = params.get("deadline") || "";
+  const dateFrom = params.get("date_from") || "";
+  const dateTo = params.get("date_to") || "";
+  const archived = params.get("archived") === "true";
+  const includeClosed = params.get("include_closed") === "true";
+  const sort = params.get("sort") || "new";
+  const diversify = params.get("diversify") !== "false";
   const limit = Number(params.get("limit") || 100);
   const offset = Number(params.get("offset") || 0);
   const since = hours ? Math.floor(Date.now() / 1000) - hours * 3600 : 0;
+  const today = new Date().toISOString().slice(0, 10);
+  const deadlineLimit =
+    deadline === "7" || deadline === "30"
+      ? new Date(Date.now() + Number(deadline) * 86400000).toISOString().slice(0, 10)
+      : "";
 
   const filtered = rows.filter((it) => {
+    if (it.hidden && Number(it.hidden) === 1) return false;
+    if (!includeClosed && it.closed && Number(it.closed) === 1) return false;
+    const lowTitle = (it.title || "").toLowerCase();
+    if (["axtarıram", "iş axtarıram", "işə ehtiyac"].some((w) => lowTitle.includes(w)))
+      return false;
+    if (kind !== "all" && it.kind !== kind) return false;
+    if (since && it.published_ts && it.published_ts < since) return false;
+    if (q) {
+      const blob =
+        `${it.title} ${it.company || ""} ${it.tags || ""} ${it.source || ""} ${it.description || ""}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    if (onlyNew && !it.is_new) return false;
+    if (onlyStar && it.star !== "1") return false;
+    if (onlyStatus && !it.status) return false;
+    if (onlyUnread && it.is_read === "1") return false;
+    if (company && (it.company || "").toLowerCase() !== company) return false;
+    if (location && !(it.location || "").toLowerCase().includes(location)) return false;
+    if (source && it.source !== source) return false;
+    if (statusValue) {
+      if (["none", "__none__", "null"].includes(statusValue)) {
+        if (it.status) return false;
+      } else if ((it.status || "").toLowerCase() !== statusValue) return false;
+    }
+    const dl = (it.deadline || "").slice(0, 10);
+    if (deadline === "none" && dl) return false;
+    if (deadline === "expired" && (!dl || dl >= today)) return false;
+    if ((deadline === "7" || deadline === "30") && (!dl || dl < today || dl > deadlineLimit))
+      return false;
+    if (dateFrom && (!it.published || it.published.slice(0, 10) < dateFrom)) return false;
+    if (dateTo && (!it.published || it.published.slice(0, 10) > dateTo)) return false;
+    const isArchived = Boolean(archivedMap[it.uid]);
+    if (archived !== isArchived) return false;
+    return true;
+  });
+  filtered.sort((a, b) => {
+    if (sort === "score") {
+      return (b.score || 0) - (a.score || 0) || (b.published_ts || 0) - (a.published_ts || 0);
+    }
+    if (sort === "oldest") {
+      return (a.published_ts || 0) - (b.published_ts || 0);
+    }
+    return (
+      (b.published_ts || 0) - (a.published_ts || 0) ||
+      String(b.first_seen || "").localeCompare(String(a.first_seen || ""))
+    );
+  });
+  let ordered = filtered;
+  if (diversify && sort !== "score" && (kind === "jobs_az" || kind === "jobs_remote")) {
+    const buckets = new Map<string, Item[]>();
+    for (const it of filtered) {
+      const key = (it.company || it.source || "other").toLowerCase();
+      const list = buckets.get(key) || [];
+      list.push(it);
+      buckets.set(key, list);
+    }
+    ordered = [];
+    while ([...buckets.values()].some((list) => list.length)) {
+      for (const list of buckets.values()) {
+        const next = list.shift();
+        if (next) ordered.push(next);
+      }
+    }
+  }
+  const total = ordered.length;
+  const pageItems = ordered.slice(offset, offset + limit);
+  const page = Math.floor(offset / Math.max(1, limit)) + 1;
+  return {
+    ok: true,
+    items: pageItems,
+    total,
+    limit,
+    offset,
+    has_more: offset + pageItems.length < total,
+    page,
+    page_size: limit,
+    counts: countsData.counts,
+  };
+}
+
+async function staticFacets(params: URLSearchParams): Promise<{
+  ok: boolean;
+  companies: string[];
+  locations: string[];
+  sources: string[];
+  statuses: string[];
+}> {
+  const rows = await mergedItems();
+  const kind = params.get("kind") || "all";
+  const q = (params.get("q") || "").toLowerCase();
+  const hours = Number(params.get("hours") || 0);
+  const since = hours ? Math.floor(Date.now() / 1000) - hours * 3600 : 0;
+  const subset = rows.filter((it) => {
     if (kind !== "all" && it.kind !== kind) return false;
     if (since && it.published_ts && it.published_ts < since) return false;
     if (q) {
@@ -67,17 +186,17 @@ async function staticItems(
         `${it.title} ${it.company || ""} ${it.tags || ""} ${it.source || ""}`.toLowerCase();
       if (!blob.includes(q)) return false;
     }
-    if (onlyNew && !it.is_new) return false;
-    if (onlyStar && it.star !== "1") return false;
-    if (onlyStatus && !it.status) return false;
     return true;
   });
-  filtered.sort(
-    (a, b) =>
-      (b.published_ts || 0) - (a.published_ts || 0) ||
-      String(b.first_seen || "").localeCompare(String(a.first_seen || "")),
-  );
-  return { ok: true, items: filtered.slice(offset, offset + limit), counts: countsData.counts };
+  const uniq = (values: string[]) =>
+    [...new Set(values.map((v) => v.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  return {
+    ok: true,
+    companies: uniq(subset.map((it) => it.company || "")),
+    locations: uniq(subset.map((it) => it.location || "")),
+    sources: uniq(subset.map((it) => it.source || "")),
+    statuses: ["preparing", "cv", "reply", "interview", "offer", "no"],
+  };
 }
 
 async function staticOpportunities(
@@ -90,6 +209,103 @@ async function staticOpportunities(
   ]);
   const items = (payload.items || []).filter((row) => !kind || row.kind === kind);
   return { ok: true, items, total: items.length, meta: meta ?? payload.meta };
+}
+
+async function staticCompanyStats(params: URLSearchParams) {
+  const rows = (await mergedItems()).filter((it) => it.kind.startsWith("jobs"));
+  const days = Math.max(7, Math.min(365, Number(params.get("days") || 90)));
+  const sinceDate = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  const map = new Map<
+    string,
+    {
+      name: string;
+      source: string;
+      total_jobs: number;
+      recent_jobs: number;
+      days: Set<string>;
+      first_at: string;
+      last_at: string;
+      dailyMap: Map<string, number>;
+      latest?: (typeof rows)[number];
+    }
+  >();
+  const historyMap = new Map<string, number>();
+  for (const row of rows) {
+    const name = (row.company || row.source || "Naməlum").trim();
+    const when = (row.published || "").slice(0, 10);
+    const entry = map.get(name) || {
+      name,
+      source: row.source || "",
+      total_jobs: 0,
+      recent_jobs: 0,
+      days: new Set<string>(),
+      first_at: "",
+      last_at: "",
+      dailyMap: new Map<string, number>(),
+    };
+    entry.total_jobs += 1;
+    if (when && when >= sinceDate) {
+      entry.recent_jobs += 1;
+      entry.days.add(when);
+      entry.dailyMap.set(when, (entry.dailyMap.get(when) || 0) + 1);
+      const key = `${when}|${name}`;
+      historyMap.set(key, (historyMap.get(key) || 0) + 1);
+      if (!entry.first_at || when < entry.first_at) entry.first_at = when;
+      if (!entry.last_at || when > entry.last_at) entry.last_at = when;
+    }
+    if (!entry.latest || (row.published || "") > (entry.latest.published || "")) entry.latest = row;
+    map.set(name, entry);
+  }
+  const companies = [...map.values()]
+    .map((entry) => ({
+      name: entry.name,
+      source: entry.source,
+      sector: "",
+      city: "",
+      total_jobs: entry.total_jobs,
+      recent_jobs: entry.recent_jobs,
+      active_days: entry.days.size,
+      first_at: entry.first_at,
+      last_at: entry.last_at,
+      daily: [...entry.dailyMap.entries()]
+        .map(([date, count]) => ({ date, count }))
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 30),
+    }))
+    .sort((a, b) => b.total_jobs - a.total_jobs || a.name.localeCompare(b.name));
+  const recentJobs = rows
+    .filter((it) => (it.published || "").slice(0, 10) >= sinceDate)
+    .sort((a, b) => (b.published_ts || 0) - (a.published_ts || 0))
+    .slice(0, 120)
+    .map((it) => ({
+      uid: it.uid,
+      title: it.title,
+      company: it.company || it.source || "Naməlum",
+      source: it.source || "",
+      location: it.location || "",
+      published: it.published || "",
+      deadline: it.deadline || "",
+      url: it.url || "",
+    }));
+  const history = [...historyMap.entries()]
+    .map(([key, count]) => {
+      const [date, company] = key.split("|");
+      return { date, company, count };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 400);
+  return {
+    ok: true,
+    generated_at: new Date().toISOString().slice(0, 16).replace("T", " "),
+    days,
+    since: sinceDate,
+    total_companies: companies.length,
+    total_jobs: rows.length,
+    recent_total: companies.reduce((sum, row) => sum + row.recent_jobs, 0),
+    companies,
+    history,
+    recent_jobs: recentJobs,
+  };
 }
 
 function emptyProfile() {
@@ -115,6 +331,12 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
   const method = (init.method || "GET").toUpperCase();
   let result: unknown;
 
+  if (route.startsWith("notifications/deadlines/") && route.endsWith("/dismiss")) {
+    return { ok: true } as T;
+  }
+  if (/^items\/[^/]+\/snapshot$/.test(route)) {
+    return { ok: false, snapshot: null } as T;
+  }
   switch (route) {
     case "auth/status":
       result = { required: false, authenticated: true };
@@ -136,6 +358,9 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
       break;
     case "items":
       result = await staticItems(url.searchParams);
+      break;
+    case "items/facets":
+      result = await staticFacets(url.searchParams);
       break;
     case "opportunities":
       result = await staticOpportunities(url.searchParams);
@@ -190,6 +415,12 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
     case "companies":
       result = { ok: true, total: 0, open_jobs: 0, items: [] };
       break;
+    case "manual-watch":
+      result = { ok: true, total: 0, items: [] };
+      break;
+    case "companies/stats":
+      result = await staticCompanyStats(url.searchParams);
+      break;
     case "reminders":
       result = { ok: true, items: [] };
       break;
@@ -207,6 +438,54 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
       break;
     case "sources":
       result = { ok: true, total: 0, items: [] };
+      break;
+    case "notifications/deadlines":
+      result = { ok: true, total: 0, items: [] };
+      break;
+    case "sources/health":
+      result = {
+        ok: true,
+        generated_at: "",
+        total: 0,
+        healthy: 0,
+        failing: 0,
+        vacancy_total: 0,
+        news_total: 0,
+        vacancy: [],
+        news: [],
+        items: [],
+      };
+      break;
+    case "recommendations/rules":
+      result = { ok: true, items: [], total: 0, needs_settings: true, has_rules: false };
+      break;
+    case "daily-summary":
+      result = {
+        ok: true,
+        generated_at: new Date().toISOString().slice(0, 16).replace("T", " "),
+        date: new Date().toISOString().slice(0, 10),
+        new_today: 0,
+        top_companies: [],
+        upcoming_deadlines: [],
+        top_boosted: [],
+        boost_keywords: [],
+        source_errors: [],
+        source_error_count: 0,
+      };
+      break;
+    case "rates":
+      result = {
+        ok: true,
+        available: false,
+        base: "AZN",
+        source: "Azərbaycan Respublikası Mərkəzi Bankı",
+        source_url: "https://www.cbar.az",
+        date: "",
+        updated_at: "",
+        stale: true,
+        error: "Statik rejimdə CBAR məzənnələri yalnız lokal proqramda mövcuddur",
+        items: [],
+      };
       break;
     case "system/info":
       result = {

@@ -88,13 +88,27 @@ def filter_news(
     per_source: int = 10,
     min_score: int = 1,
     limit: int = 80,
+    blacklist: list[str] | None = None,
+    boost_keywords: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Xəbərləri mövzuya görə süzür, mənbə limiti qoyur və tarixə görə sıralayır."""
+    """Xəbərləri mövzuya görə süzür, mənbə limiti qoyur və tarixə görə sıralayır.
+
+    `blacklist` sözü başlıqda keçən xəbərlər dərhal atılır; `boost_keywords`
+    başlıqda keçənlərə +10 bal əlavə edir.
+    """
+    blocked = [str(w).strip().lower() for w in (blacklist or []) if str(w).strip()]
+    boosted = [str(w).strip().lower() for w in (boost_keywords or []) if str(w).strip()]
     kept: list[dict[str, Any]] = []
     per_source_count: dict[str, int] = {}
     for raw in items:
         item = dict(raw)
-        score = score_news(str(item.get("title") or ""), kind)
+        title = str(item.get("title") or "")
+        title_low = clean(title).lower()
+        if blocked and any(_word_match(word, title_low) for word in blocked):
+            continue
+        score = score_news(title, kind)
+        if boosted and any(_word_match(word, title_low) for word in boosted):
+            score = min(100, score + 10)
         if score < max(1, int(min_score)):
             continue
         source = str(item.get("source") or "")

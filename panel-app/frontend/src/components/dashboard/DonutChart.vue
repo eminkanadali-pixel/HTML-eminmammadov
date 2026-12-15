@@ -28,7 +28,9 @@ const arcs = computed(() => {
       dashoffset: -offset,
       color:
         segment.color ||
-        ["#c59bff", "#5fe3ff", "#ff6fb5", "#ffc46b", "#6ee7b7", "#fb8b8b"][index % 6],
+        ["var(--ac)", "var(--info)", "var(--pink)", "var(--warn)", "var(--ok)", "var(--bad)"][
+          index % 6
+        ],
     };
     offset += length;
     return arc;

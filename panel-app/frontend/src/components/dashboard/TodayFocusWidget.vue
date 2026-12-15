@@ -2,8 +2,9 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { getItems, getOpportunities, getReminders } from "@/api/client";
 import { itemDeadlineInfo } from "@/lib/dates";
-import type { Item, Opportunity } from "@/types";
+import type { Item } from "@/types";
 import AppIcon from "@/components/AppIcon.vue";
+import BaseButton from "@/components/ui/BaseButton.vue";
 
 const props = defineProps<{ dataVersion?: number }>();
 
@@ -16,14 +17,16 @@ type FocusEntry = {
 };
 
 const loading = ref(true);
+const error = ref("");
 const entries = ref<FocusEntry[]>([]);
 
 async function load() {
-  loading.value = true;
+  loading.value = entries.value.length === 0;
+  error.value = "";
   try {
     const [jobs, edu, reminders, newItems] = await Promise.all([
-      getOpportunities("job").catch(() => [] as Opportunity[]),
-      getOpportunities("education").catch(() => [] as Opportunity[]),
+      getOpportunities("job"),
+      getOpportunities("education"),
       getReminders(false).catch(() => ({ items: [] })),
       getItems("all", "", { onlyNew: true, limit: 4 }).catch(() => [] as Item[]),
     ]);
@@ -71,8 +74,8 @@ async function load() {
     }
     list.sort((a, b) => b.score - a.score);
     entries.value = list.slice(0, 5).map((entry) => entry.entry);
-  } catch {
-    entries.value = [];
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : "Təcili işlər yüklənmədi";
   } finally {
     loading.value = false;
   }
@@ -80,15 +83,34 @@ async function load() {
 
 const hasEntries = computed(() => entries.value.length > 0);
 onMounted(load);
-watch(() => props.dataVersion, load);
+watch(
+  () => props.dataVersion,
+  () => void load(),
+);
 </script>
 
 <template>
   <div class="widget-body">
-    <p v-if="loading" class="note">Yüklənir…</p>
-    <p v-else-if="!hasEntries" class="note">
-      Bu gün üçün təcili iş yoxdur. Yeni elanlar və son tarixlər burada görünəcək.
-    </p>
+    <div v-if="loading" class="ws-skel" aria-busy="true">
+      <span class="sr-only">Təcili işlər yüklənir…</span>
+      <div v-for="n in 3" :key="n" class="ws-skel-row">
+        <div class="sk sk-dot"></div>
+        <div class="ws-skel-col">
+          <div class="sk sk-line w80"></div>
+          <div class="sk sk-line w55"></div>
+        </div>
+      </div>
+    </div>
+    <div v-else-if="error" class="widget-error" role="alert">
+      <AppIcon name="cloud" :size="22" />
+      <p>{{ error }}</p>
+      <BaseButton size="sm" icon="refresh" @click="load">Yenidən cəhd et</BaseButton>
+    </div>
+    <div v-else-if="!hasEntries" class="widget-empty">
+      <AppIcon name="clipboard" :size="24" />
+      <b>Bu gün üçün təcili iş yoxdur</b>
+      <p>Yeni elanlar və yaxın son tarixlər burada görünəcək.</p>
+    </div>
     <ul v-else class="focus-list">
       <li
         v-for="entry in entries"

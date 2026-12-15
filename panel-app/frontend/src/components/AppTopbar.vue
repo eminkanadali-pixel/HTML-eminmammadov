@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import AppIcon from "@/components/AppIcon.vue";
+import DeadlineNotifications from "@/components/DeadlineNotifications.vue";
+import type { Health } from "@/types";
 
-defineProps<{
+const props = defineProps<{
   title: string;
   subtitle: string;
   status?: string;
+  health?: Health | null;
+  sectionCount?: number;
   updating: boolean;
   isLight: boolean;
   compact: boolean;
+  animations?: boolean;
   authRequired: boolean;
   search: string;
 }>();
@@ -18,6 +23,7 @@ const emit = defineEmits<{
   (e: "refresh"): void;
   (e: "theme"): void;
   (e: "density"): void;
+  (e: "motion-toggle"): void;
   (e: "logout"): void;
   (e: "sync"): void;
   (e: "profile"): void;
@@ -25,6 +31,16 @@ const emit = defineEmits<{
 }>();
 
 const searchEl = ref<HTMLInputElement | null>(null);
+const statusOpen = ref(false);
+
+const statusLabel = computed(() => {
+  if (!props.status) return "Yüklənir";
+  return props.status.toLowerCase() === "ok" ? "OK" : props.status.toUpperCase();
+});
+const statusClass = computed(() => {
+  if (!props.status) return "loading";
+  return props.status.toLowerCase() === "ok" ? "ok" : "degraded";
+});
 
 function focusSearch() {
   searchEl.value?.focus();
@@ -61,10 +77,57 @@ defineExpose({ focusSearch });
     </div>
 
     <div class="top-actions">
-      <span class="status" :class="status">{{ status || "yüklənir" }}</span>
+      <DeadlineNotifications />
+
+      <div class="status-wrap" @keydown.esc="statusOpen = false">
+        <button
+          type="button"
+          class="status"
+          :class="[statusClass, { open: statusOpen }]"
+          :aria-expanded="statusOpen"
+          aria-haspopup="true"
+          aria-controls="status-pop"
+          aria-describedby="status-pop"
+          :title="`Sistem statusu: ${statusLabel}`"
+          @click="statusOpen = !statusOpen"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          {{ statusLabel }}
+        </button>
+        <div id="status-pop" class="status-pop" :class="{ open: statusOpen }">
+          <div class="status-pop-head">
+            <AppIcon name="shield" :size="14" />
+            <b>{{ statusLabel }}</b>
+          </div>
+          <div class="status-pop-row">
+            <span class="sp-label"><AppIcon name="database" :size="13" /> DB</span>
+            <b>{{ health?.database || "—" }}</b>
+          </div>
+          <div class="status-pop-row">
+            <span class="sp-label"><AppIcon name="clock" :size="13" /> Son data</span>
+            <b>{{ health?.generated_at || "—" }}</b>
+          </div>
+          <div class="status-pop-row">
+            <span class="sp-label"><AppIcon name="layers" :size="13" /> İşlək bölmə</span>
+            <b>{{ sectionCount ?? "—" }}</b>
+          </div>
+        </div>
+      </div>
+
       <button class="refresh" :disabled="updating" title="Məlumatı yenilə" @click="emit('refresh')">
         <AppIcon name="refresh" :size="16" :class="{ spin: updating }" />
         <span class="refresh-label">{{ updating ? "Yenilənir" : "Yenilə" }}</span>
+      </button>
+      <button
+        class="refresh icon-only"
+        :class="{ 'is-off': animations === false }"
+        type="button"
+        :title="animations === false ? 'Animasiyanı aç' : 'Animasiyanı söndür'"
+        :aria-label="animations === false ? 'Animasiyanı aç' : 'Animasiyanı söndür'"
+        :aria-pressed="animations === false"
+        @click="emit('motion-toggle')"
+      >
+        <AppIcon :name="animations === false ? 'play' : 'pause'" :size="16" />
       </button>
       <button
         class="refresh icon-only"

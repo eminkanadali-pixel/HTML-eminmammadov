@@ -109,6 +109,79 @@ MIGRATIONS: tuple[Migration, ...] = (
         CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at);
         """,
     ),
+    Migration(
+        6,
+        "rates_and_source_runs",
+        """
+        CREATE TABLE IF NOT EXISTS rates (
+            date TEXT NOT NULL,
+            code TEXT NOT NULL,
+            name TEXT NOT NULL DEFAULT '',
+            nominal INTEGER NOT NULL DEFAULT 1,
+            value REAL NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (date, code)
+        );
+        CREATE TABLE IF NOT EXISTS source_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source TEXT NOT NULL,
+            started TEXT NOT NULL,
+            finished TEXT NOT NULL,
+            ok INTEGER NOT NULL DEFAULT 0,
+            items_found INTEGER NOT NULL DEFAULT 0,
+            items_new INTEGER NOT NULL DEFAULT 0,
+            http_status INTEGER,
+            error TEXT NOT NULL DEFAULT '',
+            duration_ms INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_source_runs_source ON source_runs(source, id DESC);
+        """,
+    ),
+    Migration(
+        7,
+        "deadline_alerts",
+        """
+        CREATE TABLE IF NOT EXISTS deadline_alerts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key TEXT NOT NULL UNIQUE,
+            source_kind TEXT NOT NULL,
+            uid TEXT NOT NULL,
+            title TEXT NOT NULL,
+            org TEXT NOT NULL DEFAULT '',
+            deadline TEXT NOT NULL,
+            days_left INTEGER NOT NULL,
+            milestone INTEGER NOT NULL,
+            url TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            dismissed INTEGER NOT NULL DEFAULT 0,
+            dismissed_at TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_deadline_alerts_dismissed
+            ON deadline_alerts(dismissed, days_left);
+        """,
+    ),
+    Migration(
+        8,
+        "item_snapshots",
+        """
+        CREATE TABLE IF NOT EXISTS item_snapshots (
+            uid TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT '',
+            company TEXT NOT NULL DEFAULT '',
+            source TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL DEFAULT '',
+            deadline TEXT NOT NULL DEFAULT '',
+            content_text TEXT NOT NULL DEFAULT '',
+            content_source TEXT NOT NULL DEFAULT '',
+            snapshot_json TEXT NOT NULL,
+            fetched_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_item_snapshots_updated
+            ON item_snapshots(updated_at DESC);
+        """,
+    ),
 )
 
 

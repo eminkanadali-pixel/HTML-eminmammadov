@@ -1,21 +1,21 @@
 import { computed, ref } from "vue";
 
 export type ThemeMode = "light" | "dark" | "system";
-export type ThemeAccent = "violet" | "ocean" | "emerald" | "amber" | "rose";
+export type ThemeAccent = "amber" | "indigo" | "ocean" | "emerald" | "rose";
 
 const THEME_KEY = "panel2_theme";
 const MODE_KEY = "panel2_theme_mode";
 const ACCENT_KEY = "panel2_accent";
 export const THEME_ACCENTS: readonly ThemeAccent[] = [
-  "violet",
+  "amber",
+  "indigo",
   "ocean",
   "emerald",
-  "amber",
   "rose",
 ];
 
 const mode = ref<ThemeMode>("dark");
-const accent = ref<ThemeAccent>("violet");
+const accent = ref<ThemeAccent>("amber");
 const systemLight = ref(false);
 let mediaBound = false;
 
@@ -26,13 +26,24 @@ function resolveLight(): boolean {
 
 const isLight = computed(() => resolveLight());
 
+function normalizeAccent(value: string | null): ThemeAccent {
+  if (value === "violet") return "indigo";
+  return THEME_ACCENTS.includes(value as ThemeAccent) ? (value as ThemeAccent) : "amber";
+}
+
 function apply() {
   if (typeof document === "undefined") return;
+  const theme = resolveLight() ? "light" : "dark";
   document.body.classList.toggle("light", resolveLight());
-  document.body.dataset.theme = resolveLight() ? "light" : "dark";
+  document.body.dataset.theme = theme;
   document.body.dataset.accent = accent.value;
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.dataset.accent = accent.value;
+  if (accent.value === "amber") root.removeAttribute("data-ac");
+  else root.dataset.ac = accent.value;
   try {
-    localStorage.setItem(THEME_KEY, resolveLight() ? "light" : "dark");
+    localStorage.setItem(THEME_KEY, theme);
     localStorage.setItem(MODE_KEY, mode.value);
     localStorage.setItem(ACCENT_KEY, accent.value);
   } catch {
@@ -47,10 +58,7 @@ export function useTheme() {
       storedMode = localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
     }
     mode.value = storedMode as ThemeMode;
-    const storedAccent = localStorage.getItem(ACCENT_KEY);
-    accent.value = THEME_ACCENTS.includes(storedAccent as ThemeAccent)
-      ? (storedAccent as ThemeAccent)
-      : "violet";
+    accent.value = normalizeAccent(localStorage.getItem(ACCENT_KEY));
     if (typeof window !== "undefined" && window.matchMedia) {
       const media = window.matchMedia("(prefers-color-scheme: light)");
       systemLight.value = media.matches;
@@ -71,7 +79,7 @@ export function useTheme() {
   }
 
   function setAccent(next: ThemeAccent) {
-    accent.value = THEME_ACCENTS.includes(next) ? next : "violet";
+    accent.value = normalizeAccent(next);
     apply();
   }
 

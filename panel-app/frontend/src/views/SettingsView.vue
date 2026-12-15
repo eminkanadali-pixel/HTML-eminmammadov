@@ -28,6 +28,13 @@ const { density, set: setDensity } = useDensity();
 const settings = useSettings();
 
 const keywordsText = ref("");
+const blacklistText = ref("");
+const boostText = ref("");
+const interestText = ref("");
+const cityText = ref("");
+const sourceTypes = ref<string[]>([]);
+const showClosed = ref(false);
+const SHOW_CLOSED_KEY = "panel2_show_closed_v1";
 const notifyLoading = ref(false);
 const notifyError = ref("");
 const notifySaving = ref(false);
@@ -39,11 +46,11 @@ const THEME_MODES: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "Sistem" },
 ];
 const ACCENT_LABELS: Record<ThemeAccent, string> = {
-  violet: "Bənövşəyi",
+  amber: "Narıncı",
+  indigo: "İndiqo",
   ocean: "Okean",
   emerald: "Zümrüd",
-  amber: "Kəhrəba",
-  rose: "Çəhrayı",
+  rose: "Qızılgül",
 };
 const VIEW_OPTIONS: { value: ItemsViewMode; label: string }[] = [
   { value: "cards", label: "Kart görünüşü" },
@@ -59,6 +66,11 @@ function loadNotify() {
   getNotificationSettings()
     .then((data) => {
       keywordsText.value = (data.keywords || []).join(", ");
+      blacklistText.value = (data.blacklist_keywords || []).join(", ");
+      boostText.value = (data.boost_keywords || []).join(", ");
+      interestText.value = (data.interest_keywords || []).join(", ");
+      cityText.value = data.city || "";
+      sourceTypes.value = data.source_types || [];
     })
     .catch((cause) => {
       notifyError.value = cause instanceof Error ? cause.message : "Yüklənmədi";
@@ -68,11 +80,15 @@ function loadNotify() {
     });
 }
 
-function splitKeywords(): string[] {
-  return keywordsText.value
+function splitList(value: string): string[] {
+  return value
     .split(/[,\n;]+/)
     .map((part) => part.trim())
     .filter(Boolean);
+}
+
+function splitKeywords(): string[] {
+  return splitList(keywordsText.value);
 }
 
 async function saveNotify() {
@@ -80,9 +96,20 @@ async function saveNotify() {
   notifySaving.value = true;
   notifyError.value = "";
   try {
-    const data = await saveNotificationSettings(splitKeywords());
+    const data = await saveNotificationSettings(splitKeywords(), {
+      blacklistKeywords: splitList(blacklistText.value),
+      boostKeywords: splitList(boostText.value),
+      interestKeywords: splitList(interestText.value),
+      city: cityText.value.trim(),
+      sourceTypes: sourceTypes.value,
+    });
     keywordsText.value = (data.keywords || []).join(", ");
-    showToast("Bildiriş açar sözləri saxlanıldı", { type: "success" });
+    blacklistText.value = (data.blacklist_keywords || []).join(", ");
+    boostText.value = (data.boost_keywords || []).join(", ");
+    interestText.value = (data.interest_keywords || []).join(", ");
+    cityText.value = data.city || "";
+    sourceTypes.value = data.source_types || [];
+    showToast("Bildiriş və söz qaydaları saxlanıldı", { type: "success" });
   } catch (cause) {
     notifyError.value = cause instanceof Error ? cause.message : "Saxlanmadı";
   } finally {
@@ -99,8 +126,32 @@ function setAnimations(value: boolean) {
   settings.setAnimations(value);
 }
 
+function setReduceMotion(value: boolean) {
+  setAnimations(!value);
+}
+
+function toggleSourceType(value: string) {
+  sourceTypes.value = sourceTypes.value.includes(value)
+    ? sourceTypes.value.filter((item) => item !== value)
+    : [...sourceTypes.value, value];
+}
+
+function setShowClosed(value: boolean) {
+  showClosed.value = value;
+  try {
+    localStorage.setItem(SHOW_CLOSED_KEY, value ? "1" : "0");
+  } catch {
+    // localStorage əlçatmazsa susdurulur
+  }
+}
+
 onMounted(() => {
   settings.init();
+  try {
+    showClosed.value = localStorage.getItem(SHOW_CLOSED_KEY) === "1";
+  } catch {
+    showClosed.value = false;
+  }
   loadNotify();
   if (!isStatic) {
     getSystemInfo()
@@ -192,13 +243,16 @@ onMounted(() => {
         </div>
         <div class="setting-row">
           <div>
-            <b>Animasiyalar</b>
-            <small>Keçid və hərəkət effektlərini söndürə bilərsiniz.</small>
+            <b>Hərəkəti azalt</b>
+            <small
+              >Keçid və animasiyaları söndürür. Sistemin “hərəkəti azalt” ayarı həmişə nəzərə
+              alınır.</small
+            >
           </div>
           <BaseToggle
-            :model-value="settings.animations.value"
-            label="Animasiyalar"
-            @update:model-value="setAnimations"
+            :model-value="!settings.animations.value"
+            label="Hərəkəti azalt"
+            @update:model-value="setReduceMotion"
           />
         </div>
       </div>
@@ -253,11 +307,76 @@ onMounted(() => {
           <template v-else>
             <BaseInput
               :model-value="keywordsText"
-              label="Açar sözlər"
+              label="Bildiriş açar sözləri"
               placeholder="python, remote, scholarship"
               :error="notifyError"
               @update:model-value="keywordsText = $event"
             />
+            <BaseInput
+              :model-value="interestText"
+              label="Maraq sahəsi açar sözləri (vakansiya vidceti)"
+              placeholder="python, bank, market, mühəndis"
+              @update:model-value="interestText = $event"
+            />
+            <BaseInput
+              :model-value="cityText"
+              label="Şəhər"
+              placeholder="Bakı"
+              @update:model-value="cityText = $event"
+            />
+            <div class="setting-row">
+              <div>
+                <b>Mənbə növü (vakansiya vidceti)</b>
+                <small>Yalnız seçilən vakansiya mənbəyi növləri göstərilir.</small>
+              </div>
+              <div class="segmented" role="group" aria-label="Mənbə növü">
+                <button
+                  type="button"
+                  class="seg-btn"
+                  :class="{ on: sourceTypes.includes('jobs_az') }"
+                  :aria-pressed="sourceTypes.includes('jobs_az')"
+                  @click="toggleSourceType('jobs_az')"
+                >
+                  Yerli vakansiya
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  :class="{ on: sourceTypes.includes('jobs_remote') }"
+                  :aria-pressed="sourceTypes.includes('jobs_remote')"
+                  @click="toggleSourceType('jobs_remote')"
+                >
+                  Uzaqdan / xarici
+                </button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <b>Bağlanmış elanları göstər</b>
+                <small>Mənbədən silinmiş (“bağlanıb”) elanları siyahıda da göstər.</small>
+              </div>
+              <BaseToggle
+                :model-value="showClosed"
+                label="Bağlanmış elanları göstər"
+                @update:model-value="setShowClosed"
+              />
+            </div>
+            <BaseInput
+              :model-value="blacklistText"
+              label="Qara siyahı sözləri (elanları gizlət)"
+              placeholder="reklam, klikbeyt, promo"
+              @update:model-value="blacklistText = $event"
+            />
+            <BaseInput
+              :model-value="boostText"
+              label="Üstünlük sözləri (+10 bal)"
+              placeholder="python, süni intellekt, təqaüd"
+              @update:model-value="boostText = $event"
+            />
+            <p class="note">
+              Bu sözlər eyni fayldan götürülür: qara siyahıya düşən başlıqlar atılır, üstünlük
+              sözləri olan xəbərlər daha yüksək bal alır.
+            </p>
             <div class="ai-actions">
               <BaseButton
                 size="sm"

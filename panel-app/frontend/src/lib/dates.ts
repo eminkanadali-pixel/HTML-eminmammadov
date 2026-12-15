@@ -38,6 +38,72 @@ export function formatDateLong(value: Date | string = new Date()): string {
   return `${Number(match[3])} ${AZ_MONTHS[month]} ${match[1]}`;
 }
 
+const AZ_WEEKDAYS = [
+  "bazar",
+  "bazar ertəsi",
+  "çərşənbə axşamı",
+  "çərşənbə",
+  "cümə axşamı",
+  "cümə",
+  "şənbə",
+];
+
+function capitalize(value: string): string {
+  return value ? value.charAt(0).toLocaleUpperCase("az") + value.slice(1) : value;
+}
+
+/** "Çərşənbə axşamı, 15 dekabr 2026" formatı (ICU-dan asılı deyil). */
+export function formatDateFull(value: Date = new Date()): string {
+  if (Number.isNaN(value.getTime())) return "";
+  return `${capitalize(AZ_WEEKDAYS[value.getDay()])}, ${formatDateLong(value)}`;
+}
+
+/** "dekabr 2026" / "Dekabr 2026" ay başlığı. */
+export function formatMonthYear(value: Date = new Date(), cap = true): string {
+  if (Number.isNaN(value.getTime())) return "";
+  const text = `${AZ_MONTHS[value.getMonth()]} ${value.getFullYear()}`;
+  return cap ? capitalize(text) : text;
+}
+
+/** "YYYY-MM-DD" üçün gün sayı (bu gün = 0). */
+export function daysUntil(day: string, now: Date = new Date()): number | null {
+  const raw = (day || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  const target = Date.UTC(
+    Number(raw.slice(0, 4)),
+    Number(raw.slice(5, 7)) - 1,
+    Number(raw.slice(8, 10)),
+  );
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / DAY_MS);
+}
+
+/** "YYYY-MM-DD HH:mm" və ya ISO tarix üçün az-AZ nisbi vaxt. */
+export function formatRelative(value: string | undefined, now: Date = new Date()): string {
+  const raw = (value || "").trim();
+  if (!raw) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(raw);
+  if (!match) return raw;
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4] || 0),
+    Number(match[5] || 0),
+  );
+  if (Number.isNaN(date.getTime())) return raw;
+  const diff = Math.max(0, now.getTime() - date.getTime());
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "indi";
+  if (mins < 60) return `${mins} dəq əvvəl`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} saat əvvəl`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "dünən";
+  if (days < 30) return `${days} gün əvvəl`;
+  return formatDateLong(raw);
+}
+
 /** Deadline nişanı üçün təhlükəsiz hesablama; uydurma tarix yaratmır. */
 export function deadlineInfo(deadline: string | undefined, now: Date = new Date()): DeadlineInfo {
   const raw = (deadline || "").trim();

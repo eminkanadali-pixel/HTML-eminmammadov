@@ -219,6 +219,10 @@ function onCardClick(event: MouseEvent) {
         </label>
         <span class="kind">{{ kindLabels[item.kind] || item.kind.replace("_", " ") }}</span>
         <span v-if="item.is_new" class="new-badge">YENİ</span>
+        <span v-if="item.is_closed === '1' || item.closed === 1" class="new-badge closed-badge"
+          >BAĞLANIB</span
+        >
+        <span v-if="item.archive_source" class="match-badge">arxiv: {{ item.archive_source }}</span>
         <span
           v-if="item.match_score"
           class="match-badge"
@@ -265,7 +269,13 @@ function onCardClick(event: MouseEvent) {
       >
       <span v-if="item.deadline">Son tarix: {{ item.deadline }}</span>
     </p>
+    <p class="extra-meta last-checked">
+      <span>Son yoxlanma: {{ item.last_checked || item.last_seen || "—" }}</span>
+    </p>
     <div class="actions">
+      <a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer" @click.stop>
+        Orijinal elana keç <AppIcon name="external" :size="13" />
+      </a>
       <a
         :href="safeUrl(item.source_url || item.url)"
         target="_blank"
@@ -348,3 +358,13 @@ function onCardClick(event: MouseEvent) {
     </div>
   </article>
 </template>
+<style scoped>
+.closed-badge {
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+  color: var(--bad);
+}
+.last-checked {
+  opacity: 0.7;
+  font-size: 11px;
+}
+</style>

@@ -59,6 +59,9 @@ def item_line(row, with_kind=False):
 def cmd_latest(db, limit=10):
     rows = db.execute(
         "SELECT title,url,company,source,kind,published FROM items "
+        "WHERE COALESCE(hidden,0)=0 AND COALESCE(closed,0)=0 "
+        "AND source NOT LIKE 'Tap.az%' "
+        "AND lower(COALESCE(company,'')) NOT IN ('fərdi işəgötürən','tap.az işəgötürən') "
         "ORDER BY first_seen DESC, published_ts DESC LIMIT ?",
         (limit,),
     ).fetchall()
@@ -76,7 +79,10 @@ def cmd_search(db, query, limit=8):
     like = "%%%s%%" % q
     rows = db.execute(
         "SELECT title,url,company,source,kind,published FROM items "
-        "WHERE title LIKE ? OR company LIKE ? OR tags LIKE ? OR source LIKE ? "
+        "WHERE (title LIKE ? OR company LIKE ? OR tags LIKE ? OR source LIKE ?) "
+        "AND COALESCE(hidden,0)=0 AND COALESCE(closed,0)=0 "
+        "AND source NOT LIKE 'Tap.az%' "
+        "AND lower(COALESCE(company,'')) NOT IN ('fərdi işəgötürən','tap.az işəgötürən') "
         "ORDER BY published_ts DESC, first_seen DESC LIMIT ?",
         (like, like, like, like, limit),
     ).fetchall()

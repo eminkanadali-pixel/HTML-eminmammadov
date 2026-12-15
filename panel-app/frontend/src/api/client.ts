@@ -1,5 +1,5 @@
 import type { Counts, Health, Item, Opportunity } from "@/types";
-import { ApiError, request } from "@/api/http";
+import { ApiError, request, requestText } from "@/api/http";
 
 export type StarEntry = Item | Opportunity;
 
@@ -50,17 +50,47 @@ export type StatusHistory = {
   url?: string;
 };
 
-export async function getItems(
-  kind: string,
-  q = "",
-  opts: {
-    hours?: number;
-    onlyNew?: boolean;
-    statusOnly?: boolean;
-    limit?: number;
-    offset?: number;
-  } = {},
-): Promise<Item[]> {
+export type ItemQuery = {
+  hours?: number;
+  onlyNew?: boolean;
+  onlyUnread?: boolean;
+  onlyStar?: boolean;
+  statusOnly?: boolean;
+  statusValue?: string;
+  company?: string;
+  location?: string;
+  source?: string;
+  deadline?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  archived?: boolean;
+  includeClosed?: boolean;
+  sort?: "new" | "score" | "oldest";
+  diversify?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export type ItemsPage = {
+  ok: boolean;
+  items: Item[];
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+  page: number;
+  page_size: number;
+};
+
+export type ItemFacets = {
+  ok: boolean;
+  companies: string[];
+  locations: string[];
+  sources: string[];
+  statuses: string[];
+};
+
+export function itemQueryParams(kind: string, q: string, opts: ItemQuery = {}): URLSearchParams {
   const params = new URLSearchParams({
     kind,
     q,
@@ -68,10 +98,73 @@ export async function getItems(
   });
   if (opts.hours) params.set("hours", String(opts.hours));
   if (opts.onlyNew) params.set("new", "true");
+  if (opts.onlyUnread) params.set("unread", "true");
+  if (opts.onlyStar) params.set("star", "true");
   if (opts.statusOnly) params.set("status", "true");
+  if (opts.statusValue) params.set("status_value", opts.statusValue);
+  if (opts.company) params.set("company", opts.company);
+  if (opts.location) params.set("location", opts.location);
+  if (opts.source) params.set("source", opts.source);
+  if (opts.deadline) params.set("deadline", opts.deadline);
+  if (opts.dateFrom) params.set("date_from", opts.dateFrom);
+  if (opts.dateTo) params.set("date_to", opts.dateTo);
+  if (opts.archived) params.set("archived", "true");
+  if (opts.includeClosed) params.set("include_closed", "true");
+  if (opts.sort && opts.sort !== "new") params.set("sort", opts.sort);
+  if (opts.diversify === false) params.set("diversify", "false");
   if (opts.offset) params.set("offset", String(opts.offset));
+  return params;
+}
+
+export async function getItems(kind: string, q = "", opts: ItemQuery = {}): Promise<Item[]> {
+  const params = itemQueryParams(kind, q, opts);
   const data = await request<{ items: Item[] }>(`/api/items?${params}`);
   return data.items;
+}
+
+export async function getItemsPage(kind: string, q = "", opts: ItemQuery = {}): Promise<ItemsPage> {
+  const params = itemQueryParams(kind, q, opts);
+  return request<ItemsPage>(`/api/items?${params}`, { timeoutMs: 15_000 });
+}
+
+export type ItemSnapshot = {
+  uid: string;
+  title: string;
+  kind: string;
+  company: string;
+  source: string;
+  url: string;
+  deadline: string;
+  content_text: string;
+  content_source: string;
+  item: Item;
+  fetched_at: string;
+  updated_at: string;
+};
+
+export async function getItemSnapshot(
+  uid: string,
+): Promise<{ ok: boolean; snapshot: ItemSnapshot }> {
+  return request(`/api/items/${encodeURIComponent(uid)}/snapshot`, { timeoutMs: 8_000 });
+}
+
+export async function saveItemSnapshot(
+  uid: string,
+  opts: { fetchContent?: boolean; refresh?: boolean } = {},
+): Promise<{ ok: boolean; snapshot: ItemSnapshot }> {
+  const params = new URLSearchParams();
+  if (opts.fetchContent === false) params.set("fetch_content", "false");
+  if (opts.refresh) params.set("refresh", "true");
+  const suffix = params.toString() ? `?${params}` : "";
+  return request(`/api/items/${encodeURIComponent(uid)}/snapshot${suffix}`, {
+    method: "POST",
+    timeoutMs: 15_000,
+  });
+}
+
+export async function getItemFacets(kind: string, q = "", hours = 0): Promise<ItemFacets> {
+  const params = new URLSearchParams({ kind, q, hours: String(hours) });
+  return request<ItemFacets>(`/api/items/facets?${params}`, { timeoutMs: 10_000 });
 }
 
 export type OpportunityHealth = {
@@ -254,23 +347,78 @@ export async function deleteNote(id: number): Promise<{ ok: boolean }> {
   return request(`/api/notes/${id}`, { method: "DELETE", timeoutMs: 8_000 });
 }
 
-export async function getNotificationSettings(): Promise<{
+export type NotificationSettings = {
   ok: boolean;
   keywords: string[];
+  blacklist_keywords: string[];
+  boost_keywords: string[];
+  interest_keywords: string[];
+  city: string;
+  source_types: string[];
   path: string;
-}> {
+};
+
+export async function getNotificationSettings(): Promise<NotificationSettings> {
   return request("/api/settings/notifications", { timeoutMs: 8_000 });
 }
 
-export async function saveNotificationSettings(keywords: string[]): Promise<{
-  ok: boolean;
-  keywords: string[];
-}> {
+export async function saveNotificationSettings(
+  keywords: string[],
+  opts: {
+    blacklistKeywords?: string[];
+    boostKeywords?: string[];
+    interestKeywords?: string[];
+    city?: string;
+    sourceTypes?: string[];
+  } = {},
+): Promise<NotificationSettings> {
+  const body: Record<string, unknown> = { keywords };
+  if (opts.blacklistKeywords !== undefined) body.blacklist_keywords = opts.blacklistKeywords;
+  if (opts.boostKeywords !== undefined) body.boost_keywords = opts.boostKeywords;
+  if (opts.interestKeywords !== undefined) body.interest_keywords = opts.interestKeywords;
+  if (opts.city !== undefined) body.city = opts.city;
+  if (opts.sourceTypes !== undefined) body.source_types = opts.sourceTypes;
   return request("/api/settings/notifications", {
     method: "PUT",
-    body: JSON.stringify({ keywords }),
+    body: JSON.stringify(body),
     timeoutMs: 8_000,
   });
+}
+
+export type RuleRecommendationsResponse = {
+  ok: boolean;
+  items: Item[];
+  total: number;
+  needs_settings: boolean;
+  has_rules: boolean;
+};
+
+export async function getRuleRecommendations(limit = 8): Promise<RuleRecommendationsResponse> {
+  return request(`/api/recommendations/rules?limit=${limit}`, { timeoutMs: 10_000 });
+}
+
+export type DailySummary = {
+  ok: boolean;
+  generated_at: string;
+  date: string;
+  new_today: number;
+  top_companies: { company: string; count: number }[];
+  upcoming_deadlines: {
+    title: string;
+    org: string;
+    deadline: string;
+    days_left: number;
+    url: string;
+    kind: string;
+  }[];
+  top_boosted: Item[];
+  boost_keywords: string[];
+  source_errors: { source: string; type: string; error: string; last_success: string }[];
+  source_error_count: number;
+};
+
+export async function getDailySummary(): Promise<DailySummary> {
+  return request("/api/daily-summary", { timeoutMs: 12_000 });
 }
 
 export type SavedSearch = {
@@ -320,6 +468,64 @@ export async function getCompanies(): Promise<{
   items: Company[];
 }> {
   return request("/api/companies", { timeoutMs: 10_000 });
+}
+
+export type CompanyStat = {
+  name: string;
+  source: string;
+  sector: string;
+  city: string;
+  total_jobs: number;
+  recent_jobs: number;
+  active_days: number;
+  first_at: string;
+  last_at: string;
+  careers_url?: string;
+  website?: string;
+  daily: { date: string; count: number }[];
+};
+
+export type CompanyStatsResponse = {
+  ok: boolean;
+  generated_at: string;
+  days: number;
+  since: string;
+  total_companies: number;
+  total_jobs: number;
+  recent_total: number;
+  companies: CompanyStat[];
+  history: { date: string; company: string; count: number }[];
+  recent_jobs: {
+    uid: string;
+    title: string;
+    company: string;
+    source: string;
+    location: string;
+    published: string;
+    deadline: string;
+    url: string;
+  }[];
+};
+
+export async function getCompanyStats(days = 90): Promise<CompanyStatsResponse> {
+  return request<CompanyStatsResponse>(`/api/companies/stats?days=${days}`, {
+    timeoutMs: 15_000,
+  });
+}
+
+export type ManualWatchItem = {
+  name: string;
+  category: string;
+  url: string;
+  reason: string;
+};
+
+export async function getManualWatch(): Promise<{
+  ok: boolean;
+  total: number;
+  items: ManualWatchItem[];
+}> {
+  return request("/api/manual-watch", { timeoutMs: 8_000 });
 }
 
 export type Reminder = {
@@ -398,10 +604,108 @@ export type SourceStat = {
   latest: string;
 };
 
+export type DeadlineAlert = {
+  id: number;
+  key: string;
+  source_kind: string;
+  uid: string;
+  title: string;
+  org: string;
+  deadline: string;
+  days_left: number;
+  milestone: number;
+  url: string;
+  dismissed: boolean;
+  created_at: string;
+};
+
+export async function getDeadlineAlerts(): Promise<{
+  ok: boolean;
+  total: number;
+  items: DeadlineAlert[];
+}> {
+  return request("/api/notifications/deadlines", { timeoutMs: 8_000 });
+}
+
+export async function dismissDeadlineAlert(id: number): Promise<{ ok: boolean }> {
+  return request(`/api/notifications/deadlines/${id}/dismiss`, {
+    method: "POST",
+    timeoutMs: 8_000,
+  });
+}
+
+export async function getCalendarIcs(): Promise<string> {
+  return requestText("/api/calendar.ics", { timeoutMs: 10_000 });
+}
+
 export async function getSources(
   limit = 20,
 ): Promise<{ ok: boolean; total: number; items: SourceStat[] }> {
   return request(`/api/sources?limit=${limit}`, { timeoutMs: 10_000 });
+}
+
+export type Rate = {
+  code: string;
+  name: string;
+  nominal: number;
+  value: number;
+  date: string;
+  updated_at: string;
+};
+
+export type RatesResponse = {
+  ok: boolean;
+  available: boolean;
+  base: string;
+  source: string;
+  source_url: string;
+  date: string;
+  updated_at: string;
+  stale: boolean;
+  error: string;
+  items: Rate[];
+};
+
+export async function getRates(): Promise<RatesResponse> {
+  return request<RatesResponse>("/api/rates", { timeoutMs: 12_000 });
+}
+
+export type SourceHealthRow = {
+  source: string;
+  source_type: string;
+  category?: string;
+  source_url: string;
+  active: boolean;
+  status: string;
+  enabled: boolean;
+  last_run_at: string;
+  last_success: string;
+  last_error: string;
+  last_error_at: string;
+  error_count: number;
+  new_items: number;
+  items_found: number;
+  http_status: number | null;
+  duration_ms: number;
+  interval_minutes: number;
+  next_update: string;
+};
+
+export type SourceHealthResponse = {
+  ok: boolean;
+  generated_at: string;
+  total: number;
+  healthy: number;
+  failing: number;
+  vacancy_total: number;
+  news_total: number;
+  vacancy: SourceHealthRow[];
+  news: SourceHealthRow[];
+  items: SourceHealthRow[];
+};
+
+export async function getSourceHealth(): Promise<SourceHealthResponse> {
+  return request<SourceHealthResponse>("/api/sources/health", { timeoutMs: 10_000 });
 }
 
 export type SystemInfo = {

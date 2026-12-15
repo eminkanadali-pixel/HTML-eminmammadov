@@ -17,9 +17,10 @@ const StarredView = defineAsyncComponent(() => import("@/views/StarredView.vue")
 const KanbanView = defineAsyncComponent(() => import("@/views/KanbanView.vue"));
 const CalendarView = defineAsyncComponent(() => import("@/views/CalendarView.vue"));
 const SettingsView = defineAsyncComponent(() => import("@/views/SettingsView.vue"));
+const CompaniesView = defineAsyncComponent(() => import("@/views/CompaniesView.vue"));
 import type { Item, PaletteCommand } from "@/types";
 import { formatDateLong } from "@/lib/dates";
-import { ITEM_KINDS, TABS as tabs, titleForTab } from "@/lib/tabs";
+import { DASHBOARD_SECTION_IDS, ITEM_KINDS, TABS as tabs, titleForTab } from "@/lib/tabs";
 import { readHashQuery, writeHashQuery } from "@/lib/urlState";
 import { STATIC_MODE } from "@/api/static";
 import { ensureAiStatus } from "@/composables/useAi";
@@ -99,6 +100,7 @@ useHashRoute(
 );
 
 const totalCount = computed(() => counts.value.all?.total ?? 0);
+const sectionCount = DASHBOARD_SECTION_IDS.length;
 const visibleStarList = computed(() =>
   starList.value.filter((item) => !archivedIds.value.has(keyOf(item))),
 );
@@ -168,6 +170,15 @@ function cycleAccent() {
   setAccent(THEME_ACCENTS[(index + 1) % THEME_ACCENTS.length]);
 }
 
+function toggleAnimations() {
+  settings.setAnimations(!settings.animations.value);
+}
+
+function syncHomePaused() {
+  document.body.classList.toggle("home-paused", active.value !== "home" || document.hidden);
+}
+watch(active, syncHomePaused);
+
 const commands = computed<PaletteCommand[]>(() => {
   const list: PaletteCommand[] = tabs.map((tab) => ({
     label: tab.label,
@@ -177,6 +188,10 @@ const commands = computed<PaletteCommand[]>(() => {
     { label: "Məlumatı yenilə", action: refresh },
     { label: "Tema dəyiş", action: toggleTheme },
     { label: "Vurğu rəngini dəyiş", action: cycleAccent },
+    {
+      label: settings.animations.value ? "Animasiyanı söndür" : "Animasiyanı aç",
+      action: toggleAnimations,
+    },
     { label: "Qısayollar siyahısı", action: () => (shortcutsOpen.value = true) },
     {
       label: "Axtarışa fokus",
@@ -366,16 +381,19 @@ onMounted(() => {
   initDensity();
   printedAt.value = formatDateLong(new Date());
   document.addEventListener("keydown", onKeydown);
+  document.addEventListener("visibilitychange", syncHomePaused);
   window.addEventListener("popstate", onUrlChange);
   window.addEventListener("hashchange", onUrlChange);
   window.addEventListener("online", onOnline);
   window.addEventListener("offline", onOffline);
   window.addEventListener("panel:sw-updated", onServiceWorkerUpdated);
+  syncHomePaused();
   void init();
 });
 
 onUnmounted(() => {
   document.removeEventListener("keydown", onKeydown);
+  document.removeEventListener("visibilitychange", syncHomePaused);
   window.removeEventListener("popstate", onUrlChange);
   window.removeEventListener("hashchange", onUrlChange);
   window.removeEventListener("online", onOnline);
@@ -415,15 +433,19 @@ onUnmounted(() => {
         :title="titleFor(active)"
         :subtitle="`${printedAt} · ${totalCount} qeyd`"
         :status="health?.status"
+        :health="health"
+        :section-count="sectionCount"
         :updating="updating"
         :is-light="isLight"
         :compact="density === 'compact'"
+        :animations="settings.animations.value"
         :auth-required="authRequired"
         :search="search"
         @update:search="search = $event"
         @refresh="refresh"
         @theme="toggleTheme"
         @density="toggleDensity"
+        @motion-toggle="toggleAnimations"
         @logout="doLogout"
         @sync="syncOpen = true"
         @profile="profileOpen = true"
@@ -527,6 +549,7 @@ onUnmounted(() => {
           @toggle-star="toggleStar"
         />
         <CalendarView v-else-if="active === 'calendar'" :data-version="dataVersion" />
+        <CompaniesView v-else-if="active === 'companies'" :data-version="dataVersion" />
         <SettingsView v-else-if="active === 'settings'" />
       </main>
 

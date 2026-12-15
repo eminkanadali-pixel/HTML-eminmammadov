@@ -3,103 +3,164 @@
    ============================================================ */
 
 :root {
-  /* surfaces */
-  --bg: #0a0716;
-  --bg-2: #0e0a20;
-  --surface: #140f2a;
-  --surface-2: #1b1437;
-  --surface-3: #281c4d;
-  --glass: rgba(20, 15, 42, 0.62);
+  /* Design tokens (Komanda mərkəzi) */
+  --bg: #06080c;
+  --s1: #0c1016;
+  --s2: #121821;
+  --s3: #1a222d;
+  --s4: #222d3a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line2: rgba(255, 255, 255, 0.14);
+  --tx: #eaeef3;
+  --tx2: rgba(234, 238, 243, 0.72);
+  --tx3: rgba(234, 238, 243, 0.6);
+  --ac: #f5a524;
+  --ac2: #d97706;
+  --ac-ink: #1a1204;
+  --ac-soft: color-mix(in srgb, var(--ac) 15%, transparent);
+  --ac-grad: linear-gradient(135deg, var(--ac), var(--ac2));
+  --violet: #a78bfa;
+  --violet-ink: #c4bbff;
+  --ok: #2dd4a0;
+  --ok-soft: rgba(45, 212, 160, 0.14);
+  --info: #6aa6ff;
+  --info-soft: rgba(106, 166, 255, 0.14);
+  --warn: #f2b84b;
+  --warn-soft: rgba(242, 184, 75, 0.14);
+  --bad: #f2646b;
+  --bad-soft: rgba(242, 100, 107, 0.14);
 
-  /* ink */
-  --ink: #f6f2ff;
-  --ink-soft: #cec3eb;
-  --mut: #9386b8;
-
-  /* lines */
-  --line: rgba(196, 170, 255, 0.14);
-  --line-strong: rgba(196, 170, 255, 0.3);
-
-  /* accents */
-  --accent: #c59bff;
-  --accent-2: #8b5cf6;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(168, 120, 255, 0.14);
-  --pink: #ff6fb5;
-  --pink-soft: rgba(255, 111, 181, 0.14);
-  --cyan: #5fe3ff;
-  --cyan-soft: rgba(95, 227, 255, 0.12);
-  --gold: #ffc46b;
-  --gold-soft: rgba(255, 196, 107, 0.14);
-  --danger: #fb8b8b;
-  --danger-soft: rgba(251, 139, 139, 0.12);
-  --warn: #ffc46b;
-  --warn-soft: rgba(255, 196, 107, 0.12);
+  /* Legacy aliases (mövcud komponentlər üçün) */
+  --bg-2: var(--s1);
+  --surface: var(--s2);
+  --surface-2: var(--s3);
+  --surface-3: var(--s4);
+  --glass: rgba(12, 16, 22, 0.78);
+  --ink: var(--tx);
+  --ink-soft: rgba(234, 238, 243, 0.78);
+  --mut: rgba(234, 238, 243, 0.58);
+  --line-strong: var(--line2);
+  --accent: var(--ac);
+  --accent-2: var(--ac2);
+  --accent-ink: var(--ac-ink);
+  --accent-soft: var(--ac-soft);
+  --pink: #f472b6;
+  --pink-soft: rgba(244, 114, 182, 0.12);
+  --cyan: var(--info);
+  --cyan-soft: var(--info-soft);
+  --gold: var(--warn);
+  --gold-soft: var(--warn-soft);
+  --danger: var(--bad);
+  --danger-soft: var(--bad-soft);
 
   /* geometry */
-  --r-xs: 12px;
-  --r-sm: 16px;
-  --r-md: 20px;
-  --r-lg: 24px;
-  --r-xl: 32px;
+  --r-xs: 10px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+  --r-panel: 20px;
+  --r-card: 16px;
+  --r-btn: 14px;
   --r: var(--r-md);
 
   /* shadows */
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 50px -32px rgba(0, 0, 0, 0.9);
-  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 40px 90px -40px rgba(0, 0, 0, 0.95);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 22px 44px -34px rgba(0, 0, 0, 0.9);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 34px 70px -38px rgba(0, 0, 0, 0.95);
 
   /* gradients */
-  --grad-accent: linear-gradient(135deg, #ff8ac7 0%, #a878ff 48%, #6d5dfc 100%);
+  --grad-accent: linear-gradient(135deg, var(--ac) 0%, var(--ac2) 100%);
   --grad-hero:
-    radial-gradient(760px 420px at 8% -20%, rgba(255, 111, 181, 0.26), transparent 62%),
-    radial-gradient(680px 420px at 96% 6%, rgba(95, 227, 255, 0.16), transparent 60%),
-    radial-gradient(520px 360px at 58% 110%, rgba(139, 92, 246, 0.32), transparent 68%),
-    linear-gradient(155deg, #1b1044 0%, #0d0920 74%);
-  --grad-card: linear-gradient(180deg, rgba(33, 24, 66, 0.82), rgba(16, 12, 36, 0.9));
-  --grad-panel: linear-gradient(180deg, rgba(26, 19, 54, 0.8), rgba(13, 10, 30, 0.86));
+    radial-gradient(
+      720px 380px at 6% -18%,
+      color-mix(in srgb, var(--ac) 20%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      620px 380px at 96% 4%,
+      color-mix(in srgb, var(--info) 12%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(160deg, var(--s2) 0%, var(--s1) 74%);
+  --grad-card: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--s2) 92%, transparent),
+    color-mix(in srgb, var(--s1) 96%, transparent)
+  );
+  --grad-panel: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--s2) 88%, transparent),
+    color-mix(in srgb, var(--s1) 94%, transparent)
+  );
 
   color-scheme: dark;
 }
 
 body.light {
-  --bg: #f6f2fd;
-  --bg-2: #efe9fb;
-  --surface: #ffffff;
-  --surface-2: #f7f4fe;
-  --surface-3: #ece5fb;
-  --glass: rgba(255, 255, 255, 0.82);
+  --bg: #eff3f7;
+  --s1: #ffffff;
+  --s2: #f5f8fa;
+  --s3: #e4eaf0;
+  --s4: #d7dfe8;
+  --line: rgba(10, 20, 40, 0.11);
+  --line2: rgba(10, 20, 40, 0.22);
+  --tx: #0e1620;
+  --tx2: rgba(14, 22, 32, 0.72);
+  --tx3: rgba(14, 22, 32, 0.62);
+  --ac: #a83a0c;
+  --ac2: #9a3412;
+  --ac-ink: #ffffff;
+  --ac-soft: rgba(168, 58, 12, 0.1);
+  --violet: #6d28d9;
+  --violet-ink: #5b21b6;
+  --ok: #046c52;
+  --ok-soft: rgba(4, 108, 82, 0.1);
+  --info: #1d4ed8;
+  --info-soft: rgba(29, 78, 216, 0.1);
+  --warn: #92400e;
+  --warn-soft: rgba(146, 64, 14, 0.1);
+  --bad: #b42323;
+  --bad-soft: rgba(180, 35, 35, 0.12);
 
-  --ink: #17102b;
-  --ink-soft: #372c57;
-  --mut: #6c6290;
-
-  --line: rgba(63, 45, 120, 0.12);
-  --line-strong: rgba(63, 45, 120, 0.25);
-
-  --accent: #7c3aed;
-  --accent-2: #6d28d9;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(124, 58, 237, 0.1);
+  --glass: rgba(255, 255, 255, 0.84);
+  --bg-2: var(--s1);
+  --surface: var(--s2);
+  --surface-2: var(--s3);
+  --surface-3: var(--s4);
+  --ink: var(--tx);
+  --ink-soft: rgba(14, 22, 32, 0.82);
+  --mut: rgba(14, 22, 32, 0.62);
+  --line-strong: var(--line2);
+  --accent: var(--ac);
+  --accent-2: var(--ac2);
+  --accent-ink: var(--ac-ink);
+  --accent-soft: var(--ac-soft);
   --pink: #db2777;
   --pink-soft: rgba(219, 39, 119, 0.1);
-  --cyan: #0891b2;
-  --cyan-soft: rgba(8, 145, 178, 0.1);
-  --gold: #b45309;
-  --gold-soft: rgba(180, 83, 9, 0.1);
-  --danger: #b42323;
-  --danger-soft: rgba(180, 35, 35, 0.1);
-  --warn: #a2610a;
-  --warn-soft: rgba(162, 97, 10, 0.1);
+  --cyan: var(--info);
+  --cyan-soft: var(--info-soft);
+  --gold: var(--warn);
+  --gold-soft: var(--warn-soft);
+  --danger: var(--bad);
+  --danger-soft: var(--bad-soft);
 
-  --shadow-1: 0 1px 2px rgba(31, 20, 70, 0.05), 0 18px 38px -28px rgba(31, 20, 70, 0.35);
-  --shadow-2: 0 36px 84px -42px rgba(31, 20, 70, 0.45);
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.05), 0 18px 38px -28px rgba(16, 24, 40, 0.28);
+  --shadow-2: 0 34px 80px -42px rgba(16, 24, 40, 0.38);
   --grad-hero:
-    radial-gradient(760px 420px at 8% -20%, rgba(219, 39, 119, 0.14), transparent 62%),
-    radial-gradient(680px 420px at 96% 6%, rgba(8, 145, 178, 0.13), transparent 60%),
-    radial-gradient(520px 360px at 58% 110%, rgba(124, 58, 237, 0.15), transparent 68%),
-    linear-gradient(155deg, #ffffff 0%, #f3edfe 74%);
-  --grad-card: linear-gradient(180deg, #ffffff, #faf8ff);
-  --grad-panel: linear-gradient(180deg, #ffffff, #fbf9ff);
+    radial-gradient(
+      720px 380px at 6% -18%,
+      color-mix(in srgb, var(--ac) 12%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      620px 380px at 96% 4%,
+      color-mix(in srgb, var(--info) 10%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #ffffff 0%, #f3f7fb 74%);
+  --grad-card: linear-gradient(180deg, #ffffff, #f9fbfd);
+  --grad-panel: linear-gradient(180deg, #ffffff, #f6f9fc);
 
   color-scheme: light;
 }
@@ -123,25 +184,23 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family:
+    "Inter",
     "Segoe UI Variable Display",
     "Segoe UI Variable",
     "Segoe UI",
     system-ui,
     -apple-system,
-    "Inter",
     Arial,
     sans-serif;
-  font-size: 14.5px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-feature-settings:
-    "cv11" 1,
-    "ss01" 1;
+  font-feature-settings: "tnum" 1;
   overflow-x: hidden;
 }
 
-/* animasiyalı aurora fonu */
+/* yumşaq aurora fonu — yalnız transform animasiyası */
 body::before,
 body::after {
   content: "";
@@ -149,45 +208,34 @@ body::after {
   z-index: 0;
   pointer-events: none;
   border-radius: 50%;
-  filter: blur(80px);
+  filter: blur(90px);
   will-change: transform;
 }
 body::before {
-  width: 560px;
-  height: 560px;
-  left: -160px;
-  top: -200px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 111, 181, 0.42),
-    rgba(168, 120, 255, 0.24) 46%,
-    transparent 72%
-  );
-  opacity: 0.55;
-  animation: auroraA 24s ease-in-out infinite alternate;
+  width: min(48vw, 680px);
+  height: min(48vw, 680px);
+  left: -12vw;
+  top: -16vw;
+  background: radial-gradient(circle, var(--ac-soft), transparent 70%);
+  opacity: 0.9;
+  animation: auroraA 26s ease-in-out infinite alternate;
 }
 body::after {
-  width: 640px;
-  height: 640px;
-  right: -200px;
-  top: 14%;
-  background: radial-gradient(
-    circle,
-    rgba(95, 227, 255, 0.22),
-    rgba(139, 92, 246, 0.28) 48%,
-    transparent 72%
-  );
-  opacity: 0.5;
-  animation: auroraB 28s ease-in-out infinite alternate;
+  width: min(40vw, 620px);
+  height: min(40vw, 620px);
+  right: -10vw;
+  bottom: -14vw;
+  background: radial-gradient(circle, var(--info-soft), transparent 70%);
+  opacity: 0.7;
+  animation: auroraB 32s ease-in-out infinite alternate;
 }
 body.light::before,
 body.light::after {
-  opacity: 0.45;
-  filter: blur(90px);
+  opacity: 0.65;
 }
 
 body.light {
-  background: linear-gradient(180deg, #f6f2fd, #f1ecfc);
+  background: var(--bg);
 }
 
 #app {
@@ -225,9 +273,9 @@ h1,
 h2,
 h3,
 h4 {
-  font-weight: 780;
+  font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.12;
+  line-height: 1.15;
   color: var(--ink);
   margin: 0;
 }
@@ -245,8 +293,8 @@ p {
 }
 
 ::selection {
-  background: rgba(255, 111, 181, 0.35);
-  color: #fff;
+  background: color-mix(in srgb, var(--ac) 40%, transparent);
+  color: var(--tx);
 }
 
 * {
@@ -267,15 +315,10 @@ p {
   background: transparent;
 }
 
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-a:focus-visible,
-.tab:focus-visible {
-  outline: 2px solid var(--accent);
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--ac);
   outline-offset: 2px;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 
 .eyebrow {
@@ -283,20 +326,20 @@ a:focus-visible,
   align-items: center;
   gap: 8px;
   font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.24em;
+  font-weight: 700;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #fff;
-  background: linear-gradient(120deg, rgba(255, 111, 181, 0.28), rgba(168, 120, 255, 0.3));
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  padding: 6px 13px;
+  color: var(--tx2);
+  background: color-mix(in srgb, var(--s3) 70%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 5px 12px;
   line-height: 1;
 }
 body.light .eyebrow {
-  color: var(--accent-2);
-  background: var(--accent-soft);
-  border-color: rgba(124, 58, 237, 0.22);
+  color: var(--tx2);
+  background: var(--s3);
+  border-color: var(--line);
 }
 
 .muted {
@@ -416,10 +459,12 @@ body.compact .panel {
 @keyframes pulseDot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 111, 181, 0.55);
+    transform: scale(1);
+    opacity: 1;
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(255, 111, 181, 0);
+    transform: scale(1.35);
+    opacity: 0.55;
   }
 }
 @keyframes sheen {
@@ -441,16 +486,35 @@ body.compact .panel {
   }
 }
 @keyframes shimmer {
-  0% {
-    background-position: 0% 50%;
-  }
+  0%,
   100% {
-    background-position: 200% 50%;
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
 .spin {
   animation: spin 0.9s linear infinite;
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+body.no-motion *,
+body.no-motion *::before,
+body.no-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Ana səhifə görünməyəndə / pəncərə gizlənəndə dashboard animasiyaları dayanır */
+body.home-paused .dashboard *,
+body.home-paused .dashboard *::before,
+body.home-paused .dashboard *::after {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -81,7 +81,24 @@ def get_keywords():
     return [k.strip() for k in raw.split(",") if k.strip()]
 
 
+EXCLUDED_SOURCES = {"Tap.az"}
+EXCLUDED_COMPANIES = {"fərdi işəgötürən", "tap.az işəgötürən"}
+
+
+def excluded_item(item):
+    src = str(item.get("source") or "").strip().lower()
+    comp = str(item.get("company") or "").strip().lower()
+    title = str(item.get("title") or "").lower()
+    if src.startswith("tap.az") or comp in EXCLUDED_COMPANIES:
+        return True
+    if any(w in title for w in ("axtarıram", "iş axtarıram", "işə ehtiyac")):
+        return True
+    return False
+
+
 def matches_keywords(item, keywords):
+    if excluded_item(item):
+        return False
     if not keywords:
         return True
     blob = " ".join(str(item.get(field) or "") for field in MATCH_FIELDS).lower()
@@ -105,6 +122,8 @@ def count_new_matches(live, keywords):
     total = 0
     for section in SECTIONS:
         for item in live.get(section) or []:
+            if excluded_item(item):
+                continue
             if item.get("is_new") and matches_keywords(item, keywords):
                 total += 1
     return total
@@ -125,7 +144,10 @@ def build_digest(live, keywords=None):
         lines.append("Filtr: <i>%s</i>" % esc(", ".join(keywords)))
 
     def block(title, rows, n, sub_key):
-        rows = [x for x in (rows or []) if matches_keywords(x, keywords or [])]
+        rows = [
+            x for x in (rows or [])
+            if not excluded_item(x) and matches_keywords(x, keywords or [])
+        ]
         if not rows:
             return
         picked = [x for x in rows if x.get("is_new")][:n]

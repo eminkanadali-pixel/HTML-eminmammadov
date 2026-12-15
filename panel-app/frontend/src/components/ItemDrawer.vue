@@ -3,8 +3,11 @@ import { computed, ref, watch } from "vue";
 import {
   addNote,
   deleteNote,
+  getItemSnapshot,
   getNotes,
   getStatusHistory,
+  saveItemSnapshot,
+  type ItemSnapshot,
   type Note,
   type StatusHistory,
 } from "@/api/client";
@@ -40,6 +43,67 @@ const noteText = ref("");
 const noteBusy = ref(false);
 const history = ref<StatusHistory[]>([]);
 const isStatic = STATIC_MODE;
+const snapshot = ref<ItemSnapshot | null>(null);
+const snapshotLoading = ref(false);
+const snapshotOpen = ref(false);
+const SNAPSHOT_KEY = "panel2_item_snapshots_v1";
+
+async function loadSnapshot(item: Item) {
+  snapshot.value = null;
+  snapshotOpen.value = false;
+  if (isStatic) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "{}") as Record<
+        string,
+        ItemSnapshot
+      >;
+      snapshot.value = stored[item.uid] || null;
+      if (!snapshot.value) {
+        snapshot.value = {
+          uid: item.uid,
+          title: item.title,
+          kind: item.kind,
+          company: item.company || "",
+          source: item.source || "",
+          url: item.url || "",
+          deadline: item.deadline || "",
+          content_text: item.description || "",
+          content_source: "metadata",
+          item,
+          fetched_at: new Date().toISOString().slice(0, 16).replace("T", " "),
+          updated_at: new Date().toISOString().slice(0, 16).replace("T", " "),
+        };
+        stored[item.uid] = snapshot.value;
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(stored));
+      }
+    } catch {
+      snapshot.value = null;
+    }
+    return;
+  }
+  snapshotLoading.value = true;
+  try {
+    try {
+      const existing = await getItemSnapshot(item.uid);
+      snapshot.value = existing.snapshot;
+    } catch {
+      const created = await saveItemSnapshot(item.uid, { fetchContent: true });
+      snapshot.value = created.snapshot;
+    }
+    if (!snapshot.value?.content_text) {
+      try {
+        const created = await saveItemSnapshot(item.uid, { fetchContent: true });
+        snapshot.value = created.snapshot;
+      } catch {
+        // metadata snapshot kifayətdir
+      }
+    }
+  } catch {
+    snapshot.value = null;
+  } finally {
+    snapshotLoading.value = false;
+  }
+}
 
 const STATUS_OPTIONS = [
   { value: "", label: "Status yoxdur" },
@@ -108,10 +172,14 @@ watch(
   () => props.item?.uid,
   () => {
     noteText.value = "";
-    if (props.item) void loadDrawerData(props.item);
-    else {
+    if (props.item) {
+      void loadDrawerData(props.item);
+      void loadSnapshot(props.item);
+    } else {
       notes.value = [];
       history.value = [];
+      snapshot.value = null;
+      snapshotOpen.value = false;
     }
   },
   { immediate: true },
@@ -165,6 +233,13 @@ async function removeNote(id: number) {
         <div class="card-tags">
           <span class="kind">{{ item.kind.replace("_", " ") }}</span>
           <span v-if="item.is_new" class="new-badge">YENİ</span>
+          <BaseBadge v-if="item.is_closed === '1' || item.closed === 1" tone="danger"
+            >BAĞLANIB</BaseBadge
+          >
+          <BaseBadge v-if="item.archive_source" tone="warn"
+            >arxiv mənbə: {{ item.archive_source }}</BaseBadge
+          >
+          <BaseBadge v-if="item.offline || snapshot" tone="success">Oflayn nüsxə</BaseBadge>
           <BaseBadge v-if="item.match_score" tone="info">{{ item.match_score }}% uyğun</BaseBadge>
         </div>
         <h2>{{ item.title }}</h2>
@@ -192,6 +267,10 @@ async function removeNote(id: number) {
           <b>{{ item.published || "—" }}</b>
         </div>
         <div class="fact">
+          <small>Son yoxlanma</small>
+          <b>{{ item.last_checked || item.last_seen || "—" }}</b>
+        </div>
+        <div class="fact">
           <small>Son tarix</small>
           <b v-if="item.deadline" class="dl-chip" :class="`dl-${deadline?.tone}`">
             {{ item.deadline }}<template v-if="deadline?.label"> · {{ deadline.label }}</template>
@@ -202,6 +281,29 @@ async function removeNote(id: number) {
 
       <p v-if="item.description" class="drawer-desc">{{ item.description }}</p>
 
+      <section class="drawer-section offline-section">
+        <div class="offline-head">
+          <h3>Oflayn nüsxə</h3>
+          <span class="offline-state">
+            {{
+              snapshotLoading ? "Yüklənir…" : snapshot?.content_text ? "Saxlanılıb" : "Hazırlanır"
+            }}
+          </span>
+        </div>
+        <p class="note">Elan mənbədən silinsə belə bu nüsxə panelin yaddaşında qalır.</p>
+        <BaseButton v-if="snapshot" size="sm" icon="database" @click="snapshotOpen = !snapshotOpen">
+          {{ snapshotOpen ? "Nüsxəni gizlət" : "Oflayn nüsxəni aç" }}
+        </BaseButton>
+        <div v-if="snapshotOpen && snapshot" class="offline-copy">
+          <p v-if="snapshot.content_text">{{ snapshot.content_text }}</p>
+          <p v-else class="note">Səhifə mətni əldə edilmədi; elanın əsas məlumatları saxlanılıb.</p>
+          <small>
+            {{ snapshot.fetched_at }} ·
+            {{ snapshot.content_source === "page" ? "səhifədən" : "elan məlumatından" }}
+          </small>
+        </div>
+      </section>
+
       <div class="drawer-links">
         <a
           class="ui-btn ui-btn-primary"
@@ -209,7 +311,7 @@ async function removeNote(id: number) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <AppIcon name="external" :size="15" /> Elana bax
+          <AppIcon name="external" :size="15" /> Orijinal elana keç
         </a>
         <a
           v-if="item.company_url"
@@ -319,3 +421,34 @@ async function removeNote(id: number) {
     </template>
   </BaseDrawer>
 </template>
+
+<style scoped>
+.offline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.offline-state {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.offline-copy {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--s3) 55%, transparent);
+  border: 1px solid var(--line);
+  max-height: 260px;
+  overflow: auto;
+}
+.offline-copy p {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.offline-copy small {
+  opacity: 0.65;
+  font-size: 11px;
+}
+</style>

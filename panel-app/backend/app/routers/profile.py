@@ -7,6 +7,7 @@ from ..schemas import (
     ProfileResponse,
     RecommendationsResponse,
 )
+from ..services import job_rules as job_rules_service
 from ..services import profile as profile_service
 
 router = APIRouter(prefix="/api", tags=["profile"])
@@ -33,3 +34,8 @@ def delete_profile():
 def recommendations(limit: int = 12):
     data = profile_service.recommendations(limit=limit)
     return {"ok": True, **data}
+
+
+@router.get("/recommendations/rules")
+def recommendation_rules(limit: int = 8):
+    return {"ok": True, **job_rules_service.recommend_rules(limit=limit)}

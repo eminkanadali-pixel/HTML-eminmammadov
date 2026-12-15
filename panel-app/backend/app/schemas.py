@@ -16,7 +16,7 @@ class StateUpdate(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     uid: str = Field(min_length=1, max_length=200)
-    field: Literal["star", "read", "status"]
+    field: Literal["star", "read", "status", "archived"]
     value: str = Field(default="1", max_length=100)
     item: dict[str, Any] | None = None
 
@@ -111,6 +111,12 @@ class ItemsResponse(BaseModel):
     ok: bool = True
     items: list[ItemOut]
     counts: dict[str, CountEntry]
+    total: int = 0
+    limit: int = 0
+    offset: int = 0
+    has_more: bool = False
+    page: int = 1
+    page_size: int = 0
 
 
 class ItemDetailResponse(BaseModel):
@@ -359,11 +365,21 @@ class NotificationSettingsPayload(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     keywords: list[str] = Field(default_factory=list, max_length=30)
+    blacklist_keywords: list[str] | None = Field(default=None, max_length=60)
+    boost_keywords: list[str] | None = Field(default=None, max_length=60)
+    interest_keywords: list[str] | None = Field(default=None, max_length=60)
+    city: str | None = Field(default=None, max_length=60)
+    source_types: list[str] | None = Field(default=None, max_length=4)
 
 
 class NotificationSettingsResponse(BaseModel):
     ok: bool = True
     keywords: list[str]
+    blacklist_keywords: list[str] = Field(default_factory=list)
+    boost_keywords: list[str] = Field(default_factory=list)
+    interest_keywords: list[str] = Field(default_factory=list)
+    city: str = ""
+    source_types: list[str] = Field(default_factory=list)
     path: str = ""
 
 
@@ -406,6 +422,12 @@ class ReminderUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     due_at: str | None = Field(default=None, min_length=8, max_length=32)
     done: bool | None = None
+
+
+class ReminderSnooze(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    minutes: int = Field(default=60, ge=5, le=43200)
 
 
 class ReminderOut(BaseModel):
@@ -473,3 +495,61 @@ class BackupResponse(BaseModel):
 class BackupsResponse(BaseModel):
     ok: bool = True
     items: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class RateOut(BaseModel):
+    code: str
+    name: str = ""
+    nominal: int = 1
+    value: float
+    date: str = ""
+    updated_at: str = ""
+
+
+class RatesResponse(BaseModel):
+    ok: bool = True
+    available: bool = False
+    base: str = "AZN"
+    source: str = ""
+    source_url: str = ""
+    date: str = ""
+    updated_at: str = ""
+    stale: bool = False
+    error: str = ""
+    items: list[RateOut] = Field(default_factory=list)
+
+
+class SourceHealthOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    source: str
+    source_type: str = "news"
+    category: str = ""
+    source_url: str = ""
+    active: bool = False
+    status: str = "unknown"
+    enabled: bool = True
+    last_run_at: str = ""
+    last_success: str = ""
+    last_error: str = ""
+    last_error_at: str = ""
+    error_count: int = 0
+    new_items: int = 0
+    items_found: int = 0
+    http_status: int | None = None
+    duration_ms: int = 0
+    interval_minutes: int = 120
+    next_update: str = ""
+
+
+class SourceHealthResponse(BaseModel):
+    ok: bool = True
+    generated_at: str = ""
+    total: int = 0
+    healthy: int = 0
+    failing: int = 0
+    vacancy_total: int = 0
+    news_total: int = 0
+    vacancy: list[SourceHealthOut] = Field(default_factory=list)
+    news: list[SourceHealthOut] = Field(default_factory=list)
+    items: list[SourceHealthOut] = Field(default_factory=list)

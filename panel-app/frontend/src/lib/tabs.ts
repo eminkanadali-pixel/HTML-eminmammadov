@@ -11,12 +11,24 @@ export const TABS: TabDef[] = [
   { id: "places", label: "Məkanlar", icon: "pin", group: "Monitorinq" },
   { id: "abroad_jobs", label: "Xaricdə iş", icon: "plane", group: "Karyera" },
   { id: "abroad_education", label: "Xaricdə təhsil", icon: "school", group: "Karyera" },
+  { id: "companies", label: "Şirkətlər", icon: "briefcase", group: "Karyera" },
   { id: "applied", label: "Müraciət", icon: "clipboard", group: "Karyera" },
   { id: "starred", label: "Ulduzlar", icon: "star", group: "Karyera" },
   { id: "kanban", label: "Kanban", icon: "kanban", group: "İdarəetmə" },
   { id: "calendar", label: "Təqvim", icon: "calendar", group: "İdarəetmə" },
   { id: "settings", label: "Ayarlar", icon: "settings", group: "Sistem" },
 ];
+
+export const DASHBOARD_SECTION_IDS = [
+  "jobs_az",
+  "jobs_remote",
+  "news_az",
+  "news_tech",
+  "learning",
+  "places",
+  "abroad_jobs",
+  "abroad_education",
+] as const;
 
 export const ITEM_KINDS = new Set([
   "all",

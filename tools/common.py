@@ -43,6 +43,9 @@ DEFAULT_CONFIG = {
     "max_jobs": 10,
     "timeout": 25,
     "enable_google_news": False,
+    "blacklist_keywords": [],
+    "boost_keywords": [],
+    "source_min_interval_seconds": 1.0,
     "remotive_min_hours": 6,
     "job_max_age_days": 90,
     "content_max_age_days": 180,
@@ -100,6 +103,21 @@ def load_config(path=CONFIG_PATH):
                 cfg.update(data)
         except Exception:
             pass
+    # Ayarlar səhifəsindən yazılan qara/üstünlük sözləri pipeline-a tətbiq olunur.
+    try:
+        is_default = os.path.normcase(os.path.abspath(path)) == os.path.normcase(
+            os.path.abspath(CONFIG_PATH)
+        )
+        notify_path = os.path.join(DATA_DIR, "notify_config.json")
+        if is_default and os.path.exists(notify_path):
+            with open(notify_path, encoding="utf-8-sig") as handle:
+                notify = json.load(handle)
+            if isinstance(notify, dict):
+                for key in ("blacklist_keywords", "boost_keywords"):
+                    if isinstance(notify.get(key), list):
+                        cfg[key] = notify[key]
+    except Exception:
+        pass
     return cfg
 
 
@@ -162,6 +180,96 @@ def dedupe(items, key=None):
         if not k or k in seen:
             continue
         seen.add(k)
+        out.append(it)
+    return out
+
+
+TRACKING_PARAMS = {
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+    "fbclid", "gclid", "yclid", "mc_cid", "mc_eid", "ref", "ref_src",
+}
+
+
+def canonical_url(url):
+    """URL-dən izləmə parametrlərini, fragmenti və artıq slash-ı silir."""
+    raw = str(url or "").strip()
+    if not raw:
+        return ""
+    try:
+        parts = urllib.parse.urlsplit(raw)
+    except ValueError:
+        return raw.lower()
+    query = [
+        (k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        if k.lower() not in TRACKING_PARAMS and not k.lower().startswith("utm_")
+    ]
+    path = parts.path.rstrip("/") or "/"
+    return urllib.parse.urlunsplit((
+        parts.scheme.lower(),
+        parts.netloc.lower(),
+        path,
+        urllib.parse.urlencode(query),
+        "",
+    ))
+
+
+def normalize_title(title):
+    """Başlığı müqayisə üçün normallaşdırır (kiçik hərf, durğu işarələri yox)."""
+    text = clean(title or "").lower()
+    text = re.sub(r"[^0-9a-zəğıöşüç]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+GENERIC_COMPANIES = {
+    "ferdi isegoturen", "gizli", "confidential",
+}
+
+
+def _company_key(item):
+    """Dublikat müqayisəsi üçün şirkət açarı (müxtəlif şirkətlər birləşməsin)."""
+    company = normalize_title(item.get("company") or "")
+    if company in GENERIC_COMPANIES:
+        return ""
+    return company
+
+
+def dedupe_smart(items):
+    """Eyni URL (kanonik) və ya eyni şirkət + oxşar başlıq tək-rarlarını atır.
+
+    Müxtəlif şirkətlərin eyni adlı vəzifələri birləşdirilmir; xəbərlərdə
+    şirkət boş olduğu üçün eyni başlıqlar fərqli mənbələrdə də təkrarlanmır.
+    """
+    from difflib import SequenceMatcher
+
+    seen_urls, seen_titles, out = set(), set(), []
+    fuzzy_by_group = {}
+    for it in items:
+        url = canonical_url(it.get("url"))
+        norm = normalize_title(it.get("title"))
+        kind = str(it.get("kind") or "")
+        company_key = _company_key(it)
+        title_key = (kind, company_key, norm)
+        if url and url in seen_urls:
+            continue
+        if norm and title_key in seen_titles:
+            continue
+        duplicate = False
+        if len(norm) >= 24:
+            prefix = norm[:14]
+            candidates = fuzzy_by_group.setdefault((kind, company_key, prefix), [])
+            for other in candidates:
+                if abs(len(other) - len(norm)) > max(8, len(norm) // 4):
+                    continue
+                if SequenceMatcher(None, other, norm).ratio() >= 0.93:
+                    duplicate = True
+                    break
+            if duplicate:
+                continue
+            candidates.append(norm)
+        if url:
+            seen_urls.add(url)
+        if norm:
+            seen_titles.add(title_key)
         out.append(it)
     return out
 

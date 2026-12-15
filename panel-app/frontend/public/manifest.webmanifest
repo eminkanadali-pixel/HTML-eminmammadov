@@ -1,14 +1,18 @@
 {
+  "id": "./",
   "name": "Şəxsi Köməkçi 2.0",
   "short_name": "Köməkçi",
   "description": "Vakansiyalar, xaricdə iş və təhsil imkanları, xəbərlər — şəxsi panel.",
   "lang": "az",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#0a0716",
-  "theme_color": "#0a0716",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#06080c",
+  "theme_color": "#06080c",
+  "categories": ["productivity", "business"],
   "icons": [
     {
       "src": "icon-192.png",

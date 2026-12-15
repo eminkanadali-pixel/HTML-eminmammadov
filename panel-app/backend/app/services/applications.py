@@ -10,11 +10,14 @@ from . import reminders as reminders_service
 from . import state as state_service
 
 STATUS_LABELS = {
+    "preparing": "Hazırlanır",
     "cv": "CV göndərdim",
     "reply": "Cavab gəldi",
     "interview": "Müsahibə",
+    "offer": "Təklif",
     "no": "İmtina",
 }
+STALE_DAYS = 14
 
 
 def pipeline_summary() -> dict[str, Any]:
@@ -46,12 +49,39 @@ def pipeline_summary() -> dict[str, Any]:
     reminders = reminders_service.reminders_summary()
     total = len(applied)
     interview = by_status.get("interview", 0)
-    replies = by_status.get("reply", 0) + interview
+    offers = by_status.get("offer", 0)
+    replies = by_status.get("reply", 0) + interview + offers
+    # Köhnə (14 gündən çox) cavabsız müraciətlər
+    stale = 0
+    try:
+        from datetime import datetime, timedelta
+
+        from ..db.connection import state_connection
+
+        cutoff = (datetime.now() - timedelta(days=STALE_DAYS)).strftime("%Y-%m-%d %H:%M")
+        with state_connection() as conn:
+            rows = conn.execute(
+                "SELECT uid, value, ts FROM state WHERE field='status' AND value IN ('cv','preparing')"
+            ).fetchall()
+        stale = sum(1 for row in rows if str(row["ts"] or "") and str(row["ts"]) < cutoff)
+    except Exception:  # noqa: BLE001 - köhnəlik statistikası əsas cavabı poza bilməz
+        stale = 0
+    funnel = [
+        {"key": "cv", "label": STATUS_LABELS["cv"], "count": by_status.get("cv", 0)},
+        {"key": "reply", "label": STATUS_LABELS["reply"], "count": by_status.get("reply", 0)},
+        {"key": "interview", "label": STATUS_LABELS["interview"], "count": interview},
+        {"key": "offer", "label": STATUS_LABELS["offer"], "count": offers},
+    ]
     return {
         "starred": len(starred),
         "applied": total,
         "by_status": by_status,
         "response_rate": round((replies / total) * 100) if total else 0,
+        "interview_rate": round((interview / total) * 100) if total else 0,
+        "offer_rate": round((offers / total) * 100) if total else 0,
+        "stale_count": stale,
+        "stale_days": STALE_DAYS,
+        "funnel": funnel,
         "entries": entries,
         "notes": notes_sum,
         "reminders": reminders,

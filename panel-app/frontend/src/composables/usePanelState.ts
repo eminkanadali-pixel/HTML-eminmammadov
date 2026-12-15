@@ -16,6 +16,7 @@ export type StateSnapshot = {
   stars: Record<string, StarEntry>;
   statuses: Record<string, string>;
   reads: Record<string, string>;
+  archived: Record<string, boolean>;
 };
 
 export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
@@ -65,18 +66,29 @@ export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
       }
       const localStatuses = readLocal<Record<string, string>>(STORAGE_KEYS.statuses, {});
       const localReads = readLocal<Record<string, string>>(STORAGE_KEYS.reads, {});
+      const localArchived = readLocal<Record<string, boolean>>(ARCHIVED_KEY, {});
       const nextStatuses: Record<string, string> = { ...localStatuses };
       const nextReads: Record<string, string> = { ...localReads };
-      for (const [uid, fields] of Object.entries(server.state || {})) {
+      const nextArchived: Record<string, boolean> = { ...localArchived };
+      const serverState = server.state || {};
+      for (const [uid, fields] of Object.entries(serverState)) {
         if (fields.status) nextStatuses[uid] = fields.status;
         else delete nextStatuses[uid];
         if (fields.read === "1") nextReads[uid] = "1";
         else delete nextReads[uid];
+        if (fields.archived === "1") nextArchived[uid] = true;
+        else delete nextArchived[uid];
+      }
+      for (const uid of Object.keys(localArchived)) {
+        if (serverState[uid]?.archived !== "1") nextArchived[uid] = true;
+        if (!serverState[uid]?.archived) postState(uid, "archived", "1").catch(() => {});
       }
       statuses.value = nextStatuses;
       reads.value = nextReads;
+      archived.value = nextArchived;
       saveStatuses();
       saveReads();
+      saveArchived();
       stars.value = map;
       saveStars();
     } catch {
@@ -89,9 +101,11 @@ export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
     stars.value = next.stars;
     statuses.value = next.statuses;
     reads.value = next.reads;
+    archived.value = next.archived || {};
     saveStars();
     saveStatuses();
     saveReads();
+    saveArchived();
     for (const [uid, value] of Object.entries(next.statuses)) {
       if (next.prev.statuses[uid] !== value) postState(uid, "status", value).catch(() => {});
     }
@@ -110,10 +124,16 @@ export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
     for (const uid of Object.keys(next.prev.stars)) {
       if (!(uid in next.stars)) postState(uid, "star", "0").catch(() => {});
     }
+    for (const uid of Object.keys(next.archived || {})) {
+      if (!next.prev.archived?.[uid]) postState(uid, "archived", "1").catch(() => {});
+    }
+    for (const uid of Object.keys(next.prev.archived || {})) {
+      if (!(uid in (next.archived || {}))) postState(uid, "archived", "0").catch(() => {});
+    }
     dataVersion.value += 1;
   }
 
-  bindSync({ stars, statuses, reads, apply: applySyncedState });
+  bindSync({ stars, statuses, reads, archived, apply: applySyncedState });
 
   function restoreStar(key: string, previous: StarEntry | undefined) {
     const copy = { ...stars.value };
@@ -238,11 +258,18 @@ export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
   }
 
   function setArchived(items: Array<Item | StarEntry>, on: boolean) {
+    const previous = { ...archived.value };
     const copy = { ...archived.value };
     for (const item of items) {
       const uid = "uid" in item ? item.uid : item.id;
       if (on) copy[uid] = true;
       else delete copy[uid];
+      markSyncDirty("archived", uid);
+      postState(uid, "archived", on ? "1" : "0").catch(() => {
+        archived.value = previous;
+        saveArchived();
+        showToast("Arxiv serverə yazılmadı — geri qaytarıldı", { type: "error" });
+      });
     }
     archived.value = copy;
     saveArchived();

@@ -1,5 +1,5 @@
 /* Şəxsi Köməkçi 2.0 — service worker (offline app shell + statik JSON keşi) */
-const VERSION = "skm-v3";
+const VERSION = "skm-v4";
 const SCOPE = new URL("./", self.location).pathname;
 const API_FILES = [
   "health.json",
@@ -9,8 +9,18 @@ const API_FILES = [
   "opportunities.json",
   "opportunity-health.json",
   "meta.json",
+  "state.json",
+  "status-history.json",
 ];
-const SHELL = [SCOPE, `${SCOPE}index.html`, `${SCOPE}manifest.webmanifest`, `${SCOPE}icon.svg`];
+const SHELL = [
+  SCOPE,
+  `${SCOPE}index.html`,
+  `${SCOPE}manifest.webmanifest`,
+  `${SCOPE}icon.svg`,
+  `${SCOPE}icon-192.png`,
+  `${SCOPE}icon-512.png`,
+  `${SCOPE}apple-touch-icon.png`,
+];
 
 async function precache() {
   const cache = await caches.open(VERSION);

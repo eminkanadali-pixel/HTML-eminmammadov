@@ -4,7 +4,7 @@ import {
   getCompanies,
   getOpportunityHealth,
   getOpportunities,
-  getRecommendations,
+  getRuleRecommendations,
   getSources,
   getStats,
   type Company,
@@ -13,9 +13,7 @@ import {
   type SourceStat,
   type StatRow,
 } from "@/api/client";
-import { formatDateLong } from "@/lib/dates";
-import { itemDeadlineInfo } from "@/lib/dates";
-import { readLocal, writeLocal } from "@/lib/localState";
+import { formatDateFull, itemDeadlineInfo } from "@/lib/dates";
 import { safeUrl } from "@/lib/url";
 import AppIcon from "@/components/AppIcon.vue";
 import AnimatedNumber from "@/components/AnimatedNumber.vue";
@@ -26,32 +24,42 @@ import TodayFocusWidget from "@/components/dashboard/TodayFocusWidget.vue";
 import RemindersWidget from "@/components/dashboard/RemindersWidget.vue";
 import FunnelWidget from "@/components/dashboard/FunnelWidget.vue";
 import NewItemsWidget from "@/components/dashboard/NewItemsWidget.vue";
-import { aiState, ensureAiStatus, requestDigest } from "@/composables/useAi";
+import RatesWidget from "@/components/dashboard/RatesWidget.vue";
+import SourceHealthWidget from "@/components/dashboard/SourceHealthWidget.vue";
+import DailySummaryWidget from "@/components/dashboard/DailySummaryWidget.vue";
+import DeadlineRadarWidget from "@/components/dashboard/DeadlineRadarWidget.vue";
+import LiveFeedWidget from "@/components/dashboard/LiveFeedWidget.vue";
+import PipelineWidget from "@/components/dashboard/PipelineWidget.vue";
+import TodayWidget from "@/components/dashboard/TodayWidget.vue";
+import CalendarMiniWidget from "@/components/dashboard/CalendarMiniWidget.vue";
 import { useDashboardLayout } from "@/composables/useDashboardLayout";
+import { DEADLINE_CATEGORIES, useDeadlineBoard } from "@/composables/useDeadlineBoard";
 import type { Counts, Health, Item, Opportunity } from "@/types";
-
-const DIGEST_KEY = "panel2_ai_digest_v1";
 
 const props = defineProps<{ counts: Counts; health: Health | null; dataVersion: number }>();
 const emit = defineEmits<{ (e: "go", tab: string): void; (e: "profile"): void }>();
 
 const layout = useDashboardLayout();
+const board = useDeadlineBoard();
 const manageOpen = ref(false);
 const draggedId = ref("");
+const liveWidgets = ["radar", "liveFeed", "pipeline"];
 
 const stats = ref<StatRow[]>([]);
 const runs = ref<RunRow[]>([]);
-const loading = ref(false);
+const loading = ref(true);
+const loadError = ref("");
 const oppHealth = ref<OpportunityHealth | null>(null);
 const opportunities = ref<Opportunity[]>([]);
 const sources = ref<SourceStat[]>([]);
-const digestText = ref("");
-const digestTs = ref("");
-const digestError = ref("");
-const digestLoading = ref(false);
 const recItems = ref<Item[]>([]);
-const recHasProfile = ref(false);
+const recNeedsSettings = ref(false);
+const recHasRules = ref(false);
+const recLoading = ref(true);
+const recError = ref("");
 const companies = ref<Company[]>([]);
+const companiesLoading = ref(true);
+const companiesError = ref("");
 
 const cards = [
   ["jobs_az", "İş · AZ", "briefcase"],
@@ -75,7 +83,33 @@ const sparkValues = computed(() => byDate.value.slice(-7).map(([, n]) => n));
 const sparkLabels = computed(() => byDate.value.slice(-7).map(([d]) => d));
 const maxDay = computed(() => Math.max(1, ...byDate.value.map(([, n]) => n)));
 const chartTotal = computed(() => byDate.value.reduce((sum, [, n]) => sum + n, 0));
-const today = formatDateLong(new Date());
+
+const now = new Date();
+const greeting = computed(() => {
+  const hour = now.getHours();
+  if (hour < 5) return "Gecəniz xeyir";
+  if (hour < 12) return "Sabahınız xeyir";
+  if (hour < 18) return "Günortanız xeyir";
+  return "Axşamınız xeyir";
+});
+const greetingChars = computed(() => greeting.value.split(""));
+const nearestDeadline = computed(() => {
+  const list = board.events.value
+    .filter(
+      (event) => DEADLINE_CATEGORIES[event.category].radar && event.days >= 0 && event.days <= 90,
+    )
+    .sort((a, b) => a.days - b.days || a.date.localeCompare(b.date));
+  return list[0] || null;
+});
+const dateLine = computed(() => {
+  const base = formatDateFull(now);
+  if (board.loading.value && !board.events.value.length) return base;
+  if (board.error.value && !board.events.value.length) return base;
+  const nearest = nearestDeadline.value;
+  if (!nearest) return `${base} · Yaxın 90 gündə son tarix yoxdur.`;
+  if (nearest.days === 0) return `${base} · Ən yaxın son tarix bu gündür: ${nearest.title}.`;
+  return `${base} · Ən yaxın son tarix ${nearest.days} gün sonradır: ${nearest.title}.`;
+});
 
 const upcomingDeadlines = computed(() =>
   opportunities.value
@@ -89,16 +123,17 @@ const healthSegments = computed(() => {
   const h = oppHealth.value;
   if (!h) return [];
   return [
-    { label: "Aktiv", value: h.active, color: "#6ee7b7" },
-    { label: "7 gündə bitir", value: h.expiring_soon, color: "#fcd34d" },
-    { label: "Yenilənmə lazım", value: h.stale, color: "#c59bff" },
-    { label: "Vaxtı keçmiş", value: h.expired, color: "#fb8b8b" },
-    { label: "Arxiv", value: h.archived, color: "#6b7280" },
+    { label: "Aktiv", value: h.active, color: "var(--ok)" },
+    { label: "7 gündə bitir", value: h.expiring_soon, color: "var(--warn)" },
+    { label: "Yenilənmə lazım", value: h.stale, color: "var(--ac)" },
+    { label: "Vaxtı keçmiş", value: h.expired, color: "var(--bad)" },
+    { label: "Arxiv", value: h.archived, color: "var(--tx3)" },
   ];
 });
 
 async function load() {
-  loading.value = true;
+  loading.value = stats.value.length === 0;
+  loadError.value = "";
   try {
     const [data, healthData, jobs, education, sourceData] = await Promise.all([
       getStats(),
@@ -112,7 +147,8 @@ async function load() {
     oppHealth.value = healthData;
     opportunities.value = [...jobs, ...education];
     sources.value = sourceData.items || [];
-  } catch {
+  } catch (cause) {
+    loadError.value = cause instanceof Error ? cause.message : "Məlumat yüklənmədi";
     stats.value = [];
     runs.value = [];
     oppHealth.value = null;
@@ -123,46 +159,35 @@ async function load() {
   }
 }
 
-function loadSavedDigest() {
-  const saved = readLocal<{ text?: string; ts?: string } | null>(DIGEST_KEY, null);
-  if (saved?.text) {
-    digestText.value = saved.text;
-    digestTs.value = saved.ts || "";
-  }
-}
-
-async function loadDigest() {
-  digestLoading.value = true;
-  digestError.value = "";
-  try {
-    const res = await requestDigest(24);
-    digestText.value = res.text || "";
-    digestTs.value = res.ts || "";
-    writeLocal(DIGEST_KEY, { text: digestText.value, ts: digestTs.value });
-  } catch (cause) {
-    digestError.value = cause instanceof Error ? cause.message : "AI xətası";
-  } finally {
-    digestLoading.value = false;
-  }
-}
-
 async function loadRecommendations() {
+  recLoading.value = recItems.value.length === 0;
+  recError.value = "";
   try {
-    const data = await getRecommendations(4);
-    recHasProfile.value = Boolean(data.has_profile);
+    const data = await getRuleRecommendations(8);
+    recNeedsSettings.value = Boolean(data.needs_settings);
+    recHasRules.value = Boolean(data.has_rules);
     recItems.value = data.items || [];
-  } catch {
-    recHasProfile.value = false;
+  } catch (cause) {
+    recError.value = cause instanceof Error ? cause.message : "Tövsiyələr yüklənmədi";
+    recNeedsSettings.value = false;
+    recHasRules.value = false;
     recItems.value = [];
+  } finally {
+    recLoading.value = false;
   }
 }
 
 async function loadCompanies() {
+  companiesLoading.value = companies.value.length === 0;
+  companiesError.value = "";
   try {
     const data = await getCompanies();
     companies.value = data.items || [];
-  } catch {
+  } catch (cause) {
+    companiesError.value = cause instanceof Error ? cause.message : "Şirkətlər yüklənmədi";
     companies.value = [];
+  } finally {
+    companiesLoading.value = false;
   }
 }
 
@@ -182,11 +207,10 @@ function spinSources() {
 }
 
 onMounted(() => {
-  loadSavedDigest();
-  ensureAiStatus();
   void load();
   void loadRecommendations();
   void loadCompanies();
+  void board.ensureLoaded(props.dataVersion);
 });
 watch(
   () => props.dataVersion,
@@ -194,47 +218,42 @@ watch(
     void load();
     void loadRecommendations();
     void loadCompanies();
+    void board.ensureLoaded(props.dataVersion);
   },
 );
 </script>
 
 <template>
   <section class="dashboard">
-    <div class="hero">
-      <div class="hero-main">
-        <span class="eyebrow">Şəxsi Köməkçi 2.0</span>
-        <h2>Bütün fürsətlər bir yerdə</h2>
-        <p>
-          Vakansiyalar, xaricdə iş və təhsil imkanları, xəbərlər — hamısı rəsmi mənbələrə keçidlə,
-          bir panelde.
-        </p>
-        <div class="hero-actions">
-          <button class="btn-primary" @click="emit('go', 'all')">
-            <AppIcon name="layers" :size="16" />
-            Bütün elanlar
-          </button>
-          <button class="btn-secondary" @click="emit('go', 'abroad_education')">
-            <AppIcon name="school" :size="16" />
-            Xaricdə təhsil
-          </button>
-          <button class="btn-secondary" @click="emit('go', 'starred')">
-            <AppIcon name="star" :size="16" />
-            Ulduzlar
-          </button>
-        </div>
-        <div class="hero-meta">
-          <span><AppIcon name="calendar" :size="13" /> {{ today }}</span>
-          <span><AppIcon name="layers" :size="13" /> {{ counts.all?.total ?? 0 }} qeyd</span>
-          <span><AppIcon name="link" :size="13" /> Rəsmi mənbələr</span>
-        </div>
+    <section class="hello" aria-label="Salamlama">
+      <div class="hello-main">
+        <h2 :aria-label="greeting">
+          <span
+            v-for="(char, index) in greetingChars"
+            :key="`${index}-${char}`"
+            class="hello-letter"
+            :style="{ '--k': index }"
+            aria-hidden="true"
+            >{{ char === " " ? "\u00a0" : char }}</span
+          >
+        </h2>
+        <p>{{ dateLine }}</p>
       </div>
-      <div class="health" :class="health?.status">
-        <b><AppIcon name="shield" :size="14" /> {{ health?.status || "yüklənir" }}</b>
-        <span>DB: {{ health?.database || "—" }}</span>
-        <span>Son data: {{ health?.generated_at || "—" }}</span>
-        <span>İşlək bölmə: {{ cards.length }}</span>
+      <div class="hello-actions">
+        <button class="hello-btn pri" type="button" @click="emit('go', 'all')">
+          <AppIcon name="layers" :size="17" />
+          Bütün elanlar
+        </button>
+        <button class="hello-btn" type="button" @click="emit('go', 'abroad_education')">
+          <AppIcon name="school" :size="17" />
+          Xaricdə təhsil
+        </button>
+        <button class="hello-btn" type="button" @click="emit('go', 'starred')">
+          <AppIcon name="star" :size="17" />
+          Ulduzlar
+        </button>
       </div>
-    </div>
+    </section>
 
     <div class="stat-grid">
       <button v-for="[key, label, icon] in cards" :key="key" class="stat" @click="emit('go', key)">
@@ -285,7 +304,10 @@ watch(
         v-for="widget in layout.visibleWidgets.value"
         :key="widget.id"
         class="panel widget"
-        :class="[`w-${widget.size}`, { dragging: draggedId === widget.id }]"
+        :class="[
+          `w-${widget.size}`,
+          { dragging: draggedId === widget.id, 'widget-live': liveWidgets.includes(widget.id) },
+        ]"
         draggable="true"
         @dragstart="onDragStart(widget.id, $event)"
         @dragover.prevent
@@ -334,13 +356,55 @@ watch(
           </div>
         </div>
 
-        <div v-if="widget.id === 'focus'" class="widget-content">
+        <div v-if="widget.id === 'radar'" class="widget-content">
+          <DeadlineRadarWidget :data-version="dataVersion" />
+        </div>
+
+        <div v-else-if="widget.id === 'liveFeed'" class="widget-content">
+          <LiveFeedWidget
+            :data-version="dataVersion"
+            :stats="stats"
+            :total-count="counts.all?.total ?? 0"
+          />
+        </div>
+
+        <div v-else-if="widget.id === 'pipeline'" class="widget-content">
+          <PipelineWidget :data-version="dataVersion" />
+        </div>
+
+        <div v-else-if="widget.id === 'today'" class="widget-content">
+          <TodayWidget :data-version="dataVersion" />
+        </div>
+
+        <div v-else-if="widget.id === 'calendar'" class="widget-content">
+          <CalendarMiniWidget :data-version="dataVersion" />
+        </div>
+
+        <div v-else-if="widget.id === 'focus'" class="widget-content">
           <TodayFocusWidget :data-version="dataVersion" />
         </div>
 
         <div v-else-if="widget.id === 'deadlines'" class="widget-content">
-          <p v-if="loading" class="note">Yüklənir…</p>
-          <p v-else-if="!upcomingDeadlines.length" class="note">Yaxın 14 gündə son tarix yoxdur.</p>
+          <div v-if="loading" class="ws-skel" aria-busy="true">
+            <span class="sr-only">Son tarixlər yüklənir…</span>
+            <div v-for="n in 3" :key="n" class="ws-skel-row">
+              <div class="sk sk-line w20"></div>
+              <div class="ws-skel-col">
+                <div class="sk sk-line w80"></div>
+                <div class="sk sk-line w50"></div>
+              </div>
+            </div>
+          </div>
+          <div v-else-if="loadError" class="widget-error" role="alert">
+            <AppIcon name="cloud" :size="22" />
+            <p>{{ loadError }}</p>
+            <BaseButton size="sm" icon="refresh" @click="load">Yenidən cəhd et</BaseButton>
+          </div>
+          <div v-else-if="!upcomingDeadlines.length" class="widget-empty">
+            <AppIcon name="calendar" :size="24" />
+            <b>Yaxın 14 gündə son tarix yoxdur</b>
+            <p>Aktiv fürsətlərdə son tarix yaxınlaşdıqda burada göstəriləcək.</p>
+          </div>
           <ul v-else class="deadline-list">
             <li v-for="entry in upcomingDeadlines" :key="entry.row.id">
               <span class="dl-chip" :class="`dl-${entry.info.tone}`">
@@ -370,8 +434,35 @@ watch(
           <RemindersWidget :data-version="dataVersion" />
         </div>
 
+        <div v-else-if="widget.id === 'rates'" class="widget-content">
+          <RatesWidget :data-version="dataVersion" />
+        </div>
+
+        <div v-else-if="widget.id === 'sourceHealth'" class="widget-content">
+          <SourceHealthWidget />
+        </div>
+
         <div v-else-if="widget.id === 'sources'" class="widget-content">
-          <template v-if="oppHealth">
+          <div v-if="loading" class="ws-skel" aria-busy="true">
+            <span class="sr-only">Mənbə statistikası yüklənir…</span>
+            <div class="ws-skel-row">
+              <div class="sk sk-line w20"></div>
+              <div class="sk sk-line w20"></div>
+              <div class="sk sk-line w20"></div>
+            </div>
+            <div class="sk sk-big"></div>
+          </div>
+          <div v-else-if="loadError" class="widget-error" role="alert">
+            <AppIcon name="cloud" :size="22" />
+            <p>{{ loadError }}</p>
+            <BaseButton size="sm" icon="refresh" @click="load">Yenidən cəhd et</BaseButton>
+          </div>
+          <div v-else-if="!oppHealth" class="widget-empty">
+            <AppIcon name="layers" :size="24" />
+            <b>Mənbə məlumatı yoxdur</b>
+            <p>Mövcud fürsətlərin vəziyyəti yüklənəndə burada görünəcək.</p>
+          </div>
+          <template v-else>
             <div class="mini-stats">
               <span
                 ><b>{{ oppHealth.active }}</b> aktiv</span
@@ -407,7 +498,6 @@ watch(
             </div>
             <p class="note">Son yoxlama: {{ oppHealth.last_checked || "—" }}</p>
           </template>
-          <p v-else class="note">Mənbə məlumatı yoxdur.</p>
           <div class="ai-actions">
             <BaseButton size="sm" variant="ghost" icon="refresh" @click="spinSources">
               Yenilə
@@ -416,7 +506,23 @@ watch(
         </div>
 
         <div v-else-if="widget.id === 'activity'" class="widget-content">
-          <p v-if="loading" class="note">Yüklənir…</p>
+          <div v-if="loading" class="ws-skel" aria-busy="true">
+            <span class="sr-only">Aktivlik yüklənir…</span>
+            <div class="sk sk-line w40"></div>
+            <div class="ws-skel-row">
+              <div v-for="n in 6" :key="n" class="sk sk-bar"></div>
+            </div>
+          </div>
+          <div v-else-if="loadError" class="widget-error" role="alert">
+            <AppIcon name="cloud" :size="22" />
+            <p>{{ loadError }}</p>
+            <BaseButton size="sm" icon="refresh" @click="load">Yenidən cəhd et</BaseButton>
+          </div>
+          <div v-else-if="!byDate.length" class="widget-empty">
+            <AppIcon name="activity" :size="24" />
+            <b>Aktivlik qeydi yoxdur</b>
+            <p>Yeniləmələrdən sonra günlük aktivlik burada görünəcək.</p>
+          </div>
           <template v-else>
             <div class="activity-head">
               <SparklineChart
@@ -441,38 +547,85 @@ watch(
         </div>
 
         <div v-else-if="widget.id === 'recommendations'" class="widget-content">
-          <template v-if="recHasProfile">
-            <p v-if="!recItems.length" class="note">
-              Hələ uyğun vakansiya tapılmadı — profildəki bacarıqları genişləndirin.
+          <div v-if="recLoading" class="ws-skel" aria-busy="true">
+            <span class="sr-only">Tövsiyələr yüklənir…</span>
+            <div v-for="n in 3" :key="n" class="ws-skel-row">
+              <div class="ws-skel-col">
+                <div class="sk sk-line w80"></div>
+                <div class="sk sk-line w50"></div>
+              </div>
+            </div>
+          </div>
+          <div v-else-if="recError" class="widget-error" role="alert">
+            <AppIcon name="cloud" :size="22" />
+            <p>{{ recError }}</p>
+            <BaseButton size="sm" icon="refresh" @click="loadRecommendations">
+              Yenidən cəhd et
+            </BaseButton>
+          </div>
+          <div v-else-if="recNeedsSettings" class="widget-empty">
+            <AppIcon name="star" :size="24" />
+            <b>Qaydalar təyin olunmayıb</b>
+            <p>
+              Uyğun vakansiyalar üçün Ayarlarda maraq sahələri açar sözlərini, şəhəri və ya mənbə
+              növünü qeyd edin.
             </p>
-            <div v-else class="rec-list">
-              <a
-                v-for="item in recItems"
-                :key="item.uid"
-                :href="safeUrl(item.url)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="rec-item"
-              >
-                <span class="match-badge">{{ item.match_score ?? 0 }}%</span>
-                <span class="rec-main">
-                  <b>{{ item.title }}</b>
-                  <small>{{ item.company || item.source }} · {{ item.location || "—" }}</small>
-                </span>
-                <AppIcon name="arrowUpRight" :size="15" />
-              </a>
-            </div>
-            <div class="ai-actions">
-              <button class="btn-secondary" @click="emit('profile')">
-                <AppIcon name="user" :size="14" /> Profili redaktə et
-              </button>
-            </div>
-          </template>
-          <p v-else class="note">Uyğun vakansiyalar üçün profil yaradın.</p>
+          </div>
+          <div v-else-if="!recHasRules" class="widget-empty">
+            <AppIcon name="star" :size="24" />
+            <b>Qaydalar yüklənmədi</b>
+            <p>Ayarlardakı tövsiyə qaydalarını yoxlayın.</p>
+          </div>
+          <div v-else-if="!recItems.length" class="widget-empty">
+            <AppIcon name="star" :size="24" />
+            <b>Uyğun vakansiya tapılmadı</b>
+            <p>Ayarlardakı qaydalara uyğun aktiv vakansiya yoxdur.</p>
+          </div>
+          <div v-else class="rec-list">
+            <a
+              v-for="item in recItems"
+              :key="item.uid"
+              :href="safeUrl(item.url)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="rec-item"
+            >
+              <span class="rec-main">
+                <b>{{ item.title }}</b>
+                <small>{{ item.company || item.source }} · {{ item.location || "—" }}</small>
+                <small class="rec-reasons">{{ (item.rule_reasons || []).join(" · ") }}</small>
+              </span>
+              <AppIcon name="arrowUpRight" :size="15" />
+            </a>
+          </div>
+          <div class="ai-actions">
+            <button class="btn-secondary" @click="emit('go', 'settings')">
+              <AppIcon name="settings" :size="14" /> Ayarları aç
+            </button>
+          </div>
         </div>
 
         <div v-else-if="widget.id === 'companies'" class="widget-content">
-          <div v-if="companies.length" class="company-grid">
+          <div v-if="companiesLoading" class="ws-skel" aria-busy="true">
+            <span class="sr-only">Şirkətlər yüklənir…</span>
+            <div class="ws-skel-grid">
+              <div v-for="n in 4" :key="n" class="ws-skel-row">
+                <div class="sk sk-circle-sm"></div>
+                <div class="ws-skel-col">
+                  <div class="sk sk-line w70"></div>
+                  <div class="sk sk-line w50"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-else-if="companiesError" class="widget-error" role="alert">
+            <AppIcon name="cloud" :size="22" />
+            <p>{{ companiesError }}</p>
+            <BaseButton size="sm" icon="refresh" @click="loadCompanies">
+              Yenidən cəhd et
+            </BaseButton>
+          </div>
+          <div v-else-if="companies.length" class="company-grid">
             <a
               v-for="company in companies"
               :key="company.id"
@@ -489,30 +642,37 @@ watch(
               <AppIcon name="arrowUpRight" :size="14" />
             </a>
           </div>
-          <p v-else class="note">Şirkət məlumatı yoxdur.</p>
+          <div v-else class="widget-empty">
+            <AppIcon name="briefcase" :size="24" />
+            <b>Şirkət məlumatı yoxdur</b>
+            <p>Şirkət kataloqu doldurulanda burada görünəcək.</p>
+          </div>
         </div>
 
-        <div v-else-if="widget.id === 'ai'" class="widget-content">
-          <template v-if="aiState.available">
-            <p v-if="digestLoading" class="state">AI düşünür… (lokal model, 5–15 san)</p>
-            <p v-else-if="digestError" class="state error">{{ digestError }}</p>
-            <p v-else-if="digestText" class="ai-digest">{{ digestText }}</p>
-            <p v-else class="note">
-              Son 24 saatın elanlarını qısa xülasə etmək üçün düyməni basın.
-            </p>
-            <div class="ai-actions">
-              <button class="btn-secondary" :disabled="digestLoading" @click="loadDigest">
-                {{ digestLoading ? "Hazırlanır…" : digestText ? "Yenidən yarat" : "Xülasə yarat" }}
-              </button>
-              <span v-if="digestTs" class="note">Son xülasə: {{ digestTs }}</span>
-              <span class="count-pill ai-model-pill">{{ aiState.model }}</span>
-            </div>
-          </template>
-          <p v-else class="note">AI köməkçi hazırda əlçatan deyil.</p>
+        <div v-else-if="widget.id === 'dailySummary'" class="widget-content">
+          <DailySummaryWidget :data-version="dataVersion" />
         </div>
 
         <div v-else-if="widget.id === 'runs'" class="widget-content">
-          <table class="runs">
+          <div v-if="loading" class="ws-skel" aria-busy="true">
+            <span class="sr-only">Yenilənmələr yüklənir…</span>
+            <div v-for="n in 3" :key="n" class="ws-skel-row">
+              <div class="sk sk-line w40"></div>
+              <div class="sk sk-line w20"></div>
+              <div class="sk sk-line w20"></div>
+            </div>
+          </div>
+          <div v-else-if="loadError" class="widget-error" role="alert">
+            <AppIcon name="cloud" :size="22" />
+            <p>{{ loadError }}</p>
+            <BaseButton size="sm" icon="refresh" @click="load">Yenidən cəhd et</BaseButton>
+          </div>
+          <div v-else-if="!runs.length" class="widget-empty">
+            <AppIcon name="clock" :size="24" />
+            <b>Hələ yenilənmə qeydi yoxdur</b>
+            <p>İlk yeniləmədən sonra tarixçə burada göstəriləcək.</p>
+          </div>
+          <table v-else class="runs">
             <thead>
               <tr>
                 <th>Tarix</th>
@@ -528,7 +688,6 @@ watch(
               </tr>
             </tbody>
           </table>
-          <p v-if="!runs.length" class="note">Hələ yenilənmə qeydi yoxdur.</p>
         </div>
 
         <div v-else-if="widget.id === 'quick'" class="widget-content">
@@ -555,3 +714,10 @@ watch(
     </div>
   </section>
 </template>
+<style scoped>
+.rec-reasons {
+  color: var(--ok);
+  opacity: 0.9;
+  font-size: 10px;
+}
+</style>

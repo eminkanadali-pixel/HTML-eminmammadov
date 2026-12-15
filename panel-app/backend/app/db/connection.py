@@ -25,11 +25,40 @@ def state_db_path() -> Path:
     return Path(override) if override else APP_DATA / "app.db"
 
 
+_ITEMS_SCHEMA_CHECKED: set[str] = set()
+
+
+def ensure_items_columns(path: Path) -> None:
+    """Köhnə panel.db fayllarına yeni sütunları əlavə edir (yalnız additive)."""
+    key = str(path)
+    if key in _ITEMS_SCHEMA_CHECKED:
+        return
+    try:
+        conn = sqlite3.connect(str(path), timeout=10)
+        try:
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(items)").fetchall()}
+            for name, ddl in (
+                ("hidden", "INTEGER DEFAULT 0"),
+                ("archive_source", "TEXT DEFAULT ''"),
+                ("closed", "INTEGER DEFAULT 0"),
+                ("closed_at", "TEXT DEFAULT ''"),
+            ):
+                if name not in cols:
+                    conn.execute(f"ALTER TABLE items ADD COLUMN {name} {ddl}")
+            conn.commit()
+        finally:
+            conn.close()
+        _ITEMS_SCHEMA_CHECKED.add(key)
+    except Exception:  # noqa: BLE001 - oxunaq DB-də problem olsa da API işləməyə çalışır
+        pass
+
+
 def connect_items() -> sqlite3.Connection | None:
     """panel.db yalnız oxunaq rejimdə açılır (yoxdursa None)."""
     path = items_db_path()
     if not path.exists():
         return None
+    ensure_items_columns(path)
     uri = f"file:{path.as_posix()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True, timeout=10)
     conn.row_factory = sqlite3.Row

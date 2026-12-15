@@ -40,3 +40,13 @@ def export_state_json():
         media_type="application/json; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="sexsi-komekci-state.json"'},
     )
+
+
+@router.get("/export/snapshot.json")
+def export_snapshot_json():
+    body = exports_service.export_snapshot_json()
+    return Response(
+        content=body,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="sexsi-komekci-snapshot.json"'},
+    )

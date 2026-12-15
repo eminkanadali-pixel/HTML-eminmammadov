@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 import { getApplicationsSummary, type ApplicationsSummary } from "@/api/client";
+import AppIcon from "@/components/AppIcon.vue";
+import BaseButton from "@/components/ui/BaseButton.vue";
 import BaseProgress from "@/components/ui/BaseProgress.vue";
 
 const props = defineProps<{ dataVersion?: number }>();
 
-const loading = ref(false);
+const loading = ref(true);
 const error = ref("");
 const summary = ref<ApplicationsSummary | null>(null);
 
@@ -18,7 +20,7 @@ const STAGES = [
 ];
 
 async function load() {
-  loading.value = true;
+  loading.value = summary.value === null;
   error.value = "";
   try {
     summary.value = await getApplicationsSummary();
@@ -35,15 +37,40 @@ function stageCount(key: string): number {
   return counts[key] || 0;
 }
 
+const totalStages = () => STAGES.reduce((sum, stage) => sum + stageCount(stage.key), 0);
+
 onMounted(load);
-watch(() => props.dataVersion, load);
+watch(
+  () => props.dataVersion,
+  () => void load(),
+);
 </script>
 
 <template>
   <div class="widget-body">
-    <p v-if="loading" class="note">Yüklənir…</p>
-    <p v-else-if="error" class="state error">{{ error }}</p>
-    <template v-else-if="summary">
+    <div v-if="loading" class="ws-skel" aria-busy="true">
+      <span class="sr-only">Müraciət hunisi yüklənir…</span>
+      <div class="ws-skel-row">
+        <div class="sk sk-line w20"></div>
+        <div class="sk sk-line w20"></div>
+        <div class="sk sk-line w20"></div>
+      </div>
+      <div v-for="n in 3" :key="n" class="ws-skel-row">
+        <div class="sk sk-line w20"></div>
+        <div class="sk sk-line w70"></div>
+      </div>
+    </div>
+    <div v-else-if="error" class="widget-error" role="alert">
+      <AppIcon name="cloud" :size="22" />
+      <p>{{ error }}</p>
+      <BaseButton size="sm" icon="refresh" @click="load">Yenidən cəhd et</BaseButton>
+    </div>
+    <div v-else-if="!summary || totalStages() === 0" class="widget-empty">
+      <AppIcon name="clipboard" :size="24" />
+      <b>Hələ müraciət statusu yoxdur</b>
+      <p>Elanlarda status seçəndə huni burada dolacaq.</p>
+    </div>
+    <template v-else>
       <div class="funnel-summary">
         <span
           ><b>{{ summary.applied }}</b> müraciət</span
@@ -58,8 +85,7 @@ watch(() => props.dataVersion, load);
           ><b>{{ summary.reminders.open }}</b> aktiv xatırlatma</span
         >
       </div>
-      <p v-if="!summary.applied" class="note">Hələ heç bir elana müraciət statusu verilməyib.</p>
-      <div v-else class="funnel-bars">
+      <div class="funnel-bars">
         <div v-for="stage in STAGES" :key="stage.key" class="funnel-row">
           <span>{{ stage.label }}</span>
           <BaseProgress

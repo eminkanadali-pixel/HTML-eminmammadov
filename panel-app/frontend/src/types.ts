@@ -24,6 +24,15 @@ export type Item = {
   star?: string;
   is_read?: string;
   status?: string;
+  archived?: string;
+  offline?: boolean;
+  closed?: number;
+  is_closed?: string;
+  last_seen?: string;
+  last_checked?: string;
+  archive_source?: string;
+  rule_reasons?: string[];
+  hidden?: number;
 };
 
 export type Opportunity = {
