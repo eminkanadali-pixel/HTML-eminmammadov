@@ -56,10 +56,12 @@ def _hidden_process_kwargs(env: dict[str, str]) -> dict:
         "env": env,
     }
     if os.name == "nt":
-        startupinfo = subprocess.STARTUPINFO()
-        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        startupinfo.wShowWindow = 0
-        options["startupinfo"] = startupinfo
+        startupinfo_cls = getattr(subprocess, "STARTUPINFO", None)
+        if startupinfo_cls is not None:
+            startupinfo = startupinfo_cls()
+            startupinfo.dwFlags |= getattr(subprocess, "STARTF_USESHOWWINDOW", 0)
+            startupinfo.wShowWindow = 0
+            options["startupinfo"] = startupinfo
         options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     return options
 
