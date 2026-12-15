@@ -4,7 +4,7 @@ withDefaults(defineProps<{ count?: number }>(), { count: 6 });
 
 <template>
   <div class="cards skeleton-grid" aria-hidden="true">
-    <div v-for="n in count" :key="n" class="card skeleton-card">
+    <div v-for="n in count" :key="n" class="skeleton-card">
       <div class="sk-row">
         <span class="sk sk-chip"></span>
         <span class="sk sk-date"></span>
