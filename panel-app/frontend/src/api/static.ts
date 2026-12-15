@@ -92,6 +92,20 @@ async function staticOpportunities(
   return { ok: true, items, total: items.length, meta: meta ?? payload.meta };
 }
 
+function emptyProfile() {
+  return {
+    full_name: "",
+    headline: "",
+    skills: [],
+    experience_years: 0,
+    languages: [],
+    remote_pref: "",
+    location: "",
+    min_salary: 0,
+    updated_at: "",
+  };
+}
+
 export async function staticRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (typeof window === "undefined") {
     throw new Error("Statik API yalnız brauzerdə işləyir");
@@ -154,6 +168,27 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
     case "ai/analyze":
     case "ai/digest":
       result = { ok: false, text: "", error: "AI yalnız lokal proqramda işləyir" };
+      break;
+    case "profile":
+      result =
+        method === "DELETE"
+          ? { ok: true, profile: emptyProfile() }
+          : { ok: true, profile: { ...emptyProfile(), ...readLocal("panel2_profile_v1", {}) } };
+      break;
+    case "recommendations":
+      result = { ok: true, has_profile: false, items: [], profile: emptyProfile() };
+      break;
+    case "notes":
+      result = { ok: true, items: [] };
+      break;
+    case "settings/notifications":
+      result = { ok: true, keywords: [], path: "" };
+      break;
+    case "saved-searches":
+      result = { ok: true, items: [] };
+      break;
+    case "companies":
+      result = { ok: true, total: 0, open_jobs: 0, items: [] };
       break;
     default:
       throw new Error(`Statik API: naməlum endpoint /api/${route}`);

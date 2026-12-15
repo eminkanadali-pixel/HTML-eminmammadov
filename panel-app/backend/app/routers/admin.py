@@ -45,6 +45,25 @@ UPDATE_LOCK = threading.Lock()
 UPDATE_STATE: UpdateState = {"running": False, "last_started": 0.0, "last_finished": ""}
 
 
+def _hidden_process_kwargs(env: dict[str, str]) -> dict:
+    """Windows-da arxa plan skriptlərinin qara konsol pəncərəsi açmasının qarşısını alır."""
+    options: dict = {
+        "cwd": str(ROOT),
+        "capture_output": True,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "env": env,
+    }
+    if os.name == "nt":
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo.wShowWindow = 0
+        options["startupinfo"] = startupinfo
+        options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    return options
+
+
 def run_update() -> dict:
     if not UPDATE_LOCK.acquire(blocking=False):
         return {"ok": False, "error": "Yeniləmə artıq gedir"}
@@ -65,13 +84,8 @@ def run_update() -> dict:
                 }
             proc = subprocess.run(
                 [python_executable(), str(path)],
-                cwd=str(ROOT),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
                 timeout=300,
-                env=env,
+                **_hidden_process_kwargs(env),
             )
             outputs.append(proc.stdout.strip())
             if proc.returncode != 0:
@@ -87,13 +101,8 @@ def run_update() -> dict:
             try:
                 proc = subprocess.run(
                     [python_executable(), str(path)],
-                    cwd=str(ROOT),
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
                     timeout=120,
-                    env=env,
+                    **_hidden_process_kwargs(env),
                 )
                 outputs.append(proc.stdout.strip())
             except Exception as exc:  # noqa: BLE001 - bildiriş yeniləməni bloklamır

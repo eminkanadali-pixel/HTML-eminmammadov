@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import OpportunityCard from "@/components/OpportunityCard.vue";
+import AppIcon from "@/components/AppIcon.vue";
+import { STATIC_MODE } from "@/api/static";
 import SkeletonCards from "@/components/SkeletonCards.vue";
 import { getOpportunities } from "@/api/client";
 import { matchesOpportunity, fundingLabel } from "@/lib/filter";
 import { deadlineInfo, isDeadlineStale } from "@/lib/dates";
 import { safeUrl } from "@/lib/url";
 import type { Opportunity } from "@/types";
+
+const isStatic = STATIC_MODE;
 
 const props = defineProps<{
   kind: "job" | "education";
@@ -171,6 +175,9 @@ function deadlineText(item: Opportunity): string {
         <input v-model="soon" type="checkbox" />
         7 gündə bitən
       </label>
+      <a v-if="!isStatic" class="secondary ics-link" href="/api/calendar.ics" download>
+        <AppIcon name="calendar" :size="14" /> Təqvim (.ics)
+      </a>
       <button class="secondary reset" @click="resetFilters">Sıfırla</button>
     </div>
 

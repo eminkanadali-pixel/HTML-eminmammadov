@@ -4,6 +4,7 @@ import AppSidebar from "@/components/AppSidebar.vue";
 import AppTopbar from "@/components/AppTopbar.vue";
 import CommandPalette from "@/components/CommandPalette.vue";
 import SyncSettings from "@/components/SyncSettings.vue";
+import ProfileModal from "@/components/ProfileModal.vue";
 import DashboardView from "@/views/DashboardView.vue";
 import ItemsView from "@/views/ItemsView.vue";
 import LoginView from "@/views/LoginView.vue";
@@ -26,6 +27,7 @@ const active = ref("home");
 const search = ref("");
 const paletteOpen = ref(false);
 const syncOpen = ref(false);
+const profileOpen = ref(false);
 const topbar = ref<{ focusSearch: () => void } | null>(null);
 const printedAt = ref(formatDateLong(new Date()));
 
@@ -138,6 +140,12 @@ function onLoggedIn() {
   void bootstrap();
 }
 
+function onProfileSaved() {
+  profileOpen.value = false;
+  dataVersion.value += 1;
+  void loadMeta();
+}
+
 onMounted(() => {
   initTheme();
   initDensity();
@@ -189,6 +197,7 @@ onUnmounted(() => {
         @density="toggleDensity"
         @logout="doLogout"
         @sync="syncOpen = true"
+        @profile="profileOpen = true"
       />
 
       <p v-if="apiError" class="banner error" role="alert">
@@ -203,6 +212,7 @@ onUnmounted(() => {
           :health="health"
           :data-version="dataVersion"
           @go="go"
+          @profile="profileOpen = true"
         />
         <ItemsView
           v-else-if="itemsKinds.has(active)"
@@ -274,5 +284,6 @@ onUnmounted(() => {
     />
 
     <SyncSettings :open="syncOpen" @close="syncOpen = false" />
+    <ProfileModal :open="profileOpen" @close="profileOpen = false" @saved="onProfileSaved" />
   </div>
 </template>

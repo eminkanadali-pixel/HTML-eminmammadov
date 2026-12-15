@@ -187,3 +187,87 @@ export async function aiDigest(hours = 24): Promise<AiTextResult> {
     timeoutMs: 120_000,
   });
 }
+
+export type Profile = {
+  full_name: string;
+  headline: string;
+  skills: string[];
+  experience_years: number;
+  languages: string[];
+  remote_pref: "" | "remote" | "hybrid" | "ofis";
+  location: string;
+  min_salary: number;
+  updated_at?: string;
+};
+
+export type RecommendationsResult = {
+  ok: boolean;
+  has_profile: boolean;
+  items: Item[];
+  profile: Profile;
+};
+
+export type Note = {
+  id: number;
+  uid: string;
+  body: string;
+  kind: "note" | "interview" | "task" | "contact";
+  created_at: string;
+  updated_at: string;
+};
+
+export async function getProfile(): Promise<{ ok: boolean; profile: Profile }> {
+  return request("/api/profile", { timeoutMs: 8_000 });
+}
+
+export async function saveProfile(payload: Profile): Promise<{ ok: boolean; profile: Profile }> {
+  return request("/api/profile", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+    timeoutMs: 10_000,
+  });
+}
+
+export async function getRecommendations(limit = 12): Promise<RecommendationsResult> {
+  return request(`/api/recommendations?limit=${limit}`, { timeoutMs: 15_000 });
+}
+
+export async function getNotes(uid = ""): Promise<{ ok: boolean; items: Note[] }> {
+  const suffix = uid ? `?uid=${encodeURIComponent(uid)}` : "";
+  return request(`/api/notes${suffix}`, { timeoutMs: 8_000 });
+}
+
+export async function addNote(
+  uid: string,
+  body: string,
+  kind: Note["kind"] = "note",
+): Promise<{ ok: boolean; item: Note }> {
+  return request("/api/notes", {
+    method: "POST",
+    body: JSON.stringify({ uid, body, kind }),
+    timeoutMs: 8_000,
+  });
+}
+
+export async function deleteNote(id: number): Promise<{ ok: boolean }> {
+  return request(`/api/notes/${id}`, { method: "DELETE", timeoutMs: 8_000 });
+}
+
+export async function getNotificationSettings(): Promise<{
+  ok: boolean;
+  keywords: string[];
+  path: string;
+}> {
+  return request("/api/settings/notifications", { timeoutMs: 8_000 });
+}
+
+export async function saveNotificationSettings(keywords: string[]): Promise<{
+  ok: boolean;
+  keywords: string[];
+}> {
+  return request("/api/settings/notifications", {
+    method: "PUT",
+    body: JSON.stringify({ keywords }),
+    timeoutMs: 8_000,
+  });
+}

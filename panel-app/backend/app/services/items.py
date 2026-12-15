@@ -43,6 +43,12 @@ def diversify_by_company(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def _enrich_match(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    from . import profile as profile_service
+
+    return profile_service.enrich_with_match(rows)
+
+
 def query_items(
     kind: str = "all",
     q: str = "",
@@ -107,8 +113,8 @@ def query_items(
     if job_mode:
         out = diversify_by_company(out)
         start = int(offset)
-        return out[start : start + int(limit)]
-    return out[: int(limit)]
+        return _enrich_match(out[start : start + int(limit)])
+    return _enrich_match(out[: int(limit)])
 
 
 def get_item(uid: str) -> dict[str, Any] | None:
@@ -124,7 +130,7 @@ def get_item(uid: str) -> dict[str, Any] | None:
     item["star"] = marks.get("star", "0")
     item["is_read"] = marks.get("read", "0")
     item["status"] = marks.get("status", "")
-    return item
+    return _enrich_match([item])[0]
 
 
 def counts() -> dict[str, dict[str, int]]:

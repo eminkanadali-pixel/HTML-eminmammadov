@@ -278,11 +278,11 @@ Qaydalar: `status=archived` və vaxtı keçmiş `deadline` API-dən çıxarılı
 
 | Qat | Alət | Say |
 |---|---|---|
-| Backend | unittest + pytest | **80** |
+| Backend | unittest + pytest | **94** |
 | Frontend | Vitest (lib + hash + komponent + composable) | **43** |
 | E2E | Playwright (desktop + mobile) | **28** |
 | Statik | Ruff, Black, Mypy, ESLint, Prettier, vue-tsc | — |
-| Əhatə | coverage.py (backend, minimum **80%**) | **84%** |
+| Əhatə | coverage.py (backend, minimum **80%**) | **86%** |
 
 ```powershell
 scripts\check.ps1            # hamısı
@@ -306,6 +306,11 @@ cd panel-app\backend; .\.venv\Scripts\python -m unittest discover -s tests -v
     köhnə importlar üçün deprecated uyğunluq qatıdır.
   - Yeni API-lər: `GET /api/items/{uid}`, `POST /api/state/bulk`, `GET /api/analytics/summary`,
     `GET /api/sources`, `GET/POST/DELETE /api/saved-searches`.
+  - Əlavə modullar: `services/profile.py` (CV profili, 0–100 uyğunluq balı, `/api/recommendations`),
+    `services/notes.py` (CRM qeydləri), `services/companies.py` (şirkət kataloqu), `services/settings.py`
+    (bildiriş açar sözləri), `services/exports.py` (`.ics` təqvim, CSV/JSON export), migration v4 (profil/qeydlər).
+  - UI: şirkət saytı/əlaqə/təsvir kartlarda, “Qeydlər” paneli, CV profili modalı və “Sənə uyğun
+    vakansiyalar”, `.ics` təqvim düyməsi; brend işarəsi kompas emblemidir (indigo–bənövşəyi–çəhrayı).
 - Test izolyasiyası: backend `PANEL_APP_DB`/`PANEL_APP_AUTH_FILE` temp; E2E ayrı backend (8790) +
   ayrı state DB (`backend/tests/.e2e`), real məlumata toxunmur.
 

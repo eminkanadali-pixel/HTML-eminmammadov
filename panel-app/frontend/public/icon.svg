@@ -1,14 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Şəxsi Köməkçi">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8b5cf6"/>
-      <stop offset="0.52" stop-color="#6366f1"/>
-      <stop offset="1" stop-color="#22d3ee"/>
+      <stop offset="0" stop-color="#4338ca"/>
+      <stop offset="0.5" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#ec4899"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.4"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
   </defs>
   <rect width="512" height="512" rx="132" fill="url(#g)"/>
-  <rect x="24" y="24" width="464" height="464" rx="112" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="8"/>
-  <rect x="142" y="124" width="62" height="264" rx="26" fill="#ffffff"/>
-  <path d="M206 248 306 124h80L261 256l125 132h-80L206 266Z" fill="#ffffff"/>
-  <circle cx="396" cy="118" r="27" fill="#ffd166"/>
+  <rect width="512" height="512" rx="132" fill="url(#glow)"/>
+  <rect x="22" y="22" width="468" height="468" rx="116" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="10"/>
+  <circle cx="256" cy="256" r="146" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="13"/>
+  <g transform="rotate(38 256 256)">
+    <path d="M256 91 294 256H218Z" fill="#ffffff"/>
+    <path d="M256 421 218 256h76Z" fill="rgba(255,255,255,0.42)"/>
+  </g>
+  <circle cx="256" cy="256" r="27" fill="#3b2a91"/>
+  <circle cx="256" cy="256" r="12" fill="#ffd166"/>
 </svg>

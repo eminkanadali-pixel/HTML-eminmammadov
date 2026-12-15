@@ -94,6 +94,8 @@ class ItemOut(BaseModel):
     company_url: str = ""
     deadline: str = ""
     employment_type: str = ""
+    match_score: int = 0
+    match_reasons: list[str] = Field(default_factory=list)
     is_new: int = 0
     star: str = "0"
     is_read: str = "0"
@@ -285,3 +287,103 @@ class SavedSearchListResponse(BaseModel):
 class SavedSearchResponse(BaseModel):
     ok: bool = True
     item: SavedSearchOut
+
+
+# ---------------------------------------------------------------------------
+# Profil, qeydlər, kataloq, kalendar və export
+# ---------------------------------------------------------------------------
+class ProfilePayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    full_name: str = Field(default="", max_length=120)
+    headline: str = Field(default="", max_length=160)
+    skills: list[str] = Field(default_factory=list)
+    experience_years: int = Field(default=0, ge=0, le=60)
+    languages: list[str] = Field(default_factory=list)
+    remote_pref: Literal["", "remote", "hybrid", "ofis"] = ""
+    location: str = Field(default="", max_length=80)
+    min_salary: int = Field(default=0, ge=0, le=1_000_000)
+
+
+class ProfileOut(ProfilePayload):
+    updated_at: str = ""
+
+
+class ProfileResponse(BaseModel):
+    ok: bool = True
+    profile: ProfileOut
+
+
+class RecommendationsResponse(BaseModel):
+    ok: bool = True
+    has_profile: bool = False
+    items: list[ItemOut] = Field(default_factory=list)
+    profile: ProfileOut
+
+
+class NoteCreate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    uid: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=2000)
+    kind: Literal["note", "interview", "task", "contact"] = "note"
+
+
+class NoteUpdate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    body: str | None = Field(default=None, min_length=1, max_length=2000)
+    kind: Literal["note", "interview", "task", "contact"] | None = None
+
+
+class NoteOut(BaseModel):
+    id: int
+    uid: str
+    body: str
+    kind: str = "note"
+    created_at: str = ""
+    updated_at: str = ""
+
+
+class NotesResponse(BaseModel):
+    ok: bool = True
+    items: list[NoteOut]
+
+
+class NoteResponse(BaseModel):
+    ok: bool = True
+    item: NoteOut
+
+
+class NotificationSettingsPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    keywords: list[str] = Field(default_factory=list, max_length=30)
+
+
+class NotificationSettingsResponse(BaseModel):
+    ok: bool = True
+    keywords: list[str]
+    path: str = ""
+
+
+class CompanyOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str
+    website: str = ""
+    careers_url: str = ""
+    sector: str = ""
+    city: str = ""
+    source: str = ""
+    open_jobs: int = 0
+    new_jobs: int = 0
+    latest: str = ""
+
+
+class CompaniesResponse(BaseModel):
+    ok: bool = True
+    total: int = 0
+    open_jobs: int = 0
+    items: list[CompanyOut]

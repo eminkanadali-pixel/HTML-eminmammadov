@@ -66,6 +66,33 @@ MIGRATIONS: tuple[Migration, ...] = (
         );
         """,
     ),
+    Migration(
+        4,
+        "profile_and_notes",
+        """
+        CREATE TABLE IF NOT EXISTS profile (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            full_name TEXT NOT NULL DEFAULT '',
+            headline TEXT NOT NULL DEFAULT '',
+            skills TEXT NOT NULL DEFAULT '',
+            experience_years INTEGER NOT NULL DEFAULT 0,
+            languages TEXT NOT NULL DEFAULT '',
+            remote_pref TEXT NOT NULL DEFAULT '',
+            location TEXT NOT NULL DEFAULT '',
+            min_salary INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid TEXT NOT NULL,
+            body TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'note',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_notes_uid ON notes(uid);
+        """,
+    ),
 )
 
 

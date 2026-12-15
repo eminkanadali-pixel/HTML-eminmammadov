@@ -183,6 +183,15 @@ withDefaults(
         d="M12 3.5c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z"
       />
     </template>
+    <template v-else-if="name === 'user'">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5c1.2-3.5 4-5.3 7.5-5.3s6.3 1.8 7.5 5.3" />
+    </template>
+    <template v-else-if="name === 'note'">
+      <path d="M5 4.5h10.5L19 8v11.5H5z" />
+      <path d="M15 4.5V8.5h4" />
+      <path d="M8.5 12.5h7M8.5 16h4.5" />
+    </template>
     <template v-else>
       <circle cx="12" cy="12" r="7" />
     </template>

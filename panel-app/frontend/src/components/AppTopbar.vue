@@ -20,6 +20,7 @@ const emit = defineEmits<{
   (e: "density"): void;
   (e: "logout"): void;
   (e: "sync"): void;
+  (e: "profile"): void;
 }>();
 
 const searchEl = ref<HTMLInputElement | null>(null);
@@ -80,6 +81,14 @@ defineExpose({ focusSearch });
         @click="emit('density')"
       >
         <AppIcon :name="compact ? 'grid' : 'rows'" :size="17" />
+      </button>
+      <button
+        class="refresh icon-only"
+        title="CV profili"
+        aria-label="CV profili"
+        @click="emit('profile')"
+      >
+        <AppIcon name="user" :size="17" />
       </button>
       <button
         class="refresh icon-only"

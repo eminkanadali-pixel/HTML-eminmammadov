@@ -3,7 +3,11 @@ import { computed, ref } from "vue";
 import type { Item } from "@/types";
 import { safeUrl } from "@/lib/url";
 import { aiState, askAi } from "@/composables/useAi";
+import { STATIC_MODE } from "@/api/static";
+import { addNote, deleteNote, getNotes, type Note } from "@/api/client";
 import AppIcon from "@/components/AppIcon.vue";
+
+const isStatic = STATIC_MODE;
 
 const props = defineProps<{ item: Item; starred: boolean; status?: string; read?: boolean }>();
 const emit = defineEmits<{
@@ -67,6 +71,56 @@ function openAi() {
   if (aiOpen.value) aiOpen.value = false;
   else runAi("summary");
 }
+
+const notesOpen = ref(false);
+const notesLoading = ref(false);
+const notesError = ref("");
+const notes = ref<Note[]>([]);
+const noteText = ref("");
+const noteBusy = ref(false);
+
+async function loadNotes() {
+  notesLoading.value = true;
+  notesError.value = "";
+  try {
+    const data = await getNotes(props.item.uid);
+    notes.value = data.items || [];
+  } catch (cause) {
+    notesError.value = cause instanceof Error ? cause.message : "Qeydlər yüklənmədi";
+  } finally {
+    notesLoading.value = false;
+  }
+}
+
+function toggleNotes() {
+  notesOpen.value = !notesOpen.value;
+  if (notesOpen.value) void loadNotes();
+}
+
+async function submitNote() {
+  const body = noteText.value.trim();
+  if (!body || noteBusy.value) return;
+  noteBusy.value = true;
+  notesError.value = "";
+  try {
+    const data = await addNote(props.item.uid, body, "note");
+    notes.value = [data.item, ...notes.value];
+    noteText.value = "";
+  } catch (cause) {
+    notesError.value = cause instanceof Error ? cause.message : "Qeyd əlavə olunmadı";
+  } finally {
+    noteBusy.value = false;
+  }
+}
+
+async function removeNote(id: number) {
+  try {
+    await deleteNote(id);
+    notes.value = notes.value.filter((note) => note.id !== id);
+  } catch (cause) {
+    notesError.value = cause instanceof Error ? cause.message : "Qeyd silinmədi";
+  }
+}
 </script>
 
 <template>
@@ -75,6 +129,13 @@ function openAi() {
       <div class="card-tags">
         <span class="kind">{{ kindLabels[item.kind] || item.kind.replace("_", " ") }}</span>
         <span v-if="item.is_new" class="new-badge">YENİ</span>
+        <span
+          v-if="item.match_score"
+          class="match-badge"
+          :title="(item.match_reasons || []).join(' · ')"
+        >
+          {{ item.match_score }}% uyğun
+        </span>
       </div>
       <span class="date">{{ item.published || "—" }}</span>
     </div>
@@ -114,6 +175,11 @@ function openAi() {
         Mənbə <AppIcon name="arrowUpRight" :size="13" />
       </a>
       <div class="action-buttons">
+        <button v-if="!isStatic" class="note-btn" :class="{ on: notesOpen }" @click="toggleNotes">
+          <AppIcon name="note" :size="13" /> Qeydlər<span v-if="notes.length">
+            · {{ notes.length }}</span
+          >
+        </button>
         <button v-if="aiState.available" class="ai-btn" :class="{ on: aiOpen }" @click="openAi">
           <AppIcon name="sparkles" :size="13" /> AI
         </button>
@@ -125,6 +191,35 @@ function openAi() {
         </button>
       </div>
     </div>
+    <div v-if="notesOpen" class="ai-box notes-box">
+      <div class="ai-head">
+        <b><AppIcon name="note" :size="14" /> Qeydlər</b>
+        <button class="ai-close" aria-label="Bağla" @click="notesOpen = false">×</button>
+      </div>
+      <p v-if="notesLoading" class="ai-loading">Yüklənir…</p>
+      <p v-else-if="notesError" class="ai-error">{{ notesError }}</p>
+      <div v-else-if="notes.length" class="notes-list">
+        <div v-for="note in notes" :key="note.id" class="note-item">
+          <span>{{ note.body }}</span>
+          <small>{{ note.updated_at }}</small>
+          <button aria-label="Qeydi sil" @click="removeNote(note.id)">×</button>
+        </div>
+      </div>
+      <p v-else class="note">Hələ qeyd yoxdur.</p>
+      <div class="note-form">
+        <input
+          v-model="noteText"
+          class="note-input"
+          maxlength="2000"
+          placeholder="Qeyd yaz… (müsahibə, əlaqə, tapşırıq)"
+          @keyup.enter="submitNote"
+        />
+        <button class="secondary" :disabled="noteBusy || !noteText.trim()" @click="submitNote">
+          Əlavə et
+        </button>
+      </div>
+    </div>
+
     <div v-if="aiOpen" class="ai-box">
       <div class="ai-head">
         <b><AppIcon name="sparkles" :size="14" /> AI köməkçi</b>

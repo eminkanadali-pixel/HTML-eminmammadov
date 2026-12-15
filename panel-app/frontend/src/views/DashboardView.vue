@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import {
   getOpportunityHealth,
+  getRecommendations,
   getStats,
   type OpportunityHealth,
   type RunRow,
@@ -9,15 +10,16 @@ import {
 } from "@/api/client";
 import { formatDateLong } from "@/lib/dates";
 import { readLocal, writeLocal } from "@/lib/localState";
+import { safeUrl } from "@/lib/url";
 import AppIcon from "@/components/AppIcon.vue";
 import AnimatedNumber from "@/components/AnimatedNumber.vue";
 import { aiState, ensureAiStatus, requestDigest } from "@/composables/useAi";
-import type { Counts, Health } from "@/types";
+import type { Counts, Health, Item } from "@/types";
 
 const DIGEST_KEY = "panel2_ai_digest_v1";
 
 const props = defineProps<{ counts: Counts; health: Health | null; dataVersion: number }>();
-const emit = defineEmits<{ (e: "go", tab: string): void }>();
+const emit = defineEmits<{ (e: "go", tab: string): void; (e: "profile"): void }>();
 
 const stats = ref<StatRow[]>([]);
 const runs = ref<RunRow[]>([]);
@@ -27,6 +29,8 @@ const digestText = ref("");
 const digestTs = ref("");
 const digestError = ref("");
 const digestLoading = ref(false);
+const recItems = ref<Item[]>([]);
+const recHasProfile = ref(false);
 
 const cards = [
   ["jobs_az", "İş · AZ", "briefcase"],
@@ -89,12 +93,30 @@ async function loadDigest() {
   }
 }
 
+async function loadRecommendations() {
+  try {
+    const data = await getRecommendations(4);
+    recHasProfile.value = Boolean(data.has_profile);
+    recItems.value = data.items || [];
+  } catch {
+    recHasProfile.value = false;
+    recItems.value = [];
+  }
+}
+
 onMounted(() => {
   loadSavedDigest();
   ensureAiStatus();
   load();
+  void loadRecommendations();
 });
-watch(() => props.dataVersion, load);
+watch(
+  () => props.dataVersion,
+  () => {
+    load();
+    void loadRecommendations();
+  },
+);
 </script>
 
 <template>
@@ -185,6 +207,38 @@ watch(() => props.dataVersion, load);
           {{ digestLoading ? "Hazırlanır…" : digestText ? "Yenidən yarat" : "Xülasə yarat" }}
         </button>
         <span v-if="digestTs" class="note">Son xülasə: {{ digestTs }}</span>
+      </div>
+    </div>
+
+    <div v-if="recHasProfile" class="panel rec-panel">
+      <div class="panel-head">
+        <h3><AppIcon name="sparkles" :size="16" /> Sənə uyğun vakansiyalar</h3>
+        <span class="count-pill">{{ recItems.length }} nəticə</span>
+      </div>
+      <p v-if="!recItems.length" class="note">
+        Hələ uyğun vakansiya tapılmadı — profildəki bacarıqları genişləndirin.
+      </p>
+      <div v-else class="rec-list">
+        <a
+          v-for="item in recItems"
+          :key="item.uid"
+          :href="safeUrl(item.url)"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rec-item"
+        >
+          <span class="match-badge">{{ item.match_score ?? 0 }}%</span>
+          <span class="rec-main">
+            <b>{{ item.title }}</b>
+            <small>{{ item.company || item.source }} · {{ item.location || "—" }}</small>
+          </span>
+          <AppIcon name="arrowUpRight" :size="15" />
+        </a>
+      </div>
+      <div class="ai-actions">
+        <button class="btn-secondary" @click="emit('profile')">
+          <AppIcon name="user" :size="14" /> Profili redaktə et
+        </button>
       </div>
     </div>
 

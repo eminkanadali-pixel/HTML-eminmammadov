@@ -1,14 +1,15 @@
-"""`app.ico` yaradır — "K" monogram brend işarəsi (bənövşəyi-indigo-cyan gradient)."""
+"""`app.ico` yaradır — kompas brend işarəsi (indigo-violet-pink gradient)."""
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 SIZE = 512
 HERE = Path(__file__).resolve().parent
-STOPS = [(0.0, (139, 92, 246)), (0.52, (99, 102, 241)), (1.0, (34, 211, 238))]
+STOPS = [(0.0, (67, 56, 202)), (0.5, (124, 58, 237)), (1.0, (236, 72, 153))]
 
 
 def gradient_fill(size: int) -> Image.Image:
@@ -27,6 +28,13 @@ def gradient_fill(size: int) -> Image.Image:
     return img
 
 
+def _rot(point, cx, cy, deg):
+    rad = math.radians(deg)
+    x, y = point
+    dx, dy = x - cx, y - cy
+    return (cx + dx * math.cos(rad) - dy * math.sin(rad), cy + dx * math.sin(rad) + dy * math.cos(rad))
+
+
 def build() -> Path:
     base = gradient_fill(SIZE)
     mask = Image.new("L", (SIZE, SIZE), 0)
@@ -36,32 +44,24 @@ def build() -> Path:
 
     draw = ImageDraw.Draw(img)
     draw.rounded_rectangle(
-        (24, 24, SIZE - 24, SIZE - 24),
-        radius=108,
-        outline=(255, 255, 255, 46),
-        width=8,
+        (24, 24, SIZE - 24, SIZE - 24), radius=108, outline=(255, 255, 255, 60), width=10
     )
     s = SIZE / 48.0
-
-    def rect(x, y, w, h, r, fill):
-        draw.rounded_rectangle((x * s, y * s, (x + w) * s, (y + h) * s), radius=r * s, fill=fill)
-
-    rect(13.2, 12, 5.8, 24, 2.4, (255, 255, 255, 255))
-    draw.polygon(
-        [
-            (19.2 * s, 23.2 * s),
-            (28.8 * s, 12 * s),
-            (36.2 * s, 12 * s),
-            (24.4 * s, 24 * s),
-            (36.2 * s, 36 * s),
-            (28.8 * s, 36 * s),
-            (19.2 * s, 25.4 * s),
-        ],
-        fill=(255, 255, 255, 255),
+    cx = cy = 24.0
+    ring_r = 13.6 * s
+    draw.ellipse(
+        (cx * s - ring_r, cy * s - ring_r, cx * s + ring_r, cy * s + ring_r),
+        outline=(255, 255, 255, 150),
+        width=max(6, int(1.3 * s)),
     )
-    dot = 2.5 * s
-    dx, dy = 37.2 * s, 11.2 * s
-    draw.ellipse((dx - dot, dy - dot, dx + dot, dy + dot), fill=(255, 209, 102, 255))
+    north = [tuple(v * s for v in _rot(p, cx, cy, 38)) for p in [(24, 8.5), (27.6, 24), (20.4, 24)]]
+    south = [tuple(v * s for v in _rot(p, cx, cy, 38)) for p in [(24, 39.5), (20.4, 24), (27.6, 24)]]
+    draw.polygon(south, fill=(205, 190, 255, 255))
+    draw.polygon(north, fill=(255, 255, 255, 255))
+    r = 2.5 * s
+    draw.ellipse((cx * s - r, cy * s - r, cx * s + r, cy * s + r), fill=(59, 42, 145, 255))
+    r2 = 1.1 * s
+    draw.ellipse((cx * s - r2, cy * s - r2, cx * s + r2, cy * s + r2), fill=(255, 209, 102, 255))
 
     target = HERE / "app.ico"
     img.save(

@@ -19,6 +19,8 @@ export type Item = {
   company_url?: string;
   deadline?: string;
   employment_type?: string;
+  match_score?: number;
+  match_reasons?: string[];
   star?: string;
   is_read?: string;
   status?: string;
