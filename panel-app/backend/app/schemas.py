@@ -387,3 +387,89 @@ class CompaniesResponse(BaseModel):
     total: int = 0
     open_jobs: int = 0
     items: list[CompanyOut]
+
+
+# ---------------------------------------------------------------------------
+# Xatırlatmalar, ağıllı axtarış, CRM xülasəsi, sistem
+# ---------------------------------------------------------------------------
+class ReminderCreate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: str = Field(min_length=1, max_length=200)
+    due_at: str = Field(min_length=8, max_length=32)
+    uid: str = Field(default="", max_length=200)
+
+
+class ReminderUpdate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    due_at: str | None = Field(default=None, min_length=8, max_length=32)
+    done: bool | None = None
+
+
+class ReminderOut(BaseModel):
+    id: int
+    uid: str = ""
+    title: str
+    due_at: str
+    done: bool = False
+    created_at: str = ""
+    updated_at: str = ""
+
+
+class RemindersResponse(BaseModel):
+    ok: bool = True
+    items: list[ReminderOut]
+
+
+class ReminderResponse(BaseModel):
+    ok: bool = True
+    item: ReminderOut
+
+
+class SearchResponse(BaseModel):
+    ok: bool = True
+    query: str = ""
+    kind: str = "all"
+    total: int = 0
+    items: list[ItemOut]
+
+
+class ApplicationsSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    ok: bool = True
+    starred: int = 0
+    applied: int = 0
+    by_status: dict[str, int] = Field(default_factory=dict)
+    response_rate: int = 0
+    entries: list[dict[str, Any]] = Field(default_factory=list)
+    notes: dict[str, Any] = Field(default_factory=dict)
+    reminders: dict[str, Any] = Field(default_factory=dict)
+
+
+class SystemInfoResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    app: str = ""
+    version: str = ""
+    python: str = ""
+    platform: str = ""
+    root: str = ""
+    state_db: str = ""
+    items_db: str = ""
+    items_db_exists: bool = False
+    migration_version: int = 0
+    backup_dir: str = ""
+    backups: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class BackupResponse(BaseModel):
+    ok: bool = True
+    backup: dict[str, Any] = Field(default_factory=dict)
+
+
+class BackupsResponse(BaseModel):
+    ok: bool = True
+    items: list[dict[str, Any]] = Field(default_factory=list)

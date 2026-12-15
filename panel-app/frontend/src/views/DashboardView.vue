@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import {
+  getCompanies,
   getOpportunityHealth,
   getRecommendations,
   getStats,
+  type Company,
   type OpportunityHealth,
   type RunRow,
   type StatRow,
@@ -31,6 +33,7 @@ const digestError = ref("");
 const digestLoading = ref(false);
 const recItems = ref<Item[]>([]);
 const recHasProfile = ref(false);
+const companies = ref<Company[]>([]);
 
 const cards = [
   ["jobs_az", "İş · AZ", "briefcase"],
@@ -104,17 +107,28 @@ async function loadRecommendations() {
   }
 }
 
+async function loadCompanies() {
+  try {
+    const data = await getCompanies();
+    companies.value = data.items || [];
+  } catch {
+    companies.value = [];
+  }
+}
+
 onMounted(() => {
   loadSavedDigest();
   ensureAiStatus();
   load();
   void loadRecommendations();
+  void loadCompanies();
 });
 watch(
   () => props.dataVersion,
   () => {
     load();
     void loadRecommendations();
+    void loadCompanies();
   },
 );
 </script>
@@ -191,6 +205,30 @@ watch(
         >
       </div>
       <p class="note">Son yoxlama: {{ oppHealth.last_checked || "—" }}</p>
+    </div>
+
+    <div v-if="companies.length" class="panel companies-panel">
+      <div class="panel-head">
+        <h3><AppIcon name="briefcase" :size="16" /> Şirkət kataloqu</h3>
+        <span class="count-pill">{{ companies.length }} şirkət</span>
+      </div>
+      <div class="company-grid">
+        <a
+          v-for="company in companies"
+          :key="company.id"
+          :href="safeUrl(company.website || company.careers_url)"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="company-card"
+        >
+          <span class="company-avatar">{{ company.name.slice(0, 2).toUpperCase() }}</span>
+          <span class="company-main">
+            <b>{{ company.name }}</b>
+            <small>{{ company.sector }} · {{ company.open_jobs }} vakansiya</small>
+          </span>
+          <AppIcon name="arrowUpRight" :size="14" />
+        </a>
+      </div>
     </div>
 
     <div v-if="aiState.available" class="panel ai-panel">

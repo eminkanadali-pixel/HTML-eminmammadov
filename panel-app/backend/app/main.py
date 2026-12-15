@@ -31,9 +31,12 @@ from .routers import (
     notes_router,
     opportunities_router,
     profile_router,
+    reminders_router,
     saved_searches_router,
+    search_router,
     settings_router,
     state_router,
+    system_router,
 )
 from .security import LOGIN_ATTEMPTS, LOGIN_LIMIT, LOGIN_WINDOW  # noqa: F401
 
@@ -80,11 +83,14 @@ def create_app() -> FastAPI:
         opportunities_router,
         profile_router,
         notes_router,
+        reminders_router,
         saved_searches_router,
+        search_router,
         settings_router,
         companies_router,
         exports_router,
         state_router,
+        system_router,
         admin_router,
     ):
         api.include_router(router)

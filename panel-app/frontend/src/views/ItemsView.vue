@@ -3,6 +3,13 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import ItemCard from "@/components/ItemCard.vue";
 import SkeletonCards from "@/components/SkeletonCards.vue";
 import AppIcon from "@/components/AppIcon.vue";
+import { STATIC_MODE } from "@/api/static";
+import {
+  deleteSavedSearch,
+  getSavedSearches,
+  saveSavedSearch,
+  type SavedSearch,
+} from "@/api/client";
 import { getItems, getStatusHistory, type StatusHistory } from "@/api/client";
 import { safeUrl } from "@/lib/url";
 import type { Item } from "@/types";
@@ -35,6 +42,13 @@ const offset = ref(0);
 const hasMore = ref(false);
 const history = ref<StatusHistory[]>([]);
 const pageSize = 100;
+const isStatic = STATIC_MODE;
+const savedSearches = ref<SavedSearch[]>([]);
+const selectedPreset = ref<number | "">("");
+const presetName = ref("");
+const presetBusy = ref(false);
+const presetMessage = ref("");
+let presetTimer: ReturnType<typeof setTimeout> | null = null;
 
 async function load(reset = true) {
   loading.value = true;
@@ -126,9 +140,79 @@ function exportCsv() {
   URL.revokeObjectURL(a.href);
 }
 
+function flashPreset(text: string) {
+  presetMessage.value = text;
+  if (presetTimer) clearTimeout(presetTimer);
+  presetTimer = setTimeout(() => {
+    presetMessage.value = "";
+  }, 3500);
+}
+
+async function loadPresets() {
+  if (isStatic) return;
+  try {
+    const data = await getSavedSearches();
+    savedSearches.value = data.items || [];
+  } catch {
+    savedSearches.value = [];
+  }
+}
+
+function currentParams(): Record<string, unknown> {
+  return {
+    hours: hours.value,
+    sort: sort.value,
+    onlyNew: onlyNew.value,
+    onlyUnread: onlyUnread.value,
+  };
+}
+
+async function savePreset() {
+  const name = presetName.value.trim();
+  if (!name || presetBusy.value) return;
+  presetBusy.value = true;
+  try {
+    await saveSavedSearch(name, currentParams());
+    presetName.value = "";
+    await loadPresets();
+    flashPreset("Axtarış preset kimi saxlanıldı.");
+  } catch (cause) {
+    flashPreset(cause instanceof Error ? cause.message : "Preset saxlanmadı");
+  } finally {
+    presetBusy.value = false;
+  }
+}
+
+function applyPreset() {
+  const id = Number(selectedPreset.value);
+  const preset = savedSearches.value.find((item) => item.id === id);
+  if (!preset) return;
+  const params = preset.params || {};
+  hours.value = Number(params.hours ?? 0);
+  sort.value = params.sort === "score" ? "score" : "new";
+  onlyNew.value = Boolean(params.onlyNew);
+  onlyUnread.value = Boolean(params.onlyUnread);
+  void load(true);
+  flashPreset(`Preset tətbiq olundu: ${preset.name}`);
+}
+
+async function removePreset() {
+  const id = Number(selectedPreset.value);
+  if (!id) return;
+  try {
+    await deleteSavedSearch(id);
+    selectedPreset.value = "";
+    await loadPresets();
+    flashPreset("Preset silindi.");
+  } catch (cause) {
+    flashPreset(cause instanceof Error ? cause.message : "Preset silinmədi");
+  }
+}
+
 onMounted(() => {
   load(true);
   loadHistory();
+  void loadPresets();
 });
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -146,6 +230,7 @@ watch(
 
 onUnmounted(() => {
   if (searchTimer) clearTimeout(searchTimer);
+  if (presetTimer) clearTimeout(presetTimer);
 });
 </script>
 
@@ -180,7 +265,39 @@ onUnmounted(() => {
         <AppIcon name="download" :size="14" /> CSV
       </button>
       <button class="secondary" @click="printPage"><AppIcon name="print" :size="14" /> Çap</button>
+      <template v-if="!isStatic">
+        <select
+          v-if="savedSearches.length"
+          v-model="selectedPreset"
+          class="preset-select"
+          aria-label="Saxlanmış axtarışlar"
+          @change="applyPreset"
+        >
+          <option value="">Saxlanmış axtarışlar…</option>
+          <option v-for="preset in savedSearches" :key="preset.id" :value="preset.id">
+            {{ preset.name }}
+          </option>
+        </select>
+        <button v-if="selectedPreset" class="secondary" @click="removePreset">Preseti sil</button>
+        <span class="preset-save">
+          <input
+            v-model="presetName"
+            class="preset-input"
+            maxlength="80"
+            placeholder="Preset adı…"
+            @keyup.enter="savePreset"
+          />
+          <button
+            class="secondary"
+            :disabled="presetBusy || !presetName.trim()"
+            @click="savePreset"
+          >
+            Saxla
+          </button>
+        </span>
+      </template>
     </div>
+    <p v-if="presetMessage" class="banner info preset-banner" role="status">{{ presetMessage }}</p>
 
     <SkeletonCards v-if="loading" :count="6" />
     <p v-else-if="error" class="state error">{{ error }}</p>

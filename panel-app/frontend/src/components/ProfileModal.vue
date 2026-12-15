@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { getProfile, saveProfile, type Profile } from "@/api/client";
+import {
+  getNotificationSettings,
+  getProfile,
+  saveNotificationSettings,
+  saveProfile,
+  type Profile,
+} from "@/api/client";
 import AppIcon from "@/components/AppIcon.vue";
 
 const props = defineProps<{ open: boolean }>();
@@ -14,6 +20,7 @@ const languagesText = ref("");
 const remotePref = ref<Profile["remote_pref"]>("");
 const location = ref("");
 const minSalary = ref(0);
+const keywordsText = ref("");
 const loading = ref(false);
 const saving = ref(false);
 const error = ref("");
@@ -41,8 +48,12 @@ async function load() {
   loading.value = true;
   error.value = "";
   try {
-    const data = await getProfile();
+    const [data, settings] = await Promise.all([
+      getProfile(),
+      getNotificationSettings().catch(() => ({ keywords: [] })),
+    ]);
     fill(data.profile);
+    keywordsText.value = (settings.keywords || []).join(", ");
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "Profil yüklənmədi";
   } finally {
@@ -56,18 +67,21 @@ async function save() {
   error.value = "";
   message.value = "";
   try {
-    const saved = await saveProfile({
-      full_name: fullName.value.trim(),
-      headline: headline.value.trim(),
-      skills: splitList(skillsText.value),
-      experience_years: Number(experience.value) || 0,
-      languages: splitList(languagesText.value),
-      remote_pref: remotePref.value,
-      location: location.value.trim(),
-      min_salary: Number(minSalary.value) || 0,
-    });
+    const [saved] = await Promise.all([
+      saveProfile({
+        full_name: fullName.value.trim(),
+        headline: headline.value.trim(),
+        skills: splitList(skillsText.value),
+        experience_years: Number(experience.value) || 0,
+        languages: splitList(languagesText.value),
+        remote_pref: remotePref.value,
+        location: location.value.trim(),
+        min_salary: Number(minSalary.value) || 0,
+      }),
+      saveNotificationSettings(splitList(keywordsText.value)).catch(() => null),
+    ]);
     fill(saved.profile);
-    message.value = "Profil yadda saxlanıldı — uyğunluq balları yeniləndi.";
+    message.value = "Profil və bildiriş açar sözləri yadda saxlanıldı.";
     emit("saved");
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "Yadda saxlanmadı";
@@ -148,6 +162,19 @@ watch(
           <span>Minimum maaş gözləntisi (AZN)</span>
           <input v-model.number="minSalary" class="login-input" type="number" min="0" />
         </label>
+      </div>
+
+      <div class="profile-extra">
+        <h3><AppIcon name="note" :size="15" /> Telegram bildiriş açar sözləri</h3>
+        <p class="note">
+          Yalnız bu sözlərə uyğun yeni elanlar göndərilir (vergüllə ayırın). Lokal tətbiqin bildiriş
+          skriptləri üçün nəzərdə tutulub.
+        </p>
+        <input
+          v-model="keywordsText"
+          class="login-input"
+          placeholder="python, remote, scholarship, təqaüd"
+        />
       </div>
 
       <p v-if="error" class="login-error" role="alert">{{ error }}</p>

@@ -93,6 +93,22 @@ MIGRATIONS: tuple[Migration, ...] = (
         CREATE INDEX IF NOT EXISTS idx_notes_uid ON notes(uid);
         """,
     ),
+    Migration(
+        5,
+        "reminders",
+        """
+        CREATE TABLE IF NOT EXISTS reminders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uid TEXT NOT NULL DEFAULT '',
+            title TEXT NOT NULL,
+            due_at TEXT NOT NULL,
+            done INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at);
+        """,
+    ),
 )
 
 

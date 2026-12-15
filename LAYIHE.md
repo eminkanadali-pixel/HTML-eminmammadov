@@ -278,11 +278,11 @@ Qaydalar: `status=archived` və vaxtı keçmiş `deadline` API-dən çıxarılı
 
 | Qat | Alət | Say |
 |---|---|---|
-| Backend | unittest + pytest | **94** |
+| Backend | unittest + pytest | **105** |
 | Frontend | Vitest (lib + hash + komponent + composable) | **43** |
 | E2E | Playwright (desktop + mobile) | **28** |
 | Statik | Ruff, Black, Mypy, ESLint, Prettier, vue-tsc | — |
-| Əhatə | coverage.py (backend, minimum **80%**) | **86%** |
+| Əhatə | coverage.py (backend, minimum **80%**) | **88%** |
 
 ```powershell
 scripts\check.ps1            # hamısı
@@ -306,7 +306,9 @@ cd panel-app\backend; .\.venv\Scripts\python -m unittest discover -s tests -v
     köhnə importlar üçün deprecated uyğunluq qatıdır.
   - Yeni API-lər: `GET /api/items/{uid}`, `POST /api/state/bulk`, `GET /api/analytics/summary`,
     `GET /api/sources`, `GET/POST/DELETE /api/saved-searches`.
-  - Əlavə modullar: `services/profile.py` (CV profili, 0–100 uyğunluq balı, `/api/recommendations`),
+  - Əlavə modullar: `services/reminders.py` (`/api/reminders`), `services/search.py` (`/api/search`),
+    `services/applications.py` (`/api/applications/summary`), `services/system.py`
+    (`/api/system/info`, `/api/backups`, `/api/backup`), `services/profile.py` (CV profili, 0–100 uyğunluq balı, `/api/recommendations`),
     `services/notes.py` (CRM qeydləri), `services/companies.py` (şirkət kataloqu), `services/settings.py`
     (bildiriş açar sözləri), `services/exports.py` (`.ics` təqvim, CSV/JSON export), migration v4 (profil/qeydlər).
   - UI: şirkət saytı/əlaqə/təsvir kartlarda, “Qeydlər” paneli, CV profili modalı və “Sənə uyğun

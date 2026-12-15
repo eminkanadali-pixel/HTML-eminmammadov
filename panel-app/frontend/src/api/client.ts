@@ -136,6 +136,7 @@ export async function runUpdate(): Promise<{
   return request("/api/update", {
     method: "POST",
     headers: { "X-Panel-Action": "update" },
+    timeoutMs: 300_000,
   });
 }
 
@@ -270,4 +271,53 @@ export async function saveNotificationSettings(keywords: string[]): Promise<{
     body: JSON.stringify({ keywords }),
     timeoutMs: 8_000,
   });
+}
+
+export type SavedSearch = {
+  id: number;
+  name: string;
+  params: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function getSavedSearches(): Promise<{ ok: boolean; items: SavedSearch[] }> {
+  return request("/api/saved-searches", { timeoutMs: 8_000 });
+}
+
+export async function saveSavedSearch(
+  name: string,
+  params: Record<string, unknown>,
+): Promise<{ ok: boolean; item: SavedSearch }> {
+  return request("/api/saved-searches", {
+    method: "POST",
+    body: JSON.stringify({ name, params }),
+    timeoutMs: 8_000,
+  });
+}
+
+export async function deleteSavedSearch(id: number): Promise<{ ok: boolean }> {
+  return request(`/api/saved-searches/${id}`, { method: "DELETE", timeoutMs: 8_000 });
+}
+
+export type Company = {
+  id: string;
+  name: string;
+  website: string;
+  careers_url: string;
+  sector: string;
+  city: string;
+  source: string;
+  open_jobs: number;
+  new_jobs: number;
+  latest: string;
+};
+
+export async function getCompanies(): Promise<{
+  ok: boolean;
+  total: number;
+  open_jobs: number;
+  items: Company[];
+}> {
+  return request("/api/companies", { timeoutMs: 10_000 });
 }
