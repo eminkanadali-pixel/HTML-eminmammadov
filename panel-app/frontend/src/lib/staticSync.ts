@@ -9,9 +9,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function sanitizeToken(value: string): string {
+  return value.replace(/[\s\u200B-\u200D\uFEFF]+/g, "");
+}
+
 export function getGhToken(): string {
   try {
-    return localStorage.getItem(TOKEN_KEY) || "";
+    return sanitizeToken(localStorage.getItem(TOKEN_KEY) || "");
   } catch {
     return "";
   }
@@ -19,7 +23,7 @@ export function getGhToken(): string {
 
 export function setGhToken(token: string): void {
   try {
-    const value = token.trim();
+    const value = sanitizeToken(token);
     if (value) localStorage.setItem(TOKEN_KEY, value);
     else localStorage.removeItem(TOKEN_KEY);
   } catch {
@@ -33,6 +37,74 @@ function authHeaders(token: string): Record<string, string> {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
   };
+}
+
+async function rawGithubMessage(response: Response): Promise<string> {
+  try {
+    const payload = (await response.json()) as { message?: string };
+    return payload.message || "";
+  } catch {
+    return "";
+  }
+}
+
+function describeGithub403(raw: string, prefix = "İcazə yoxdur (403)"): string {
+  if (/rate limit/i.test(raw)) {
+    return "GitHub API limiti aşıldı (403). 1–5 dəqiqə gözləyib yenidən cəhd edin; düyməni ardıcıl basmayın.";
+  }
+  if (/resource not accessible|not accessible by personal access token|forbidden/i.test(raw)) {
+    return "Açarda “Actions: Read and write” icazəsi yoxdur və ya “HTML-eminmammadov” repo-su seçilməyib.";
+  }
+  return raw ? `${prefix}: ${raw}` : prefix;
+}
+
+export async function verifyGhToken(
+  tokenInput = getGhToken(),
+): Promise<{ ok: boolean; message: string }> {
+  const token = sanitizeToken(tokenInput);
+  if (!token) return { ok: false, message: "Açar boşdur." };
+  try {
+    const repoRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}`, {
+      headers: authHeaders(token),
+      cache: "no-store",
+    });
+    if (repoRes.status === 401) {
+      return { ok: false, message: "Açar etibarsızdır (401) — tokeni tam yenidən kopyalayın." };
+    }
+    if (repoRes.status === 403) {
+      return { ok: false, message: describeGithub403(await rawGithubMessage(repoRes)) };
+    }
+    if (!repoRes.ok) {
+      return { ok: false, message: `Repo yoxlanmadı (${repoRes.status}).` };
+    }
+    const wfRes = await fetch(
+      `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}`,
+      { headers: authHeaders(token), cache: "no-store" },
+    );
+    if (wfRes.status === 401) {
+      return { ok: false, message: "Açar etibarsızdır (401)." };
+    }
+    if (wfRes.status === 403 || wfRes.status === 404) {
+      const raw = await rawGithubMessage(wfRes);
+      if (/rate limit/i.test(raw)) {
+        return {
+          ok: false,
+          message: "GitHub API limiti aşıldı. 1–5 dəqiqə sonra yenidən yoxlayın.",
+        };
+      }
+      return {
+        ok: false,
+        message:
+          "Açarda “Actions: Read and write” icazəsi yoxdur (və ya repo seçilməyib). Yeni token yaradın.",
+      };
+    }
+    if (!wfRes.ok) {
+      return { ok: false, message: `Workflow yoxlanmadı (${wfRes.status}).` };
+    }
+    return { ok: true, message: "Açar qüvvədədir — repo və Actions icazəsi təsdiqləndi." };
+  } catch {
+    return { ok: false, message: "GitHub-a qoşulmaq alınmadı. İnterneti yoxlayın." };
+  }
 }
 
 type WorkflowRun = {
@@ -70,24 +142,20 @@ export async function triggerGithubUpdate(
     return { ok: false, message: "GitHub-a qoşulmaq alınmadı. İnterneti yoxlayın." };
   }
 
-  if (dispatch.status === 401) return { ok: false, message: "GitHub açarı etibarsızdır (401)." };
-  if (dispatch.status === 403) {
+  if (dispatch.status === 401) {
     return {
       ok: false,
-      message: "GitHub açarında “Actions: Read and write” icazəsi yoxdur (403).",
+      message: "GitHub açarı etibarsızdır (401). Ayarlarda tokeni yenidən kopyalayıb saxlayın.",
     };
+  }
+  if (dispatch.status === 403) {
+    return { ok: false, message: describeGithub403(await rawGithubMessage(dispatch)) };
   }
   if (dispatch.status === 404) {
     return { ok: false, message: "GitHub repo və ya workflow tapılmadı (404)." };
   }
   if (dispatch.status !== 204) {
-    let detail = "";
-    try {
-      const payload = (await dispatch.json()) as { message?: string };
-      detail = payload.message || "";
-    } catch {
-      // cavab JSON deyilsə susdurulur
-    }
+    const detail = await rawGithubMessage(dispatch);
     return {
       ok: false,
       message: `GitHub xətası: ${dispatch.status}${detail ? ` — ${detail}` : ""}`,
@@ -96,13 +164,22 @@ export async function triggerGithubUpdate(
 
   const deadline = Date.now() + 120_000;
   while (Date.now() < deadline) {
-    await sleep(4000);
+    await sleep(5000);
     let runs: WorkflowRun[];
     try {
       const response = await fetch(
         `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/runs?branch=main&per_page=10`,
         { headers: authHeaders(token), cache: "no-store" },
       );
+      if (response.status === 403) {
+        const raw = await rawGithubMessage(response);
+        if (/rate limit/i.test(raw)) {
+          return {
+            ok: false,
+            message: "GitHub API limiti aşıldı. 1–5 dəqiqə sonra “Yenilə” düyməsini yenidən basın.",
+          };
+        }
+      }
       if (!response.ok) continue;
       const payload = (await response.json()) as { workflow_runs?: WorkflowRun[] };
       runs = (payload.workflow_runs || []).filter(

@@ -7,7 +7,13 @@ import {
   type SystemInfo,
 } from "@/api/client";
 import { STATIC_MODE, clearStaticCache } from "@/api/static";
-import { GH_REPO, getGhToken, setGhToken, triggerGithubUpdate } from "@/lib/staticSync";
+import {
+  GH_REPO,
+  getGhToken,
+  setGhToken,
+  triggerGithubUpdate,
+  verifyGhToken,
+} from "@/lib/staticSync";
 import { TABS } from "@/lib/tabs";
 import { showToast } from "@/composables/useToast";
 import {
@@ -64,13 +70,19 @@ const VIEW_OPTIONS: { value: ItemsViewMode; label: string }[] = [
 ];
 const START_OPTIONS = TABS.map((tab) => ({ value: tab.id, label: tab.label }));
 
-function saveGhToken() {
+async function saveGhToken() {
   setGhToken(ghToken.value);
+  if (!ghToken.value.trim()) {
+    ghMsg.value = "Açar silindi.";
+    return;
+  }
   ghSaving.value = true;
-  window.setTimeout(() => {
-    ghSaving.value = false;
-  }, 400);
-  ghMsg.value = ghToken.value.trim() ? "Açar bu cihazda saxlanıldı." : "Açar silindi.";
+  ghMsg.value = "Açar yoxlanılır…";
+  const check = await verifyGhToken(ghToken.value);
+  ghMsg.value = check.ok
+    ? `Açar saxlanıldı. ${check.message}`
+    : `Açar saxlanıldı, amma yoxlama alınmadı: ${check.message}`;
+  ghSaving.value = false;
 }
 
 async function runGhSync() {
