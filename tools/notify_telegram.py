@@ -19,7 +19,7 @@ from datetime import datetime
 import make_site
 from common import load_config
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT_DIR = os.environ.get("PANEL_HOME") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 LIVE_PATH = os.path.join(DATA_DIR, "live.json")
 TG_PATH = os.path.join(DATA_DIR, "telegram.json")

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any
 
-from ..paths import ROOT
+from ..paths import DATA_ROOT
 
 MAX_KEYWORDS = 30
 MAX_LEN = 40
@@ -14,7 +15,7 @@ MAX_LEN = 40
 
 def config_path():
     override = os.environ.get("PANEL_NOTIFY_CONFIG", "").strip()
-    return type(ROOT)(override) if override else ROOT / "data" / "notify_config.json"
+    return Path(override) if override else DATA_ROOT / "data" / "notify_config.json"
 
 
 def _clean_keywords(keywords: Any) -> list[str]:

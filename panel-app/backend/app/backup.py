@@ -1,6 +1,7 @@
 """Panel-app backup: consistent SQLite copy + opportunity JSON, no secrets."""
 
 import json
+import os
 import sqlite3
 import tempfile
 import zipfile
@@ -8,10 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .paths import ROOT
+from .paths import APP_DATA, DATA_ROOT, ROOT
 
-APP_DATA = ROOT / "panel-app" / "data"
-DEFAULT_OUT = ROOT.parent / "YEDEKLER"
+DEFAULT_OUT = (DATA_ROOT / "backups") if os.environ.get("PANEL_HOME") else ROOT.parent / "YEDEKLER"
 
 
 def create_backup(out_dir=None, data_dir=None):

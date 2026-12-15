@@ -282,7 +282,7 @@ Qaydalar: `status=archived` və vaxtı keçmiş `deadline` API-dən çıxarılı
 | Frontend | Vitest (lib + hash + komponent + composable) | **43** |
 | E2E | Playwright (desktop + mobile) | **28** |
 | Statik | Ruff, Black, Mypy, ESLint, Prettier, vue-tsc | — |
-| Əhatə | coverage.py (backend, minimum **80%**) | **88%** |
+| Əhatə | coverage.py (backend, minimum **80%**) | **87%** |
 
 ```powershell
 scripts\check.ps1            # hamısı
@@ -427,6 +427,21 @@ panel-app\TUNEL-BASLAT.bat
 - Backend CSP `connect-src` siyahısına `https://api.github.com` əlavə edilib.
 - Avtomatik sinxron: açılışda, yerli dəyişiklikdən 1.5 san sonra, hər 60 san və `online` /
   `visibilitychange` hadisələrində.
+
+### Tam müstəqil masaüstü exe (onefile)
+
+- Build: `powershell -ExecutionPolicy Bypass -File panel-app\desktop\build.ps1`
+  → `panel-app\desktop\dist\SexsiKomekci.exe` (~27 MB, tək fayl). Quraşdırılmış nüsxə:
+  `Desktop\SexsiKomekci.exe`.
+- Exe içində: backend (PyInstaller), frontend `dist`, `tools/*.py` skriptləri,
+  ilkin `seed/` (learning, places, config nümunəsi, təmizlənmiş panel.db, opportunities).
+- İstifadəçi datası: `%LOCALAPPDATA%\SexsiKomekci\` (`data/panel.db`, `panel-app/data/app.db`,
+  `opportunities`, `webview`, `logs`). `PANEL_HOME` env ilə dəyişdirilə bilər.
+- Yeniləmə skriptləri xarici Python tələb etmir: exe özü `SexsiKomekci.exe --run-tool fetch_all.py`
+  rejimində işlədir (`launcher.py` → `runpy`, admin `_run_tool`, nəticə log faylı ilə).
+- `tools` skriptləri `PANEL_HOME`-u nəzərə alır; backend `APP_DATA/DATA_ROOT/DIST/TOOLS`
+  env/`PANEL_DIST_DIR`/`PANEL_TOOLS_DIR` ilə yönləndirilir.
+- Mövcud layihə datası `%LOCALAPPDATA%\SexsiKomekci`-yə köçürülüb (state/profile/notes/panel.db).
 
 ## 12. Yedəkləmə və bərpa
 

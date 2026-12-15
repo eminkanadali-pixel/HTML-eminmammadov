@@ -8,11 +8,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from ..paths import APP_DATA, ROOT
+from ..paths import APP_DATA, DATA_ROOT
 from .migrations import apply_migrations
 
-ITEMS_DB = ROOT / "data" / "panel.db"
-LIVE_PATH = ROOT / "data" / "live.json"
+ITEMS_DB = DATA_ROOT / "data" / "panel.db"
+LIVE_PATH = DATA_ROOT / "data" / "live.json"
 
 
 def items_db_path() -> Path:

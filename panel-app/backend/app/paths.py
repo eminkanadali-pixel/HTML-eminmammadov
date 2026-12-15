@@ -17,5 +17,15 @@ def _detect_root() -> Path:
 
 
 ROOT = _detect_root()
-APP_DIR = ROOT / "panel-app"
-APP_DATA = APP_DIR / "data"
+
+# Standalone (frozen .exe) rejimində istifadəçi datası PANEL_HOME altında saxlanılır.
+# Adi (repo) rejimində DATA_ROOT = ROOT olur.
+_home = os.environ.get("PANEL_HOME", "").strip()
+if _home:
+    DATA_ROOT = Path(_home).resolve()
+    APP_DIR = DATA_ROOT / "panel-app"
+    APP_DATA = APP_DIR / "data"
+else:
+    DATA_ROOT = ROOT
+    APP_DIR = ROOT / "panel-app"
+    APP_DATA = APP_DIR / "data"

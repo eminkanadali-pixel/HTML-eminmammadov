@@ -297,7 +297,7 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
 def load_catalogs():
     """data/learning.json ve data/places.json -> item formatina cevirir."""
     import os
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = os.environ.get("PANEL_HOME") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = []
     spec = (("learning.json", "learning", "learning"), ("places.json", "places", "places"))
     for fname, kind, prefix in spec:

@@ -17,7 +17,7 @@ from db import DB  # noqa: E402
 from news_filter import score_news  # noqa: E402
 from sources import fetch_all_sources  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.environ.get("PANEL_HOME") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 LIVE_PATH = os.path.join(DATA, "live.json")
 

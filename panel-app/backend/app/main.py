@@ -9,6 +9,9 @@ Struktur:
   routers/       — health, items, opportunities, state, auth, admin
 """
 
+import os
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -40,7 +43,7 @@ from .routers import (
 )
 from .security import LOGIN_ATTEMPTS, LOGIN_LIMIT, LOGIN_WINDOW  # noqa: F401
 
-DIST = ROOT / "panel-app" / "frontend" / "dist"
+DIST = Path(os.environ.get("PANEL_DIST_DIR", "") or (ROOT / "panel-app" / "frontend" / "dist"))
 
 
 def create_app() -> FastAPI:

@@ -9,7 +9,7 @@ sys.path.insert(0, TOOLS)
 
 from common import SOURCE_HOME  # noqa: E402
 
-ROOT = os.path.dirname(TOOLS)
+ROOT = os.environ.get("PANEL_HOME") or os.path.dirname(TOOLS)
 TEMPLATE = os.path.join(TOOLS, "panel_template.html")
 LIVE = os.path.join(ROOT, "data", "live.json")
 OUT = os.path.join(ROOT, "Panel.html")

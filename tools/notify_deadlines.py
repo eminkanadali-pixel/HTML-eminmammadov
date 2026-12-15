@@ -17,7 +17,7 @@ from datetime import date, datetime
 
 from notify_telegram import api, esc, load_json
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT_DIR = os.environ.get("PANEL_HOME") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 TG_PATH = os.path.join(DATA_DIR, "telegram.json")
 STATE_PATH = os.path.join(DATA_DIR, "tg_deadlines.json")

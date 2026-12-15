@@ -12,11 +12,11 @@ from typing import TypedDict
 from fastapi import APIRouter, HTTPException, Request
 
 from ..config import settings
-from ..paths import ROOT
+from ..paths import DATA_ROOT, ROOT
 
 router = APIRouter(prefix="/api", tags=["admin"])
 
-TOOLS = ROOT / "tools"
+TOOLS = Path(os.environ.get("PANEL_TOOLS_DIR", "") or (ROOT / "tools"))
 
 
 def python_executable() -> str:
@@ -45,16 +45,18 @@ UPDATE_LOCK = threading.Lock()
 UPDATE_STATE: UpdateState = {"running": False, "last_started": 0.0, "last_finished": ""}
 
 
-def _hidden_process_kwargs(env: dict[str, str]) -> dict:
+def _hidden_process_kwargs(env: dict[str, str], capture: bool = True) -> dict:
     """Windows-da arxa plan skriptlərinin qara konsol pəncərəsi açmasının qarşısını alır."""
-    options: dict = {
-        "cwd": str(ROOT),
-        "capture_output": True,
-        "text": True,
-        "encoding": "utf-8",
-        "errors": "replace",
-        "env": env,
-    }
+    options: dict = {"cwd": str(DATA_ROOT), "env": env}
+    if capture:
+        options.update(
+            {
+                "capture_output": True,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
+            }
+        )
     if os.name == "nt":
         startupinfo_cls = getattr(subprocess, "STARTUPINFO", None)
         if startupinfo_cls is not None:
@@ -64,6 +66,39 @@ def _hidden_process_kwargs(env: dict[str, str]) -> dict:
             options["startupinfo"] = startupinfo
         options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     return options
+
+
+def tool_command(script_name: str) -> list[str]:
+    """Frozen exe-də alətlər exe-nin özü `--run-tool` rejimi ilə işlədilir."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--run-tool", script_name]
+    return [python_executable(), str(TOOLS / script_name)]
+
+
+def _run_tool(script: str, timeout: int, env: dict[str, str]) -> subprocess.CompletedProcess:
+    cmd = tool_command(script)
+    if getattr(sys, "frozen", False):
+        logs = DATA_ROOT / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        log_path = logs / f"tool-{Path(script).stem}-{int(time.time() * 1000)}.log"
+        child_env = dict(env)
+        child_env["PANEL_TOOL_LOG"] = str(log_path)
+        try:
+            proc = subprocess.run(
+                cmd, timeout=timeout, **_hidden_process_kwargs(child_env, capture=False)
+            )
+            text = (
+                log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
+            )
+            return subprocess.CompletedProcess(
+                cmd, proc.returncode, text, text if proc.returncode != 0 else ""
+            )
+        finally:
+            try:
+                log_path.unlink()
+            except OSError:
+                pass
+    return subprocess.run(cmd, timeout=timeout, **_hidden_process_kwargs(env, capture=True))
 
 
 def run_update() -> dict:
@@ -84,11 +119,7 @@ def run_update() -> dict:
                     "error": f"{script} tapılmadı",
                     "output": "\n".join(outputs)[-2000:],
                 }
-            proc = subprocess.run(
-                [python_executable(), str(path)],
-                timeout=300,
-                **_hidden_process_kwargs(env),
-            )
+            proc = _run_tool(script, 300, env)
             outputs.append(proc.stdout.strip())
             if proc.returncode != 0:
                 return {
@@ -101,11 +132,7 @@ def run_update() -> dict:
             if not path.exists():
                 continue
             try:
-                proc = subprocess.run(
-                    [python_executable(), str(path)],
-                    timeout=120,
-                    **_hidden_process_kwargs(env),
-                )
+                proc = _run_tool(script, 120, env)
                 outputs.append(proc.stdout.strip())
             except Exception as exc:  # noqa: BLE001 - bildiriş yeniləməni bloklamır
                 outputs.append(f"{script}: {type(exc).__name__}: {exc}")

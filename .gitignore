@@ -56,3 +56,6 @@ desktop.ini
 .coverage
 .coverage.*
 htmlcov/
+
+# --- standalone exe seed (build zamanı hazırlanır) ---
+/panel-app/desktop/seed/

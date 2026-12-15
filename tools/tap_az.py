@@ -23,7 +23,7 @@ from common import clean, http_get, make_uid
 TAP_BASE = "https://tap.az"
 TAP_LISTINGS = TAP_BASE + "/elanlar/is-elanlari"
 TAP_HOME = TAP_LISTINGS
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.environ.get("PANEL_HOME") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_PATH = os.path.join(ROOT, "data", "tap_cache.json")
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
