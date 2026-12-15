@@ -211,7 +211,7 @@ class CatalogApiTests(FeatureTestBase):
         self.assertGreaterEqual(data["total"], 5)
         ids = {item["id"] for item in data["items"]}
         self.assertIn("kapital-bank", ids)
-        self.assertIn("tap-az", ids)
+        self.assertNotIn("tap-az", ids)
         for item in data["items"]:
             self.assertTrue(item["careers_url"].startswith("http"))
 

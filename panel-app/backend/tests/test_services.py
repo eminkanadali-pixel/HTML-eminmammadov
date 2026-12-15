@@ -145,8 +145,8 @@ class ServiceTests(unittest.TestCase):
             {"uid": "a3", "company": "A", "source": "A"},
             {"uid": "b1", "company": "B", "source": "B"},
             {"uid": "b2", "company": "B", "source": "B"},
-            {"uid": "t1", "company": "", "source": "Tap.az"},
-            {"uid": "t2", "company": "", "source": "Tap.az"},
+            {"uid": "t1", "company": "", "source": "Other"},
+            {"uid": "t2", "company": "", "source": "Other"},
         ]
         out = items_service.diversify_by_company(rows)
         self.assertEqual([row["uid"] for row in out], ["a1", "b1", "t1", "a2", "b2", "t2", "a3"])
