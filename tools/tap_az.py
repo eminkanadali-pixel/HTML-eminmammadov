@@ -30,6 +30,14 @@ UA = (
     "(KHTML, like Gecko) Chrome/131.0 Safari/537.36 SexsiKomekciPanel/2.1"
 )
 BAKU_TZ = timezone(timedelta(hours=4))
+TAP_HEADERS = {
+    "User-Agent": UA,
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "az,en-US;q=0.9,en;q=0.8",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+    "Upgrade-Insecure-Requests": "1",
+}
 REMOTE_KW = ("remote", "uzaqdan", "distant", "məsafədən", "evdən iş")
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"(?:(?:\+994|0)\s?\(?\d{2}\)?[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2})")
@@ -372,7 +380,7 @@ def fetch_tap(timeout: int = 25, cfg: Optional[dict[str, Any]] = None) -> list[d
     collected: dict[str, dict[str, Any]] = {}
     for page_num in range(1, max(1, pages) + 1):
         url = TAP_LISTINGS + ("?page=%d" % page_num if page_num > 1 else "")
-        html = http_get(url, timeout, headers={"User-Agent": UA})
+        html = http_get(url, timeout, headers=TAP_HEADERS)
         for base in parse_listing(html):
             collected.setdefault(base["url"], base)
         if page_num < pages:
@@ -387,7 +395,7 @@ def fetch_tap(timeout: int = 25, cfg: Optional[dict[str, Any]] = None) -> list[d
             detail = cached["detail"]
         elif detail_budget > 0:
             try:
-                detail_html = http_get(base["url"], timeout, headers={"User-Agent": UA})
+                detail_html = http_get(base["url"], timeout, headers=TAP_HEADERS)
                 detail = parse_detail(detail_html, base["url"])
                 cache[base["url"]] = {"ts": time.time(), "detail": detail}
                 changed = True

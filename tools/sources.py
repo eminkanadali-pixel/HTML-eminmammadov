@@ -250,7 +250,7 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
             try:
                 res = fut.result()
             except Exception as e:
-                errors.append("%s: %s" % (label, type(e).__name__))
+                errors.append("%s: %s %s" % (label, type(e).__name__, str(e)[:80]))
                 continue
             if res:
                 buckets[bucket].extend(res)
