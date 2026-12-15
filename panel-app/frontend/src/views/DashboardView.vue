@@ -505,7 +505,7 @@ watch(
                 {{ digestLoading ? "Hazırlanır…" : digestText ? "Yenidən yarat" : "Xülasə yarat" }}
               </button>
               <span v-if="digestTs" class="note">Son xülasə: {{ digestTs }}</span>
-              <span class="count-pill">{{ aiState.model }}</span>
+              <span class="count-pill ai-model-pill">{{ aiState.model }}</span>
             </div>
           </template>
           <p v-else class="note">AI köməkçi hazırda əlçatan deyil.</p>

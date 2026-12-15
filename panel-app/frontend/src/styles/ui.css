@@ -836,9 +836,24 @@ mark.hl {
 .sidebar.collapsed .tab small,
 .sidebar.collapsed .side-group-title,
 .sidebar.collapsed .side-sync-label,
-.sidebar.collapsed .side-meta span:not(.side-meta-dot),
-.sidebar.collapsed .sidebar-collapse {
+.sidebar.collapsed .side-meta span:not(.side-meta-dot) {
   display: none;
+}
+.sidebar.collapsed .sidebar-head {
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0 8px;
+}
+.sidebar.collapsed .brand {
+  justify-content: center;
+  flex: none;
+  width: 100%;
+}
+.sidebar.collapsed .sidebar-collapse {
+  display: grid;
+  width: 30px;
+  height: 30px;
 }
 .sidebar.collapsed .side-group {
   min-height: 0;
@@ -2569,4 +2584,9 @@ mark.hl {
     min-width: 44px;
     min-height: 44px;
   }
+}
+
+.ai-model-pill::before {
+  background: var(--gold) !important;
+  box-shadow: 0 0 10px var(--gold) !important;
 }
