@@ -6,7 +6,8 @@ import {
   saveNotificationSettings,
   type SystemInfo,
 } from "@/api/client";
-import { STATIC_MODE } from "@/api/static";
+import { STATIC_MODE, clearStaticCache } from "@/api/static";
+import { GH_REPO, getGhToken, setGhToken, triggerGithubUpdate } from "@/lib/staticSync";
 import { TABS } from "@/lib/tabs";
 import { showToast } from "@/composables/useToast";
 import {
@@ -39,6 +40,10 @@ const notifyLoading = ref(false);
 const notifyError = ref("");
 const notifySaving = ref(false);
 const systemInfo = ref<SystemInfo | null>(null);
+const ghToken = ref(getGhToken());
+const ghSaving = ref(false);
+const ghSyncing = ref(false);
+const ghMsg = ref("");
 
 const THEME_MODES: { value: ThemeMode; label: string }[] = [
   { value: "light", label: "İşıqlı" },
@@ -58,6 +63,31 @@ const VIEW_OPTIONS: { value: ItemsViewMode; label: string }[] = [
   { value: "compact", label: "Sıx siyahı" },
 ];
 const START_OPTIONS = TABS.map((tab) => ({ value: tab.id, label: tab.label }));
+
+function saveGhToken() {
+  setGhToken(ghToken.value);
+  ghSaving.value = true;
+  window.setTimeout(() => {
+    ghSaving.value = false;
+  }, 400);
+  ghMsg.value = ghToken.value.trim() ? "Açar bu cihazda saxlanıldı." : "Açar silindi.";
+}
+
+async function runGhSync() {
+  if (ghSyncing.value) return;
+  setGhToken(ghToken.value);
+  ghSyncing.value = true;
+  ghMsg.value = "Bulud yeniləməsi başladılır…";
+  const result = await triggerGithubUpdate((message) => {
+    ghMsg.value = message;
+  });
+  ghMsg.value = result.message;
+  ghSyncing.value = false;
+  if (result.ok) {
+    clearStaticCache();
+    window.setTimeout(() => window.location.reload(), 700);
+  }
+}
 
 function loadNotify() {
   if (isStatic) return;
@@ -291,6 +321,48 @@ onMounted(() => {
               {{ option.label }}
             </button>
           </div>
+        </div>
+      </div>
+
+      <div v-if="isStatic" class="panel settings-panel">
+        <h3>Bulud yeniləməsi</h3>
+        <p class="note">
+          Statik PWA məlumatları GitHub Actions ilə buludda yenilənir. Aşağıdakı açarı bir dəfə
+          əlavə etsəniz, yuxarıdakı “Yenilə” düyməsi və ya “İndi yenilə” ilə yeniləməni dərhal
+          özünüz başlada bilərsiniz.
+        </p>
+        <BaseInput
+          :model-value="ghToken"
+          label="GitHub fine-grained açarı (token)"
+          type="password"
+          placeholder="github_pat_…"
+          @update:model-value="ghToken = $event"
+        />
+        <p class="note">
+          Açar yalnız bu cihazda saxlanılır.
+          <a
+            href="https://github.com/settings/personal-access-tokens/new"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Yeni açar yarat</a
+          >
+          → Repository access: <b>Only select repositories</b> → <b>{{ GH_REPO }}</b>; Permissions →
+          <b>Actions: Read and write</b>.
+        </p>
+        <p v-if="ghMsg" class="note" aria-live="polite">{{ ghMsg }}</p>
+        <div class="ai-actions">
+          <BaseButton size="sm" icon="check" :loading="ghSaving" @click="saveGhToken">
+            Açarı saxla
+          </BaseButton>
+          <BaseButton
+            size="sm"
+            variant="primary"
+            icon="refresh"
+            :loading="ghSyncing"
+            @click="runGhSync"
+          >
+            İndi yenilə
+          </BaseButton>
         </div>
       </div>
 

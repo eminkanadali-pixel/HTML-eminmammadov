@@ -1,5 +1,7 @@
 import { ref } from "vue";
 import { ApiError, getCounts, getHealth, runUpdate } from "@/api/client";
+import { STATIC_MODE } from "@/api/static";
+import { triggerGithubUpdate } from "@/lib/staticSync";
 import type { Counts, Health } from "@/types";
 
 export function useMeta(options: { onAuthLost?: () => void } = {}) {
@@ -25,6 +27,30 @@ export function useMeta(options: { onAuthLost?: () => void } = {}) {
 
   async function refresh(): Promise<boolean> {
     if (updating.value) return false;
+    if (STATIC_MODE) {
+      updating.value = true;
+      updateMsg.value = "Bulud yeniləməsi başladılır…";
+      let ok = false;
+      try {
+        const result = await triggerGithubUpdate((message) => {
+          updateMsg.value = message;
+        });
+        updateMsg.value = result.message;
+        ok = result.ok;
+      } catch (cause) {
+        updateMsg.value = cause instanceof Error ? cause.message : "Yeniləmə alınmadı";
+      } finally {
+        updating.value = false;
+        if (clearTimer) clearTimeout(clearTimer);
+        clearTimer = setTimeout(
+          () => {
+            updateMsg.value = "";
+          },
+          ok ? 1500 : 10000,
+        );
+      }
+      return ok;
+    }
     updating.value = true;
     updateMsg.value = "Yenilənir…";
     let changed = false;

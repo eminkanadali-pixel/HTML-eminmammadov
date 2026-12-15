@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Hər 30 dəqiqədə: Tap.az və digər mənbələrdən ən yeni elanlar
-    - cron: "*/30 * * * *"
+    # Hər 15 dəqiqədə: Tap.az və digər mənbələrdən ən yeni elanlar
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:

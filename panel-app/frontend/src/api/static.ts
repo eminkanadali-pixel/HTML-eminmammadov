@@ -13,14 +13,20 @@ type OpportunityPayload = {
 
 const cache = new Map<string, Promise<unknown>>();
 
+export function clearStaticCache(): void {
+  cache.clear();
+}
+
 function loadJson<T>(name: string): Promise<T> {
   let pending = cache.get(name);
   if (!pending) {
     const url = `${import.meta.env.BASE_URL}api/${name}`;
-    pending = fetch(url, { headers: { Accept: "application/json" } }).then((res) => {
-      if (!res.ok) throw new Error(`Statik məlumat tapılmadı: ${name} (${res.status})`);
-      return res.json() as Promise<T>;
-    });
+    pending = fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" }).then(
+      (res) => {
+        if (!res.ok) throw new Error(`Statik məlumat tapılmadı: ${name} (${res.status})`);
+        return res.json() as Promise<T>;
+      },
+    );
     pending.catch(() => cache.delete(name));
     cache.set(name, pending);
   }
@@ -384,7 +390,7 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
     case "update":
       result = {
         ok: false,
-        error: "Statik rejim: məlumatlar avtomatik yenilənir (hər 2 saat)",
+        error: "Statik rejim: yuxarıdakı Yenilə düyməsi GitHub bulud yeniləməsini işə salır",
       };
       break;
     case "ai/status":

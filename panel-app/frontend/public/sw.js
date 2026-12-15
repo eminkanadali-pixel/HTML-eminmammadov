@@ -1,5 +1,5 @@
 /* Şəxsi Köməkçi 2.0 — service worker (offline app shell + statik JSON keşi) */
-const VERSION = "skm-v4";
+const VERSION = "skm-v5";
 const SCOPE = new URL("./", self.location).pathname;
 const API_FILES = [
   "health.json",
@@ -77,7 +77,7 @@ self.addEventListener("activate", (event) => {
 async function networkFirst(request) {
   const cache = await caches.open(VERSION);
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, { cache: "no-store" });
     if (response && response.ok) cache.put(request, response.clone());
     return response;
   } catch {
@@ -106,7 +106,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then((response) => {
           if (response && response.ok) {
             caches.open(VERSION).then((cache) => cache.put(`${SCOPE}index.html`, response.clone()));

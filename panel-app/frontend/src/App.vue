@@ -22,7 +22,7 @@ import type { Item, PaletteCommand } from "@/types";
 import { formatDateLong } from "@/lib/dates";
 import { DASHBOARD_SECTION_IDS, ITEM_KINDS, TABS as tabs, titleForTab } from "@/lib/tabs";
 import { readHashQuery, writeHashQuery } from "@/lib/urlState";
-import { STATIC_MODE } from "@/api/static";
+import { STATIC_MODE, clearStaticCache } from "@/api/static";
 import { ensureAiStatus } from "@/composables/useAi";
 import { useAuth } from "@/composables/useAuth";
 import { useMeta } from "@/composables/useMeta";
@@ -147,6 +147,14 @@ function titleFor(id: string): string {
 }
 
 async function refresh() {
+  if (STATIC_MODE) {
+    const ok = await refreshMeta();
+    if (ok) {
+      clearStaticCache();
+      window.location.reload();
+    }
+    return;
+  }
   const changed = await refreshMeta();
   if (changed) dataVersion.value += 1;
 }
