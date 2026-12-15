@@ -1,4 +1,4 @@
-r"""iOS/Android PWA ikonlarını (PNG) yaradır.
+r"""iOS/Android PWA ikonlarını (PNG) yaradır — "K" monogram brend işarəsi.
 
     backend\.venv\Scripts\python.exe panel-app\frontend\scripts\make-icons.py
 
@@ -7,14 +7,13 @@ Nəticə: `public/apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`.
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parents[1]
 OUT = HERE / "public"
-STOPS = [(0.0, (255, 122, 198)), (0.52, (168, 120, 255)), (1.0, (95, 227, 255))]
+STOPS = [(0.0, (139, 92, 246)), (0.52, (99, 102, 241)), (1.0, (34, 211, 238))]
 
 
 def gradient(size: int) -> Image.Image:
@@ -36,47 +35,27 @@ def gradient(size: int) -> Image.Image:
 def render(size: int) -> Image.Image:
     img = gradient(size).convert("RGB")
     draw = ImageDraw.Draw(img)
-    cx = cy = size / 2
+    s = size / 48.0
 
-    # dashed orbit ring
-    ring = size * 0.34
-    thick = max(2, int(size * 0.018))
-    for start in range(0, 360, 44):
-        draw.arc(
-            (cx - ring, cy - ring, cx + ring, cy + ring),
-            start=start,
-            end=start + 24,
-            fill=(255, 255, 255),
-            width=thick,
-        )
+    def rect(x, y, w, h, r, fill):
+        draw.rounded_rectangle((x * s, y * s, (x + w) * s, (y + h) * s), radius=r * s, fill=fill)
 
-    # four-point sparkle (outer cardinal points, inner diagonal points)
-    outer = size * 0.37
-    inner = size * 0.075
-    points = []
-    for i in range(8):
-        angle = -math.pi / 2 + i * math.pi / 4
-        radius = outer if i % 2 == 0 else inner
-        points.append((cx + math.cos(angle) * radius, cy + math.sin(angle) * radius))
-    # smooth the sparkle with curved midpoints
-    smooth = []
-    for i, point in enumerate(points):
-        prev = points[i - 1]
-        nxt = points[(i + 1) % len(points)]
-        q1 = ((prev[0] + point[0]) / 2, (prev[1] + point[1]) / 2)
-        q2 = ((nxt[0] + point[0]) / 2, (nxt[1] + point[1]) / 2)
-        steps = 10
-        for s in range(steps + 1):
-            t = s / steps
-            x = (1 - t) ** 2 * q1[0] + 2 * (1 - t) * t * point[0] + t**2 * q2[0]
-            y = (1 - t) ** 2 * q1[1] + 2 * (1 - t) * t * point[1] + t**2 * q2[1]
-            smooth.append((x, y))
-    draw.polygon(smooth, fill=(255, 255, 255))
-
-    # cyan dot
-    dot_r = size * 0.055
-    dot_x, dot_y = cx + size * 0.28, cy - size * 0.28
-    draw.ellipse((dot_x - dot_r, dot_y - dot_r, dot_x + dot_r, dot_y + dot_r), fill=(159, 240, 255))
+    rect(13.2, 12, 5.8, 24, 2.4, (255, 255, 255))
+    draw.polygon(
+        [
+            (19.2 * s, 23.2 * s),
+            (28.8 * s, 12 * s),
+            (36.2 * s, 12 * s),
+            (24.4 * s, 24 * s),
+            (36.2 * s, 36 * s),
+            (28.8 * s, 36 * s),
+            (19.2 * s, 25.4 * s),
+        ],
+        fill=(255, 255, 255),
+    )
+    dot_r = 2.5 * s
+    dx, dy = 37.2 * s, 11.2 * s
+    draw.ellipse((dx - dot_r, dy - dot_r, dx + dot_r, dy + dot_r), fill=(255, 209, 102))
     return img
 
 

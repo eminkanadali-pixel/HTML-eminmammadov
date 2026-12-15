@@ -89,6 +89,11 @@ class ItemOut(BaseModel):
     score: int = 0
     image: str = ""
     source_url: str = ""
+    description: str = ""
+    contact: str = ""
+    company_url: str = ""
+    deadline: str = ""
+    employment_type: str = ""
     is_new: int = 0
     star: str = "0"
     is_read: str = "0"

@@ -10,6 +10,39 @@ from ..db.connection import items_connection
 from . import state as state_service
 
 
+def diversify_by_company(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Vakansiyaları şirkətlər üzrə növbələşdirir — bir şirkət siyahını doldurmasın."""
+    if len(rows) < 3:
+        return rows
+    groups: dict[str, list[dict[str, Any]]] = {}
+    order: list[str] = []
+    for row in rows:
+        company = str(row.get("company") or "").strip().lower()
+        if company in (
+            "confidential",
+            "gizli",
+            "tap.az işəgötürən",
+            "fərdi işəgötürən",
+        ):
+            company = ""
+        key = "co:" + (company or str(row.get("source") or "other").strip().lower() or "other")
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(row)
+    out: list[dict[str, Any]] = []
+    while True:
+        progressed = False
+        for key in order:
+            bucket = groups[key]
+            if bucket:
+                out.append(bucket.pop(0))
+                progressed = True
+        if not progressed:
+            break
+    return out
+
+
 def query_items(
     kind: str = "all",
     q: str = "",
@@ -49,9 +82,14 @@ def query_items(
         )
         if where:
             sql += "WHERE " + " AND ".join(where) + " "
+        job_mode = kind in ("jobs_az", "jobs_remote")
         sql += "ORDER BY i.published_ts DESC, i.first_seen DESC LIMIT ? OFFSET ?"
-        fetch_limit = max(int(limit), 3000) if (only_star or only_status) else int(limit)
-        args.extend([fetch_limit, int(offset)])
+        fetch_limit = (
+            max(int(limit), 3000)
+            if (only_star or only_status)
+            else (600 if job_mode else int(limit))
+        )
+        args.extend([fetch_limit, 0 if job_mode else int(offset)])
         rows = [dict(row) for row in conn.execute(sql, args).fetchall()]
 
     marks = state_service.load_state()
@@ -66,6 +104,10 @@ def query_items(
         if only_status and not row["status"]:
             continue
         out.append(row)
+    if job_mode:
+        out = diversify_by_company(out)
+        start = int(offset)
+        return out[start : start + int(limit)]
     return out[: int(limit)]
 
 

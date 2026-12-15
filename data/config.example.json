@@ -41,5 +41,7 @@
     "jobsearch.az"
   ],
   "job_max_age_days": 90,
-  "content_max_age_days": 180
+  "content_max_age_days": 180,
+  "tap_pages": 2,
+  "tap_detail_budget": 10
 }

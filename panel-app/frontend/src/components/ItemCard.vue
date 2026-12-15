@@ -92,6 +92,22 @@ function openAi() {
       <span>{{ item.company || item.source }}</span>
       <span v-if="item.location">· {{ item.location }}</span>
       <span v-if="item.salary">· {{ item.salary }}</span>
+      <span v-if="item.employment_type">· {{ item.employment_type }}</span>
+    </p>
+    <p v-if="item.description" class="desc">{{ item.description }}</p>
+    <p v-if="item.contact || item.company_url || item.deadline" class="extra-meta">
+      <a
+        v-if="item.company_url"
+        :href="safeUrl(item.company_url)"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <AppIcon name="globe" :size="12" /> Şirkət saytı
+      </a>
+      <span v-if="item.contact" class="contact"
+        ><AppIcon name="link" :size="12" /> {{ item.contact }}</span
+      >
+      <span v-if="item.deadline">Son tarix: {{ item.deadline }}</span>
     </p>
     <div class="actions">
       <a :href="safeUrl(item.source_url || item.url)" target="_blank" rel="noopener noreferrer">

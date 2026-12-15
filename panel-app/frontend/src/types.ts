@@ -14,6 +14,11 @@ export type Item = {
   score?: number;
   is_new?: number;
   image?: string;
+  description?: string;
+  contact?: string;
+  company_url?: string;
+  deadline?: string;
+  employment_type?: string;
   star?: string;
   is_read?: string;
   status?: string;

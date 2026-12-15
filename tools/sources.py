@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 from common import (clean, dedupe, freshen, home_for, http_get, load_config,
                     make_uid, parse_date)
 import company_sources
+import news_filter
+import tap_az
 
 TECH_KW = ["texnologiya", "texnoloji", "süni intellekt", "süni zəka", "rəqəmsal",
            "rəqəmsallaşma", "internet", "onlayn", "kiber", "kiberhücum", "proqram",
@@ -231,6 +233,7 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
     log("  Is elani saytlari: deaktiv (yalniz sirket karyera sehifeleri)")
     for label, fetcher in company_sources.COMPANY_FETCHERS:
         plan.append(("company", label, lambda fetcher=fetcher: fetcher(timeout)))
+    plan.append(("company", "Tap.az", lambda: tap_az.fetch_tap(timeout, cfg)))
 
     if cfg.get("enable_google_news", False):
         for q in LEARNING_QUERIES:
@@ -253,9 +256,10 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
                 buckets[bucket].extend(res)
 
     items = []
-    az = dedupe(buckets["az"])
+    az_raw = dedupe(buckets["az"])
+    az = news_filter.filter_news(az_raw, "news_az", per_source=10, limit=70)
     items.extend(az)
-    log("  AZ xeber       : %d" % len(az))
+    log("  AZ xeber       : %d (filtr: %d)" % (len(az), len(az_raw) - len(az)))
 
     tech_az = []
     for it in az:
@@ -268,9 +272,10 @@ def fetch_all_sources(timeout=25, log=print, cfg=None):
     items.extend(tech_az)
     log("  AZ texno       : %d" % len(tech_az))
 
-    tech = dedupe(buckets["tech"])
+    tech_raw = dedupe(buckets["tech"])
+    tech = news_filter.filter_news(tech_raw, "news_tech", per_source=10, limit=60)
     items.extend(tech)
-    log("  Beynelxalq     : %d" % len(tech))
+    log("  Beynelxalq     : %d (filtr: %d)" % (len(tech), len(tech_raw) - len(tech)))
 
     company_jobs = dedupe(buckets["company"])
     items.extend(company_jobs)

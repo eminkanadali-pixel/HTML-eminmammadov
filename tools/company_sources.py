@@ -38,6 +38,15 @@ COMPANY_HOMES = {
     "Wolt": "https://careers.wolt.com/",
 }
 COMPANY_SOURCE_NAMES = tuple(COMPANY_HOMES.keys())
+# İctimai statik sayta buraxılan vakansiya mənbələri (rəsmi şirkət portalları + Tap.az)
+PUBLIC_JOB_SOURCES = COMPANY_SOURCE_NAMES + ("Tap.az",)
+COMPANY_WEBSITES = {
+    "Azercell": "https://www.azercell.com/",
+    "Kapital Bank": "https://www.kapitalbank.az/",
+    "Xalq Bank": "https://www.xalqbank.az/",
+    "PAŞA Bank": "https://www.pashabank.az/",
+    "Wolt": "https://wolt.com/",
+}
 
 
 def _job(company, title, url, *, location="", published="", tags="", kind="jobs_az"):
@@ -59,6 +68,11 @@ def _job(company, title, url, *, location="", published="", tags="", kind="jobs_
         "tags": clean(tags),
         "image": "",
         "source_url": COMPANY_HOMES.get(company, ""),
+        "description": "",
+        "contact": "",
+        "company_url": COMPANY_WEBSITES.get(company, ""),
+        "deadline": "",
+        "employment_type": "",
         "uid": make_uid(kind, url),
     }
 

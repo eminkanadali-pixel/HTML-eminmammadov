@@ -1,15 +1,14 @@
-"""`app.ico` yaradır — Aurora brend işarəsi (bənövşəyi-çəhrayı gradient + ulduz)."""
+"""`app.ico` yaradır — "K" monogram brend işarəsi (bənövşəyi-indigo-cyan gradient)."""
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 SIZE = 512
 HERE = Path(__file__).resolve().parent
-STOPS = [(0.0, (255, 122, 198)), (0.52, (168, 120, 255)), (1.0, (95, 227, 255))]
+STOPS = [(0.0, (139, 92, 246)), (0.52, (99, 102, 241)), (1.0, (34, 211, 238))]
 
 
 def gradient_fill(size: int) -> Image.Image:
@@ -28,26 +27,6 @@ def gradient_fill(size: int) -> Image.Image:
     return img
 
 
-def sparkle_points(cx: float, cy: float, outer: float, inner: float, steps: int = 12):
-    points = []
-    for i in range(8):
-        angle = -math.pi / 2 + i * math.pi / 4
-        radius = outer if i % 2 == 0 else inner
-        points.append((cx + math.cos(angle) * radius, cy + math.sin(angle) * radius))
-    smooth = []
-    for i, point in enumerate(points):
-        prev = points[i - 1]
-        nxt = points[(i + 1) % len(points)]
-        q1 = ((prev[0] + point[0]) / 2, (prev[1] + point[1]) / 2)
-        q2 = ((nxt[0] + point[0]) / 2, (nxt[1] + point[1]) / 2)
-        for s in range(steps + 1):
-            t = s / steps
-            x = (1 - t) ** 2 * q1[0] + 2 * (1 - t) * t * point[0] + t**2 * q2[0]
-            y = (1 - t) ** 2 * q1[1] + 2 * (1 - t) * t * point[1] + t**2 * q2[1]
-            smooth.append((x, y))
-    return smooth
-
-
 def build() -> Path:
     base = gradient_fill(SIZE)
     mask = Image.new("L", (SIZE, SIZE), 0)
@@ -59,22 +38,30 @@ def build() -> Path:
     draw.rounded_rectangle(
         (24, 24, SIZE - 24, SIZE - 24),
         radius=108,
-        outline=(255, 255, 255, 40),
+        outline=(255, 255, 255, 46),
         width=8,
     )
-    ring = SIZE * 0.34
-    for start in range(0, 360, 44):
-        draw.arc(
-            (SIZE / 2 - ring, SIZE / 2 - ring, SIZE / 2 + ring, SIZE / 2 + ring),
-            start=start,
-            end=start + 24,
-            fill=(255, 255, 255, 140),
-            width=8,
-        )
-    draw.polygon(sparkle_points(SIZE / 2, SIZE / 2, SIZE * 0.37, SIZE * 0.075), fill=(255, 255, 255, 255))
-    dot = SIZE * 0.055
-    dx, dy = SIZE / 2 + SIZE * 0.28, SIZE / 2 - SIZE * 0.28
-    draw.ellipse((dx - dot, dy - dot, dx + dot, dy + dot), fill=(159, 240, 255, 255))
+    s = SIZE / 48.0
+
+    def rect(x, y, w, h, r, fill):
+        draw.rounded_rectangle((x * s, y * s, (x + w) * s, (y + h) * s), radius=r * s, fill=fill)
+
+    rect(13.2, 12, 5.8, 24, 2.4, (255, 255, 255, 255))
+    draw.polygon(
+        [
+            (19.2 * s, 23.2 * s),
+            (28.8 * s, 12 * s),
+            (36.2 * s, 12 * s),
+            (24.4 * s, 24 * s),
+            (36.2 * s, 36 * s),
+            (28.8 * s, 36 * s),
+            (19.2 * s, 25.4 * s),
+        ],
+        fill=(255, 255, 255, 255),
+    )
+    dot = 2.5 * s
+    dx, dy = 37.2 * s, 11.2 * s
+    draw.ellipse((dx - dot, dy - dot, dx + dot, dy + dot), fill=(255, 209, 102, 255))
 
     target = HERE / "app.ico"
     img.save(

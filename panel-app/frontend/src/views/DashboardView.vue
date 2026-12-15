@@ -10,6 +10,7 @@ import {
 import { formatDateLong } from "@/lib/dates";
 import { readLocal, writeLocal } from "@/lib/localState";
 import AppIcon from "@/components/AppIcon.vue";
+import AnimatedNumber from "@/components/AnimatedNumber.vue";
 import { aiState, ensureAiStatus, requestDigest } from "@/composables/useAi";
 import type { Counts, Health } from "@/types";
 
@@ -138,7 +139,7 @@ watch(() => props.dataVersion, load);
       <button v-for="[key, label, icon] in cards" :key="key" class="stat" @click="emit('go', key)">
         <span class="stat-ico" aria-hidden="true"><AppIcon :name="icon" :size="22" /></span>
         <span class="stat-info">
-          <b>{{ counts[key]?.total ?? 0 }}</b>
+          <b><AnimatedNumber :value="counts[key]?.total ?? 0" /></b>
           <small>{{ label }}</small>
         </span>
         <i class="stat-arrow" aria-hidden="true"><AppIcon name="arrowUpRight" :size="15" /></i>

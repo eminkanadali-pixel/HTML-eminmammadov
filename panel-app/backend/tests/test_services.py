@@ -138,6 +138,19 @@ class ServiceTests(unittest.TestCase):
     def test_get_item_returns_none_for_unknown(self):
         self.assertIsNone(items_service.get_item("does-not-exist-uid"))
 
+    def test_diversify_by_company_interleaves(self):
+        rows = [
+            {"uid": "a1", "company": "A", "source": "A"},
+            {"uid": "a2", "company": "A", "source": "A"},
+            {"uid": "a3", "company": "A", "source": "A"},
+            {"uid": "b1", "company": "B", "source": "B"},
+            {"uid": "b2", "company": "B", "source": "B"},
+            {"uid": "t1", "company": "", "source": "Tap.az"},
+            {"uid": "t2", "company": "", "source": "Tap.az"},
+        ]
+        out = items_service.diversify_by_company(rows)
+        self.assertEqual([row["uid"] for row in out], ["a1", "b1", "t1", "a2", "b2", "t2", "a3"])
+
     def test_analytics_sources_and_freshness_shape(self):
         rows = analytics_service.source_stats(5)
         self.assertIn("items", rows)

@@ -28,7 +28,7 @@ from app.services import opportunities as opportunities_service  # noqa: E402
 from common import LEGACY_JOB_SOURCES, load_config  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tools"))
-from company_sources import COMPANY_SOURCE_NAMES  # noqa: E402
+from company_sources import PUBLIC_JOB_SOURCES  # noqa: E402
 
 PERSONAL_FIELDS = ("star", "is_read", "status", "score")
 DEFAULT_OUT = ROOT / "panel-app" / "frontend" / "public" / "api"
@@ -41,7 +41,7 @@ def _is_public_job(row: dict, excluded_sources: set[str]) -> bool:
         return True
     if source in LEGACY_JOB_SOURCES or source in excluded_sources:
         return False
-    return source in COMPANY_SOURCE_NAMES
+    return source in PUBLIC_JOB_SOURCES
 
 
 def _too_old(row: dict, job_days: int, content_days: int) -> bool:

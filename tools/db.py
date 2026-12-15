@@ -35,9 +35,15 @@ CREATE TABLE IF NOT EXISTS items (
     last_seen    TEXT,
     image        TEXT DEFAULT '',
     source_url   TEXT DEFAULT '',
+    description  TEXT DEFAULT '',
+    contact      TEXT DEFAULT '',
+    company_url  TEXT DEFAULT '',
+    deadline     TEXT DEFAULT '',
+    employment_type TEXT DEFAULT '',
     score        INTEGER DEFAULT 0,
     is_new       INTEGER DEFAULT 1
 );
+CREATE INDEX IF NOT EXISTS idx_source ON items(source);
 CREATE INDEX IF NOT EXISTS idx_kind_pub ON items(kind, published_ts DESC);
 CREATE INDEX IF NOT EXISTS idx_pub ON items(published_ts DESC);
 
@@ -70,10 +76,19 @@ class DB:
     def init(self):
         self.conn.executescript(SCHEMA)
         cols = [r[1] for r in self.conn.execute("PRAGMA table_info(items)").fetchall()]
-        if "image" not in cols:
-            self.conn.execute("ALTER TABLE items ADD COLUMN image TEXT DEFAULT ''")
-        if "source_url" not in cols:
-            self.conn.execute("ALTER TABLE items ADD COLUMN source_url TEXT DEFAULT ''")
+        extra_cols = (
+            ("image", "TEXT DEFAULT ''"),
+            ("source_url", "TEXT DEFAULT ''"),
+            ("description", "TEXT DEFAULT ''"),
+            ("contact", "TEXT DEFAULT ''"),
+            ("company_url", "TEXT DEFAULT ''"),
+            ("deadline", "TEXT DEFAULT ''"),
+            ("employment_type", "TEXT DEFAULT ''"),
+        )
+        for name, ddl in extra_cols:
+            if name not in cols:
+                self.conn.execute("ALTER TABLE items ADD COLUMN %s %s" % (name, ddl))
+        self.conn.execute("CREATE INDEX IF NOT EXISTS idx_source ON items(source)")
         self.conn.commit()
         return self
 
@@ -94,22 +109,33 @@ class DB:
                 self.conn.execute(
                     "UPDATE items SET last_seen=?, score=?, salary=COALESCE(NULLIF(?,''),salary),"
                     " location=COALESCE(NULLIF(?,''),location), tags=COALESCE(NULLIF(?,''),tags),"
-                    " image=COALESCE(NULLIF(?,''),image), source_url=COALESCE(NULLIF(?,''),source_url)"
+                    " image=COALESCE(NULLIF(?,''),image), source_url=COALESCE(NULLIF(?,''),source_url),"
+                    " company=COALESCE(NULLIF(?,''),company), description=COALESCE(NULLIF(?,''),description),"
+                    " contact=COALESCE(NULLIF(?,''),contact), company_url=COALESCE(NULLIF(?,''),company_url),"
+                    " deadline=COALESCE(NULLIF(?,''),deadline),"
+                    " employment_type=COALESCE(NULLIF(?,''),employment_type)"
                     " WHERE uid=?",
                     (now, it.get("score", 0), it.get("salary", ""), it.get("location", ""),
                      it.get("tags", ""), (it.get("image") or ""),
-                     (it.get("source_url") or ""), uid))
+                     (it.get("source_url") or ""), (it.get("company") or ""),
+                     (it.get("description") or "")[:4000], (it.get("contact") or ""),
+                     (it.get("company_url") or ""), (it.get("deadline") or ""),
+                     (it.get("employment_type") or ""), uid))
                 updated += 1
             else:
                 self.conn.execute(
                     "INSERT INTO items (uid,kind,title,url,source,company,location,salary,tags,"
-                    "published,published_ts,first_seen,last_seen,score,image,source_url)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "published,published_ts,first_seen,last_seen,score,image,source_url,"
+                    "description,contact,company_url,deadline,employment_type)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (uid, it.get("kind", ""), it.get("title", ""), it.get("url", ""),
                      it.get("source", ""), it.get("company", ""), it.get("location", ""),
                      it.get("salary", ""), it.get("tags", ""), it.get("published", ""),
                      int(it.get("published_ts") or 0), now, now, int(it.get("score") or 0),
-                     (it.get("image") or ""), (it.get("source_url") or "")))
+                     (it.get("image") or ""), (it.get("source_url") or ""),
+                     (it.get("description") or "")[:4000], (it.get("contact") or ""),
+                     (it.get("company_url") or ""), (it.get("deadline") or ""),
+                     (it.get("employment_type") or "")))
                 added += 1
         self.conn.commit()
         return added, updated
@@ -159,6 +185,20 @@ class DB:
             (old_seen,))
         self.conn.commit()
         return (cur1.rowcount or 0) + (cur2.rowcount or 0) + (cur3.rowcount or 0)
+
+    def delete_uids(self, uids):
+        """Uid siyahısına uyğun elanları silir (chunk-larla)."""
+        clean_uids = [str(u) for u in (uids or []) if u]
+        if not clean_uids:
+            return 0
+        total = 0
+        for i in range(0, len(clean_uids), 400):
+            chunk = clean_uids[i:i + 400]
+            cur = self.conn.execute(
+                "DELETE FROM items WHERE uid IN (%s)" % ",".join("?" * len(chunk)), chunk)
+            total += cur.rowcount or 0
+        self.conn.commit()
+        return total
 
     def purge_sources(self, sources):
         """Siyahıdakı mənbələrin bütün elanlarını bazadan silir."""

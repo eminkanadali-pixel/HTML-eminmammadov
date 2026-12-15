@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import ItemCard from "@/components/ItemCard.vue";
+import SkeletonCards from "@/components/SkeletonCards.vue";
+import AppIcon from "@/components/AppIcon.vue";
 import { getItems, getStatusHistory, type StatusHistory } from "@/api/client";
 import { safeUrl } from "@/lib/url";
 import type { Item } from "@/types";
@@ -81,9 +83,8 @@ const sorted = computed(() => {
   const arr = [...items.value];
   if (sort.value === "score") {
     arr.sort((a, b) => (b.score || 0) - (a.score || 0));
-  } else {
-    arr.sort((a, b) => (b.published_ts || 0) - (a.published_ts || 0));
   }
+  // "new" rejimində serverdən gələn sıra saxlanılır (müxtəlif şirkətlər növbələşir)
   return arr;
 });
 const visible = computed(() =>
@@ -172,12 +173,16 @@ onUnmounted(() => {
       </select>
       <label class="check"> <input v-model="onlyNew" type="checkbox" /> yalnız YENİ </label>
       <label class="check"> <input v-model="onlyUnread" type="checkbox" /> oxunmamış </label>
-      <button class="secondary" @click="markAllVisible">✓ Hamısını oxu</button>
-      <button class="secondary" @click="exportCsv">⬇ CSV</button>
-      <button class="secondary" @click="printPage">🖨 Çap</button>
+      <button class="secondary" @click="markAllVisible">
+        <AppIcon name="check" :size="14" /> Hamısını oxu
+      </button>
+      <button class="secondary" @click="exportCsv">
+        <AppIcon name="download" :size="14" /> CSV
+      </button>
+      <button class="secondary" @click="printPage"><AppIcon name="print" :size="14" /> Çap</button>
     </div>
 
-    <p v-if="loading" class="state">Yüklənir…</p>
+    <SkeletonCards v-if="loading" :count="6" />
     <p v-else-if="error" class="state error">{{ error }}</p>
     <p v-else-if="!visible.length" class="state">
       {{ statusOnly ? "Müraciət statusu olan elan yoxdur." : "Bu bölmədə hələ məlumat yoxdur." }}

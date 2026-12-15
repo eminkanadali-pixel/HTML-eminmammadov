@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from common import LEGACY_JOB_SOURCES, load_config  # noqa: E402
 from db import DB  # noqa: E402
+from news_filter import score_news  # noqa: E402
 from sources import fetch_all_sources  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,6 +61,21 @@ def main():
         job_max_age_days=int(cfg.get("job_max_age_days", 90)),
         content_max_age_days=int(cfg.get("content_max_age_days", 180)),
     )
+    # Keyfiyyət filtri: bazada qalmış köhnə deyingən/mənasız xəbərləri təmizlə
+    news_rows = db.conn.execute(
+        "SELECT uid, kind, title FROM items WHERE kind IN ('news_az', 'news_tech')"
+    ).fetchall()
+    bad_news = [r["uid"] for r in news_rows if score_news(r["title"], r["kind"]) == 0]
+    pruned_news = db.delete_uids(bad_news)
+    # Kataloq dəyişibsə (learning/places) köhnə uyğunsuz qeydləri sil
+    pruned_catalog = 0
+    for kind in ("learning", "places"):
+        keep = {it["uid"] for it in unique if it.get("kind") == kind}
+        if not keep:
+            continue
+        old = [r["uid"] for r in db.conn.execute(
+            "SELECT uid FROM items WHERE kind = ?", (kind,)).fetchall()]
+        pruned_catalog += db.delete_uids([u for u in old if u not in keep])
 
     # snapshot (oflayn panel ucun)
     snapshot = {
@@ -90,6 +106,9 @@ def main():
     print("  yenilendi      : %d" % updated)
     print("  silindi(kohne) : %d" % max(pruned, 0))
     print("  silindi(yas)   : %d" % max(pruned_old, 0))
+    print("  silindi(xeber) : %d" % max(pruned_news, 0))
+    if pruned_catalog:
+        print("  kataloq yenilendi: %d" % pruned_catalog)
     if purged_boards:
         print("  temizlendi(elan saytlari): %d" % purged_boards)
     print("  baza            : %s" % ", ".join(

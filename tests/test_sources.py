@@ -5,6 +5,7 @@ from unittest import mock
 import _helpers
 import company_sources
 import sources
+import tap_az
 from _helpers import fixture
 
 
@@ -39,9 +40,12 @@ class FetchPlanTests(unittest.TestCase):
 
         cfg = {"enable_google_news": enabled,
                "news_queries_az": ["texnologiya"],
-               "remotive_min_hours": 0}
+               "remotive_min_hours": 0,
+               "tap_pages": 1,
+               "tap_detail_budget": 0}
         with mock.patch("sources.http_get", side_effect=fake_get), \
                 mock.patch("company_sources.http_get", side_effect=fake_get), \
+                mock.patch("tap_az.http_get", side_effect=fake_get), \
                 mock.patch("sources.load_catalogs", return_value=[]):
             items, errors = sources.fetch_all_sources(timeout=1,
                                                       log=lambda *a: None,
@@ -68,6 +72,7 @@ class FetchPlanTests(unittest.TestCase):
         self.assertTrue(any("careers.wolt.com" in u for u in urls))
         self.assertTrue(any(url == company_sources.XALQ_URL for url in urls))
         self.assertTrue(any(url == company_sources.PASHA_URL for url in urls))
+        self.assertTrue(any(url == tap_az.TAP_LISTINGS for url in urls))
 
 
 if __name__ == "__main__":

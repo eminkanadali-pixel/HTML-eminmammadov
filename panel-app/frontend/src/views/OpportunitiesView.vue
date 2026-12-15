@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import OpportunityCard from "@/components/OpportunityCard.vue";
+import SkeletonCards from "@/components/SkeletonCards.vue";
 import { getOpportunities } from "@/api/client";
 import { matchesOpportunity, fundingLabel } from "@/lib/filter";
 import { deadlineInfo, isDeadlineStale } from "@/lib/dates";
@@ -173,7 +174,7 @@ function deadlineText(item: Opportunity): string {
       <button class="secondary reset" @click="resetFilters">Sıfırla</button>
     </div>
 
-    <p v-if="loading" class="state">Yüklənir…</p>
+    <SkeletonCards v-if="loading" :count="4" />
     <p v-else-if="error" class="state error">{{ error }}</p>
     <p v-else-if="!filtered.length" class="state">Filtrə uyğun nəticə yoxdur.</p>
     <div v-else class="cards">

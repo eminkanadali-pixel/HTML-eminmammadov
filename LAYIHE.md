@@ -278,7 +278,7 @@ Qaydalar: `status=archived` və vaxtı keçmiş `deadline` API-dən çıxarılı
 
 | Qat | Alət | Say |
 |---|---|---|
-| Backend | unittest + pytest | **79** |
+| Backend | unittest + pytest | **80** |
 | Frontend | Vitest (lib + hash + komponent + composable) | **43** |
 | E2E | Playwright (desktop + mobile) | **28** |
 | Statik | Ruff, Black, Mypy, ESLint, Prettier, vue-tsc | — |
@@ -437,6 +437,9 @@ panel-app\TUNEL-BASLAT.bat
 | AZ nəşriyyat RSS | ✅ | yalnız başlıq + link (+ qısa sitat) |
 | Hacker News / texno RSS | ✅ | public API / başlıq + link |
 | Şirkət karyera portalları: Kapital Bank (`careers.bir.az` API), Azercell (`careers.digitalecosystem.az`), Xalq Bank, PAŞA Bank, Wolt (`careers.wolt.com`) | ✅ | yalnız rəsmi karyera səhifələri; başlıq + rəsmi link; tam mətn köçürülmür |
+| Tap.az iş elanları (`tap.az/elanlar/is-elanlari`) | ✅ | robots.txt-ə uyğun açıq kateqoriya; saat/dəqiqə tarix, JSON-LD JobPosting, açıq əlaqə/sayt; detal sorğuları keşlənir + fasilə ilə; saatda maks. 2 səhifə |
+| Xəbər keyfiyyət filtri (`tools/news_filter.py`) | ✅ | yalnız karyera/iqtisadiyyat/texnologiya/təhsil mövzuları; futbol/şou/kriminal/hava atılır; hər mənbədən maks. 10 |
+| LinkedIn və şəxsi kontakt bazaları | ❌ | ToS/qeyri-ictimai məlumat səbəbilə scraping edilmir; əlaqə yalnız açıq rəsmi elanlardan götürülür |
 | İş elanı saytları (jobsearch.az, RemoteOK, Remotive, Arbeitnow, Jobicy, WeWorkRemotely) | ❌ deaktiv | `tools/company_sources.py`; köhnə elanlar bazadan silinir (`db.purge_sources`) |
 | Google News | ❌ deaktiv | yalnız şəxsi, qeyri-kommersiya feed reader |
 | ATS API-ları (Greenhouse/Lever/Ashby) | 🔒 gələcək | yazılı icazə/partner müqaviləsi tələb olunur |

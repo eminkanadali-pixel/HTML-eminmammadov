@@ -24,6 +24,8 @@
 | Xalq Bank (`xalqbank.az`) | Rəsmi karyera səhifəsi | Başlıq + rəsmi link | ✅ | ✅ | Brendli Glorri linkləri |
 | PAŞA Bank (`careers.pashabank.az`) | Rəsmi karyera səhifəsi | Başlıq + rəsmi link | ✅ | ✅ | Brendli Glorri linkləri |
 | Wolt (`careers.wolt.com`) | Rəsmi karyera səhifəsi | Yalnız Azərbaycan lokasiyaları | ✅ | ✅ | Şirkətin öz saytı |
+| Tap.az iş elanları | Açıq elan kateqoriyası (robots.txt icazə verir) | Başlıq + link + açıq JSON-LD/sahə məlumatı; telefon maskası açılmır; sorğu limiti + keş | ✅ | ✅ | Yalnız açıq elan məlumatı, şəxsi kontakt bazaları yox |
+| LinkedIn / oxşar şəbəkələr | ❌ istifadə olunmur | ToS scraping-i qadağan edir; əlaqə yalnız rəsmi sayt/elan mətnindən | — | — | Şirkət saytı/rəsmi elan mətni istifadə olunur |
 | Job board-lar (jobsearch.az, RemoteOK, Remotive, Arbeitnow, Jobicy, WeWorkRemotely) | ❌ deaktiv | Siyasət: yalnız şirkətlərin öz karyera səhifələri | — | — | Köhnə elanlar `db.purge_sources` ilə silinir |
 | Google News RSS | RSS | **Yalnız şəxsi, qeyri-kommersiya feed reader** | ❌ (deaktiv) | ❌ | `enable_google_news` default `false` |
 | AZ nəşriyyat RSS | RSS | Başlıq + link; hər saytın şərtləri fərqli | ✅ | ✅ | Tam mətn saxlanmır |
