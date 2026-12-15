@@ -74,3 +74,27 @@ export function isDeadlineStale(
   const age = daysSince(checked, now);
   return age !== null && age > maxAgeDays;
 }
+
+export type DeadlineTone = "ok" | "soon" | "urgent" | "expired" | "none";
+export type ItemDeadline = { tone: DeadlineTone; label: string; days: number | null };
+
+/** Elanın son tarixindən qalan günlərə görə rəng tonu (yaşıl/sarı/qırmızı). */
+export function itemDeadlineInfo(value?: string | null, today = new Date()): ItemDeadline {
+  const raw = String(value || "")
+    .trim()
+    .slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { tone: "none", label: "", days: null };
+  const target = new Date(
+    Number(raw.slice(0, 4)),
+    Number(raw.slice(5, 7)) - 1,
+    Number(raw.slice(8, 10)),
+  );
+  const base = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((target.getTime() - base.getTime()) / 86400000);
+  if (Number.isNaN(days)) return { tone: "none", label: "", days: null };
+  if (days < 0) return { tone: "expired", label: "Bitib", days };
+  if (days === 0) return { tone: "urgent", label: "Bu gün", days };
+  if (days <= 3) return { tone: "urgent", label: `${days} gün qalıb`, days };
+  if (days <= 7) return { tone: "soon", label: `${days} gün qalıb`, days };
+  return { tone: "ok", label: `${days} gün qalıb`, days };
+}

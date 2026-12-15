@@ -1,8 +1,9 @@
 import { onMounted, onUnmounted, watch, type Ref } from "vue";
+import { hashPath } from "@/lib/urlState";
 
 /** `#/all` → `all`; naməlum hash → null. */
 export function tabFromHash(hash: string, ids: readonly string[]): string | null {
-  const raw = hash.replace(/^#\/?/, "").trim();
+  const raw = hashPath(hash);
   return ids.includes(raw) ? raw : null;
 }
 

@@ -21,6 +21,7 @@ const emit = defineEmits<{
   (e: "logout"): void;
   (e: "sync"): void;
   (e: "profile"): void;
+  (e: "help"): void;
 }>();
 
 const searchEl = ref<HTMLInputElement | null>(null);
@@ -81,6 +82,14 @@ defineExpose({ focusSearch });
         @click="emit('density')"
       >
         <AppIcon :name="compact ? 'grid' : 'rows'" :size="17" />
+      </button>
+      <button
+        class="refresh icon-only"
+        title="Qısayollar (?)"
+        aria-label="Qısayollar"
+        @click="emit('help')"
+      >
+        <AppIcon name="help" :size="17" />
       </button>
       <button
         class="refresh icon-only"

@@ -190,6 +190,35 @@ export async function staticRequest<T>(path: string, init: RequestInit = {}): Pr
     case "companies":
       result = { ok: true, total: 0, open_jobs: 0, items: [] };
       break;
+    case "reminders":
+      result = { ok: true, items: [] };
+      break;
+    case "applications/summary":
+      result = {
+        ok: true,
+        starred: 0,
+        applied: 0,
+        by_status: {},
+        response_rate: 0,
+        entries: [],
+        notes: { total: 0, top: [] },
+        reminders: { total: 0, open: 0, overdue: 0, today: 0 },
+      };
+      break;
+    case "sources":
+      result = { ok: true, total: 0, items: [] };
+      break;
+    case "system/info":
+      result = {
+        app: "panel-app",
+        version: "0.2.0",
+        python: "",
+        platform: "web",
+        migration_version: 0,
+        backup_dir: "",
+        backups: [],
+      };
+      break;
     default:
       throw new Error(`Statik API: naməlum endpoint /api/${route}`);
   }

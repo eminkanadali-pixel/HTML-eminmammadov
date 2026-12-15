@@ -1,5 +1,5 @@
 /* Şəxsi Köməkçi 2.0 — service worker (offline app shell + statik JSON keşi) */
-const VERSION = "skm-v2";
+const VERSION = "skm-v3";
 const SCOPE = new URL("./", self.location).pathname;
 const API_FILES = [
   "health.json",

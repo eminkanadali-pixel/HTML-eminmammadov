@@ -321,3 +321,99 @@ export async function getCompanies(): Promise<{
 }> {
   return request("/api/companies", { timeoutMs: 10_000 });
 }
+
+export type Reminder = {
+  id: number;
+  uid: string;
+  title: string;
+  due_at: string;
+  done: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function getReminders(
+  includeDone = true,
+): Promise<{ ok: boolean; items: Reminder[] }> {
+  return request(`/api/reminders?include_done=${includeDone ? "true" : "false"}`, {
+    timeoutMs: 8_000,
+  });
+}
+
+export async function createReminder(payload: {
+  title: string;
+  due_at: string;
+  uid?: string;
+}): Promise<{ ok: boolean; item: Reminder }> {
+  return request("/api/reminders", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    timeoutMs: 8_000,
+  });
+}
+
+export async function updateReminder(
+  id: number,
+  payload: { title?: string; due_at?: string; done?: boolean },
+): Promise<{ ok: boolean; item: Reminder }> {
+  return request(`/api/reminders/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+    timeoutMs: 8_000,
+  });
+}
+
+export async function deleteReminder(id: number): Promise<{ ok: boolean }> {
+  return request(`/api/reminders/${id}`, { method: "DELETE", timeoutMs: 8_000 });
+}
+
+export type ApplicationsSummary = {
+  ok: boolean;
+  starred: number;
+  applied: number;
+  by_status: Record<string, number>;
+  response_rate: number;
+  entries: {
+    uid: string;
+    status: string;
+    status_label: string;
+    title: string;
+    company: string;
+    url: string;
+    match_score: number;
+  }[];
+  notes: { total: number; top: { uid: string; count: number }[] };
+  reminders: { total: number; open: number; overdue: number; today: number };
+};
+
+export async function getApplicationsSummary(): Promise<ApplicationsSummary> {
+  return request("/api/applications/summary", { timeoutMs: 10_000 });
+}
+
+export type SourceStat = {
+  source: string;
+  kind: string;
+  total: number;
+  new: number;
+  latest: string;
+};
+
+export async function getSources(
+  limit = 20,
+): Promise<{ ok: boolean; total: number; items: SourceStat[] }> {
+  return request(`/api/sources?limit=${limit}`, { timeoutMs: 10_000 });
+}
+
+export type SystemInfo = {
+  app: string;
+  version: string;
+  python: string;
+  platform: string;
+  migration_version: number;
+  backup_dir: string;
+  backups: { name: string; size_kb: number; created_at: string }[];
+};
+
+export async function getSystemInfo(): Promise<SystemInfo> {
+  return request("/api/system/info", { timeoutMs: 8_000 });
+}

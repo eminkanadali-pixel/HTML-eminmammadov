@@ -445,7 +445,7 @@ body.light .tab.on .tab-ico {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  animation: rise 0.45s cubic-bezier(0.22, 0.8, 0.25, 1) both;
+  animation: rise 0.45s cubic-bezier(0.22, 0.8, 0.25, 1) backwards;
 }
 
 footer {

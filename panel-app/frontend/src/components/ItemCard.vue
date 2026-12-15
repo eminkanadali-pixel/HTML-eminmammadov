@@ -2,25 +2,41 @@
 import { computed, ref } from "vue";
 import type { Item } from "@/types";
 import { safeUrl } from "@/lib/url";
+import { itemDeadlineInfo } from "@/lib/dates";
 import { aiState, askAi } from "@/composables/useAi";
 import { STATIC_MODE } from "@/api/static";
 import { addNote, deleteNote, getNotes, type Note } from "@/api/client";
 import AppIcon from "@/components/AppIcon.vue";
+import HighlightText from "@/components/HighlightText.vue";
 
 const isStatic = STATIC_MODE;
 
-const props = defineProps<{ item: Item; starred: boolean; status?: string; read?: boolean }>();
+const props = defineProps<{
+  item: Item;
+  starred: boolean;
+  status?: string;
+  read?: boolean;
+  selectable?: boolean;
+  selected?: boolean;
+  focused?: boolean;
+  query?: string;
+}>();
 const emit = defineEmits<{
   (e: "toggle-star", item: Item): void;
   (e: "cycle-status", item: Item): void;
   (e: "mark-read", item: Item): void;
+  (e: "open", item: Item): void;
+  (e: "toggle-select", item: Item): void;
+  (e: "archive", item: Item): void;
 }>();
 
 const labels: Record<string, string> = {
   "": "Müraciət",
+  preparing: "Hazırlanır",
   cv: "CV göndərdim",
   reply: "Cavab gəldi",
   interview: "Müsahibə",
+  offer: "Təklif",
   no: "İmtina",
 };
 
@@ -40,6 +56,7 @@ const aiMode = ref<"summary" | "apply">("summary");
 const aiText = ref("");
 const aiError = ref("");
 const isJob = computed(() => props.item.kind.startsWith("jobs") || props.item.kind === "job");
+const deadline = computed(() => itemDeadlineInfo(props.item.deadline));
 
 async function runAi(mode: "summary" | "apply") {
   aiMode.value = mode;
@@ -121,12 +138,85 @@ async function removeNote(id: number) {
     notesError.value = cause instanceof Error ? cause.message : "Qeyd silinmədi";
   }
 }
+
+const swipeX = ref(0);
+let touchStartX = 0;
+let touchStartY = 0;
+let touchTracking = false;
+let swiped = false;
+
+function onTouchStart(event: TouchEvent) {
+  const touch = event.touches[0];
+  if (!touch) return;
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+  touchTracking = true;
+  swiped = false;
+}
+
+function onTouchMove(event: TouchEvent) {
+  if (!touchTracking) return;
+  const touch = event.touches[0];
+  if (!touch) return;
+  const dx = touch.clientX - touchStartX;
+  const dy = touch.clientY - touchStartY;
+  if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) {
+    touchTracking = false;
+    swipeX.value = 0;
+    return;
+  }
+  if (Math.abs(dx) > 12) {
+    swiped = true;
+    swipeX.value = Math.max(-96, Math.min(96, dx));
+  }
+}
+
+function onTouchEnd() {
+  if (!touchTracking && !swipeX.value) return;
+  const dx = swipeX.value;
+  touchTracking = false;
+  swipeX.value = 0;
+  if (dx > 70) {
+    emit("toggle-star", props.item);
+    swiped = false;
+  } else if (dx < -70) {
+    emit("archive", props.item);
+    swiped = false;
+  }
+}
+
+function onCardClick(event: MouseEvent) {
+  if (swiped) {
+    swiped = false;
+    return;
+  }
+  const target = event.target as HTMLElement | null;
+  if (target?.closest("a,button,input,label,.ai-box,.notes-box")) return;
+  emit("open", props.item);
+}
 </script>
 
 <template>
-  <article class="card item-card" :data-uid="item.uid" :class="{ read: read }">
+  <article
+    class="card item-card"
+    :data-uid="item.uid"
+    :class="{ read: read, selected, focused: focused, archived: false }"
+    :style="swipeX ? { transform: `translateX(${swipeX}px)` } : undefined"
+    @click="onCardClick"
+    @touchstart.passive="onTouchStart"
+    @touchmove.passive="onTouchMove"
+    @touchend="onTouchEnd"
+  >
     <div class="card-top">
       <div class="card-tags">
+        <label v-if="selectable" class="select-box" @click.stop>
+          <input
+            type="checkbox"
+            :checked="selected"
+            aria-label="Elanı seç"
+            @change="emit('toggle-select', item)"
+          />
+        </label>
         <span class="kind">{{ kindLabels[item.kind] || item.kind.replace("_", " ") }}</span>
         <span v-if="item.is_new" class="new-badge">YENİ</span>
         <span
@@ -137,20 +227,25 @@ async function removeNote(id: number) {
           {{ item.match_score }}% uyğun
         </span>
       </div>
-      <span class="date">{{ item.published || "—" }}</span>
+      <span class="card-top-right">
+        <span v-if="item.deadline && deadline.label" class="dl-chip" :class="`dl-${deadline.tone}`">
+          {{ deadline.label }}
+        </span>
+        <span class="date">{{ item.published || "—" }}</span>
+      </span>
     </div>
     <h3>
       <a
         :href="safeUrl(item.url)"
         target="_blank"
         rel="noopener noreferrer"
-        @click="emit('mark-read', item)"
+        @click.prevent="emit('open', item)"
       >
-        {{ item.title }}
+        <HighlightText :text="item.title" :query="query" />
       </a>
     </h3>
     <p class="meta">
-      <span>{{ item.company || item.source }}</span>
+      <span><HighlightText :text="item.company || item.source" :query="query" /></span>
       <span v-if="item.location">· {{ item.location }}</span>
       <span v-if="item.salary">· {{ item.salary }}</span>
       <span v-if="item.employment_type">· {{ item.employment_type }}</span>
@@ -171,22 +266,37 @@ async function removeNote(id: number) {
       <span v-if="item.deadline">Son tarix: {{ item.deadline }}</span>
     </p>
     <div class="actions">
-      <a :href="safeUrl(item.source_url || item.url)" target="_blank" rel="noopener noreferrer">
+      <a
+        :href="safeUrl(item.source_url || item.url)"
+        target="_blank"
+        rel="noopener noreferrer"
+        @click.stop
+      >
         Mənbə <AppIcon name="arrowUpRight" :size="13" />
       </a>
       <div class="action-buttons">
-        <button v-if="!isStatic" class="note-btn" :class="{ on: notesOpen }" @click="toggleNotes">
+        <button
+          v-if="!isStatic"
+          class="note-btn"
+          :class="{ on: notesOpen }"
+          @click.stop="toggleNotes"
+        >
           <AppIcon name="note" :size="13" /> Qeydlər<span v-if="notes.length">
             · {{ notes.length }}</span
           >
         </button>
-        <button v-if="aiState.available" class="ai-btn" :class="{ on: aiOpen }" @click="openAi">
+        <button
+          v-if="aiState.available"
+          class="ai-btn"
+          :class="{ on: aiOpen }"
+          @click.stop="openAi"
+        >
           <AppIcon name="sparkles" :size="13" /> AI
         </button>
-        <button class="status-btn" :class="{ on: status }" @click="emit('cycle-status', item)">
+        <button class="status-btn" :class="{ on: status }" @click.stop="emit('cycle-status', item)">
           {{ labels[status || ""] || labels[""] }}
         </button>
-        <button class="star" :class="{ on: starred }" @click="emit('toggle-star', item)">
+        <button class="star" :class="{ on: starred }" @click.stop="emit('toggle-star', item)">
           {{ starred ? "★" : "☆" }}
         </button>
       </div>
@@ -194,7 +304,7 @@ async function removeNote(id: number) {
     <div v-if="notesOpen" class="ai-box notes-box">
       <div class="ai-head">
         <b><AppIcon name="note" :size="14" /> Qeydlər</b>
-        <button class="ai-close" aria-label="Bağla" @click="notesOpen = false">×</button>
+        <button class="ai-close" aria-label="Bağla" @click.stop="notesOpen = false">×</button>
       </div>
       <p v-if="notesLoading" class="ai-loading">Yüklənir…</p>
       <p v-else-if="notesError" class="ai-error">{{ notesError }}</p>
@@ -202,7 +312,7 @@ async function removeNote(id: number) {
         <div v-for="note in notes" :key="note.id" class="note-item">
           <span>{{ note.body }}</span>
           <small>{{ note.updated_at }}</small>
-          <button aria-label="Qeydi sil" @click="removeNote(note.id)">×</button>
+          <button aria-label="Qeydi sil" @click.stop="removeNote(note.id)">×</button>
         </div>
       </div>
       <p v-else class="note">Hələ qeyd yoxdur.</p>
@@ -213,25 +323,25 @@ async function removeNote(id: number) {
           maxlength="2000"
           placeholder="Qeyd yaz… (müsahibə, əlaqə, tapşırıq)"
           @keyup.enter="submitNote"
+          @click.stop
         />
-        <button class="secondary" :disabled="noteBusy || !noteText.trim()" @click="submitNote">
+        <button class="secondary" :disabled="noteBusy || !noteText.trim()" @click.stop="submitNote">
           Əlavə et
         </button>
       </div>
     </div>
-
     <div v-if="aiOpen" class="ai-box">
       <div class="ai-head">
         <b><AppIcon name="sparkles" :size="14" /> AI köməkçi</b>
         <small>{{ aiState.model }}</small>
-        <button class="ai-close" aria-label="Bağla" @click="aiOpen = false">×</button>
+        <button class="ai-close" aria-label="Bağla" @click.stop="aiOpen = false">×</button>
       </div>
       <p v-if="aiLoading" class="ai-loading">AI düşünür… (lokal model, 5–15 san)</p>
       <p v-else-if="aiError" class="ai-error">{{ aiError }}</p>
       <p v-else class="ai-text">{{ aiText }}</p>
       <div v-if="!aiLoading" class="ai-actions">
-        <button class="secondary" @click="runAi('summary')">Xülasə</button>
-        <button v-if="isJob" class="secondary" @click="runAi('apply')">
+        <button class="secondary" @click.stop="runAi('summary')">Xülasə</button>
+        <button v-if="isJob" class="secondary" @click.stop="runAi('apply')">
           {{ aiMode === "apply" ? "Müraciət mətni ✓" : "Müraciət mətni" }}
         </button>
       </div>

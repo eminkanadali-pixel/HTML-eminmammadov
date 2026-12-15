@@ -182,7 +182,10 @@ function deadlineText(item: Opportunity): string {
     </div>
 
     <SkeletonCards v-if="loading" :count="4" />
-    <p v-else-if="error" class="state error">{{ error }}</p>
+    <div v-else-if="error" class="state error">
+      <p>{{ error }}</p>
+      <button class="secondary" type="button" @click="load">Yenidən cəhd et</button>
+    </div>
     <p v-else-if="!filtered.length" class="state">Filtrə uyğun nəticə yoxdur.</p>
     <div v-else class="cards">
       <OpportunityCard

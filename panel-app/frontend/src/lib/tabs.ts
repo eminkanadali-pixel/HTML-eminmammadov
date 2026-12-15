@@ -1,18 +1,21 @@
-export type TabDef = { id: string; label: string; icon: string };
+export type TabDef = { id: string; label: string; icon: string; group?: string };
 
 export const TABS: TabDef[] = [
-  { id: "home", label: "Ana", icon: "home" },
-  { id: "all", label: "Bütün elanlar", icon: "layers" },
-  { id: "jobs_az", label: "İş · AZ", icon: "briefcase" },
-  { id: "jobs_remote", label: "Remote", icon: "globe" },
-  { id: "news_az", label: "Xəbər · AZ", icon: "newspaper" },
-  { id: "news_tech", label: "Texno", icon: "cpu" },
-  { id: "learning", label: "Öyrənmə", icon: "graduation" },
-  { id: "places", label: "Məkanlar", icon: "pin" },
-  { id: "abroad_jobs", label: "Xaricdə iş", icon: "plane" },
-  { id: "abroad_education", label: "Xaricdə təhsil", icon: "school" },
-  { id: "applied", label: "Müraciət", icon: "clipboard" },
-  { id: "starred", label: "Ulduzlar", icon: "star" },
+  { id: "home", label: "Ana", icon: "home", group: "Əsas" },
+  { id: "all", label: "Bütün elanlar", icon: "layers", group: "Əsas" },
+  { id: "jobs_az", label: "İş · AZ", icon: "briefcase", group: "Karyera" },
+  { id: "jobs_remote", label: "Remote", icon: "globe", group: "Karyera" },
+  { id: "news_az", label: "Xəbər · AZ", icon: "newspaper", group: "Monitorinq" },
+  { id: "news_tech", label: "Texno", icon: "cpu", group: "Monitorinq" },
+  { id: "learning", label: "Öyrənmə", icon: "graduation", group: "Monitorinq" },
+  { id: "places", label: "Məkanlar", icon: "pin", group: "Monitorinq" },
+  { id: "abroad_jobs", label: "Xaricdə iş", icon: "plane", group: "Karyera" },
+  { id: "abroad_education", label: "Xaricdə təhsil", icon: "school", group: "Karyera" },
+  { id: "applied", label: "Müraciət", icon: "clipboard", group: "Karyera" },
+  { id: "starred", label: "Ulduzlar", icon: "star", group: "Karyera" },
+  { id: "kanban", label: "Kanban", icon: "kanban", group: "İdarəetmə" },
+  { id: "calendar", label: "Təqvim", icon: "calendar", group: "İdarəetmə" },
+  { id: "settings", label: "Ayarlar", icon: "settings", group: "Sistem" },
 ];
 
 export const ITEM_KINDS = new Set([

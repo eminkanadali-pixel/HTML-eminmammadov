@@ -3,8 +3,10 @@ import { getState, postState, type StarEntry } from "@/api/client";
 import type { Item } from "@/types";
 import { readLocal, STORAGE_KEYS, writeLocal } from "@/lib/localState";
 import { bindSync, markSyncDirty, syncNow } from "@/composables/useSync";
+import { showToast } from "@/composables/useToast";
 
-export const STATUS_ORDER = ["", "cv", "reply", "interview", "no"];
+export const STATUS_ORDER = ["", "cv", "reply", "interview", "no", "preparing", "offer"];
+const ARCHIVED_KEY = "panel2_archived_v1";
 
 export function keyOf(item: StarEntry): string {
   return "uid" in item ? item.uid : item.id;
@@ -20,28 +22,32 @@ export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
   const stars = ref<Record<string, StarEntry>>({});
   const statuses = ref<Record<string, string>>({});
   const reads = ref<Record<string, string>>({});
+  const archived = ref<Record<string, boolean>>({});
   const dataVersion = ref(0);
 
   const starredIds = computed(() => new Set(Object.keys(stars.value)));
   const readIds = computed(() => new Set(Object.keys(reads.value)));
+  const archivedIds = computed(() => new Set(Object.keys(archived.value)));
   const starList = computed(() => Object.values(stars.value));
 
   function loadLocal() {
     stars.value = readLocal<Record<string, StarEntry>>(STORAGE_KEYS.stars, {});
     statuses.value = readLocal<Record<string, string>>(STORAGE_KEYS.statuses, {});
     reads.value = readLocal<Record<string, string>>(STORAGE_KEYS.reads, {});
+    archived.value = readLocal<Record<string, boolean>>(ARCHIVED_KEY, {});
   }
 
   function saveStars() {
     writeLocal(STORAGE_KEYS.stars, stars.value);
   }
-
   function saveStatuses() {
     writeLocal(STORAGE_KEYS.statuses, statuses.value);
   }
-
   function saveReads() {
     writeLocal(STORAGE_KEYS.reads, reads.value);
+  }
+  function saveArchived() {
+    writeLocal(ARCHIVED_KEY, archived.value);
   }
 
   async function syncServerState() {
@@ -109,31 +115,72 @@ export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
 
   bindSync({ stars, statuses, reads, apply: applySyncedState });
 
-  function toggleStar(item: StarEntry) {
-    const key = keyOf(item);
-    const on = !stars.value[key];
-    if (on) stars.value[key] = item;
-    else delete stars.value[key];
-    stars.value = { ...stars.value };
+  function restoreStar(key: string, previous: StarEntry | undefined) {
+    const copy = { ...stars.value };
+    if (previous) copy[key] = previous;
+    else delete copy[key];
+    stars.value = copy;
     saveStars();
     markSyncDirty("stars", key);
-    postState(key, "star", on ? "1" : "0", on ? item : undefined).catch(() => {});
+  }
+
+  function setStar(item: StarEntry, on: boolean) {
+    const key = keyOf(item);
+    const previous = stars.value[key];
+    if (on) stars.value = { ...stars.value, [key]: item };
+    else {
+      const copy = { ...stars.value };
+      delete copy[key];
+      stars.value = copy;
+    }
+    saveStars();
+    markSyncDirty("stars", key);
+    postState(key, "star", on ? "1" : "0", on ? item : undefined).catch(() => {
+      restoreStar(key, previous);
+      showToast("Ulduzlama serverə yazılmadı — geri qaytarıldı", { type: "error" });
+    });
+  }
+
+  function toggleStar(item: StarEntry) {
+    const key = keyOf(item);
+    setStar(item, !stars.value[key]);
+  }
+
+  function restoreStatus(uid: string, previous: string | undefined) {
+    const copy = { ...statuses.value };
+    if (previous) copy[uid] = previous;
+    else delete copy[uid];
+    statuses.value = copy;
+    saveStatuses();
+    markSyncDirty("statuses", uid);
+    dataVersion.value += 1;
+    options.onStatusChanged?.();
+  }
+
+  function setStatus(item: Item, value: string) {
+    const uid = item.uid;
+    const previous = statuses.value[uid];
+    if (value) statuses.value = { ...statuses.value, [uid]: value };
+    else {
+      const copy = { ...statuses.value };
+      delete copy[uid];
+      statuses.value = copy;
+    }
+    saveStatuses();
+    markSyncDirty("statuses", uid);
+    postState(uid, "status", value, item).catch(() => {
+      restoreStatus(uid, previous);
+      showToast("Status serverə yazılmadı — geri qaytarıldı", { type: "error" });
+    });
+    dataVersion.value += 1;
+    options.onStatusChanged?.();
   }
 
   function cycleStatus(item: Item) {
     const current = statuses.value[item.uid] || item.status || "";
-    const next = STATUS_ORDER[(STATUS_ORDER.indexOf(current) + 1) % STATUS_ORDER.length];
-    if (next) statuses.value = { ...statuses.value, [item.uid]: next };
-    else {
-      const copy = { ...statuses.value };
-      delete copy[item.uid];
-      statuses.value = copy;
-    }
-    saveStatuses();
-    markSyncDirty("statuses", item.uid);
-    postState(item.uid, "status", next, item).catch(() => {});
-    dataVersion.value += 1;
-    options.onStatusChanged?.();
+    const idx = STATUS_ORDER.indexOf(current);
+    const next = STATUS_ORDER[(idx + 1) % STATUS_ORDER.length];
+    setStatus(item, next);
   }
 
   function markRead(item: Item) {
@@ -141,33 +188,85 @@ export function usePanelState(options: { onStatusChanged?: () => void } = {}) {
     reads.value = { ...reads.value, [item.uid]: "1" };
     saveReads();
     markSyncDirty("reads", item.uid);
-    postState(item.uid, "read", "1").catch(() => {});
+    postState(item.uid, "read", "1").catch(() => {
+      const copy = { ...reads.value };
+      delete copy[item.uid];
+      reads.value = copy;
+      saveReads();
+      markSyncDirty("reads", item.uid);
+      showToast("Oxunmuş işarəsi serverə yazılmadı", { type: "error" });
+    });
+  }
+
+  function setRead(item: Item, on: boolean) {
+    const uid = item.uid;
+    const previous = reads.value[uid];
+    if (on) {
+      if (reads.value[uid]) return;
+      reads.value = { ...reads.value, [uid]: "1" };
+    } else {
+      const copy = { ...reads.value };
+      delete copy[uid];
+      reads.value = copy;
+    }
+    saveReads();
+    markSyncDirty("reads", uid);
+    postState(uid, "read", on ? "1" : "0").catch(() => {
+      const copy = { ...reads.value };
+      if (previous) copy[uid] = previous;
+      else delete copy[uid];
+      reads.value = copy;
+      saveReads();
+      markSyncDirty("reads", uid);
+    });
   }
 
   function markAllRead(items: Item[]) {
+    const previous = { ...reads.value };
     const next = { ...reads.value };
     for (const item of items) {
       next[item.uid] = "1";
       markSyncDirty("reads", item.uid);
-      postState(item.uid, "read", "1").catch(() => {});
+      postState(item.uid, "read", "1").catch(() => {
+        reads.value = previous;
+        saveReads();
+        showToast("Bəzi elanlar oxunmuş kimi işarələnmədi", { type: "error" });
+      });
     }
     reads.value = next;
     saveReads();
+  }
+
+  function setArchived(items: Array<Item | StarEntry>, on: boolean) {
+    const copy = { ...archived.value };
+    for (const item of items) {
+      const uid = "uid" in item ? item.uid : item.id;
+      if (on) copy[uid] = true;
+      else delete copy[uid];
+    }
+    archived.value = copy;
+    saveArchived();
   }
 
   return {
     stars,
     statuses,
     reads,
+    archived,
     dataVersion,
     starredIds,
     readIds,
+    archivedIds,
     starList,
     loadLocal,
     syncServerState,
     toggleStar,
+    setStar,
     cycleStatus,
+    setStatus,
     markRead,
+    setRead,
     markAllRead,
+    setArchived,
   };
 }
